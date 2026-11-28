@@ -1,7 +1,7 @@
 # Stufe 3: Jobs und Server – fachliche Spec
 
-Status: freigegeben von Thorsten am 16.11.2026. Richard hat die Entscheidungen H1 bis H6 am 18.11.2026 freigegeben.
-Stand: 18.11.2026
+Status: freigegeben von Thorsten am 16.11.2026. Richard hat die Entscheidungen H1 bis H6 am 18.11.2026 freigegeben. Teil C (R27, Ergänzung zu R19, H7 bis H10, C10, C11) ist ein Entwurf vom 23.11.2026, ergänzt am 28.11.2026, mit Richards Entscheidungen H7 bis H10 vom 28.11.2026 überarbeitet. Freigabe der Spezifikationen mit Übernahme von PR #11 nach `main`; keine Abnahme der Implementierung.
+Stand: 28.11.2026
 Übergeordnet: [Stufenkonzept](stufenkonzept.md)
 Gegenstück: [technische Spec](stufe-3-technisch.md)
 Baut auf: [Stufe 2a](stufe-2a-fachlich.md)
@@ -18,7 +18,7 @@ vom iPad. Eine Bedienoberfläche gibt es noch nicht, die kommt in Stufe 4.
 | Begriff | Bedeutung |
 | --- | --- |
 | Job | Der Auftrag, ein Bild zu rechnen. Eine Datei mit Mittelpunkt, Bildbreite, Bildgröße und weiteren Angaben. |
-| Warteschlange | Alle Jobs, die noch nicht gerechnet sind, in der Reihenfolge ihres Eingangs. |
+| Warteschlange | Alle freigegebenen Jobs in `neu`, in der Reihenfolge ihrer Freigabe. |
 | Arbeiter | Das Programm auf dem PC, das die Warteschlange abarbeitet. |
 | Job-Server | Das Programm auf dem PC, über das andere Geräte im Heimnetz Jobs anlegen und Ergebnisse abrufen. |
 | Ergebnis | Der Lauf-Ordner, der aus einem Job entsteht, wie in Stufe 2a. |
@@ -28,18 +28,22 @@ vom iPad. Eine Bedienoberfläche gibt es noch nicht, die kommt in Stufe 4.
 
 ## Was man nach Stufe 3 tun kann
 
-1. **Einen Job als Datei ablegen.** Die Datei kommt in den Ordner für neue
-   Jobs. Der Arbeiter rechnet sie, und das Ergebnis liegt im Ergebnisordner.
+1. **Einen Job als Datei ablegen.** Die Datei kommt nach `_JOBS/geplant`.
+   Erst nach expliziter Freigabe kommt sie in die Warteschlange; der
+   Arbeiter rechnet sie anschließend automatisch.
 2. **Einen Job über das Heimnetz anlegen.** Vom iPad oder einem anderen
    Rechner aus, über die Adresse des PCs.
-3. **Den Stand abfragen.** Welche Jobs warten, welcher läuft, welche sind
+3. **Den Stand abfragen.** Welche Jobs geplant sind, welche auf die Berechnung warten, welcher läuft, welche sind
    fertig, welche sind gescheitert und warum.
 4. **Ergebnisse abrufen.** Bild und Beschreibung jedes fertigen Jobs.
 5. **Nachlesen, was geschehen ist.** Im Protokoll.
+6. **Einen Job vormerken und später starten.** Ein geplanter Job wartet,
+   bis er freigegeben wird. Erst dann kommt er in die Warteschlange.
 
 ## Fachregeln
 
-Die Regeln R1 bis R16 gelten weiter. Neu sind R17 bis R26.
+Die Regeln R1 bis R16 gelten weiter. Neu sind R17 bis R27. R27 ist am
+23.11.2026 mit dem überarbeiteten Stufenkonzept dazugekommen (Teil C).
 
 ### R17 Ordner
 
@@ -47,7 +51,8 @@ Alle Ordner liegen im Projektordner auf dem Server.
 
 | Ordner | Inhalt |
 | --- | --- |
-| `_JOBS/neu` | Jobs, die auf die Berechnung warten |
+| `_JOBS/geplant` | initialer Stand aller neu erzeugten Jobs; noch keine Berechnung (R27) |
+| `_JOBS/neu` | freigegebene Jobs, die auf die Berechnung warten |
 | `_JOBS/laeuft` | der Job, der gerade gerechnet wird |
 | `_JOBS/fertig` | gerechnete Jobs |
 | `_JOBS/fehler` | gescheiterte Jobs, jeder mit einer Datei, die den Grund nennt |
@@ -75,7 +80,9 @@ Endung. Er muss unter allen Jobs und Ergebnissen einmalig sein.
 | `serie` | nein | frei wählbarer Name | keine Serie |
 | `notiz` | nein | freier Text | leer |
 
-Eine Angabe, die nicht in dieser Tabelle steht, ist ein Fehler. So fallen
+Die vom System verwalteten Zeitangaben `angelegt` und `freigegeben` sind
+in der Datei zulässig, nicht als Eingabe beim Anlegen über den Job-Server.
+Eine andere Angabe, die nicht in dieser Tabelle steht, ist ein Fehler. So fallen
 Tippfehler auf.
 
 ### R19 Bildgröße eines Jobs
@@ -88,13 +95,30 @@ Das ist Richards Entscheidung aus dem Stufenkonzept:
 - Ist keine angegeben und gibt es kein Elternbild, ist der Job fehlerhaft.
   Über den Job-Server wird er gar nicht erst angelegt.
 
+Ergänzung aus Teil C (H10, Entscheidung vom 28.11.2026): Das Stufenkonzept vom
+22.11.2026 legt fest, dass ein abgeleitetes Bild immer dasselbe
+Seitenverhältnis hat wie sein Elternbild.
+
+- Hat ein Job ein Elternbild und ist eine Bildgröße angegeben, muss sie
+  dasselbe Seitenverhältnis haben wie das Elternbild. Sonst ist der Job
+  fehlerhaft. Die Meldung nennt beide Größen.
+- Ohne Bildgröße gilt weiter die Größe des Elternbildes.
+- Ohne Elternbild ist jede Bildgröße erlaubt.
+- Schon vorhandene Ergebnisse und Jobs in `fertig` und `fehler` bleiben,
+  wie sie sind. Die Regel gilt beim Anlegen, bei der Freigabe (R27) und
+  wenn der Arbeiter einen Job aufnimmt.
+
 ### R20 Reihenfolge
 
 - Es läuft immer nur ein Job.
 - Der Arbeiter nimmt den ältesten Job aus `_JOBS/neu`. Maßgeblich ist der
-  Zeitpunkt, zu dem der Job angelegt wurde.
+  Zeitpunkt der Freigabe (R27). Bei manuell freigegebenen Jobs gilt der
+  unmittelbar vor dem Verschieben gesetzte Änderungszeitpunkt der Datei.
+  Bereits vor Teil C eingereihte Jobs behalten ihre bisherige Reihenfolge.
+- Jobs in `_JOBS/geplant` fasst der Arbeiter nicht an.
 - Eine Datei, die gerade erst geschrieben wird, bleibt zwei Sekunden
-  liegen, bevor der Arbeiter sie anfasst.
+  liegen, bevor der Arbeiter sie anfasst. Ein jüngerer wartender Job
+  darf den ältesten Job nicht deshalb überholen.
 
 ### R21 Ablauf eines Jobs
 
@@ -131,8 +155,9 @@ entfernt.
 Der Job-Server ist im Heimnetz unter der Adresse des PCs erreichbar, ohne
 Anmeldung. Er kann:
 
-- einen Job anlegen. Ein fehlerhafter Job wird mit einer Meldung
-  abgewiesen und nicht angelegt.
+- einen Job grundsätzlich als geplanten Job anlegen. Ein fehlerhafter Job wird mit einer Meldung abgewiesen und
+  nicht angelegt.
+- einen geplanten Job freigeben (R27).
 - alle Jobs mit ihrem Stand auflisten und einen einzelnen Job zeigen, bei
   gescheiterten mit dem Grund.
 - alle Ergebnisse auflisten.
@@ -140,7 +165,8 @@ Anmeldung. Er kann:
 - den Zustand melden: wie viele Jobs in jedem Ordner liegen und ob der
   Arbeiter läuft.
 
-Der Job-Server rechnet nicht selbst. Er legt Jobs nur in die Warteschlange.
+Der Job-Server rechnet nicht selbst. Er legt neue Jobs in `geplant` ab
+und reiht sie erst bei erfolgreicher Freigabe in die Warteschlange ein.
 Er bringt eine Testseite mit, auf der sich alle Funktionen im Browser
 ausprobieren lassen. Sie ersetzt bis Stufe 4 die Bedienoberfläche.
 
@@ -150,12 +176,42 @@ Das Protokoll liegt in `_EVENTS`, eine Textdatei pro Tag. Jede Zeile nennt
 Zeitpunkt, Jobname, Ereignis und einen kurzen Text. Festgehalten werden:
 
 - Job angelegt (über den Job-Server) oder entdeckt (als Datei abgelegt),
+- geplanter Job freigegeben,
 - Job gestartet,
 - Job fertig, mit Rechenzeit,
 - Job gescheitert, mit Grund,
 - Job nach einem Neustart zurückgestellt,
 - Warnungen nach R15,
 - Start und Ende von Arbeiter und Job-Server.
+
+### R27 Geplante Jobs
+
+Das ist die Ergänzung aus dem Stufenkonzept vom 22.11.2026. Der
+MandelManager in Stufe 4 legt einen gewählten Ausschnitt zuerst als
+geplanten Job an. Erst „Starten" schickt ihn in die Warteschlange.
+
+- Jeder neu erzeugte Job wird zunächst in `_JOBS/geplant` abgelegt,
+  auch bei manueller Erzeugung. Direktes Anlegen in `neu` ist kein
+  vorgesehener Ablauf; bereits eingereihte Jobs bleiben erhalten.
+- Ein geplanter Job liegt in `_JOBS/geplant`. Er ist ein vollständiger Job
+  nach R18 und R19. Der Job-Server prüft ihn beim Anlegen;
+  bei manueller Dateiablage ist der Benutzer für gültige Angaben zuständig.
+- Der Arbeiter rechnet ihn nicht. Er bleibt liegen, bis er freigegeben
+  wird, auch über Neustarts hinweg.
+- Die API-Freigabe schiebt ihn nach `_JOBS/neu`. Vorher wird er noch einmal
+  nach R18, R19 und R15 geprüft. Scheitert die Prüfung, bleibt er in
+  `geplant`, und die Freigabe meldet den Grund.
+- Nur ein Job in `geplant` lässt sich freigeben. Für einen Job in einem
+  anderen Stand meldet die Freigabe, wo er gerade liegt.
+- Wer eine Datei von Hand von `geplant` nach `neu` verschiebt, gibt sie
+  damit ebenfalls frei. Unmittelbar vor dem Verschieben setzt er das
+  Änderungsdatum der Datei auf den aktuellen Zeitpunkt (siehe technische
+  Spec). Der Arbeiter prüft den Job vor der Berechnung; ist er fehlerhaft,
+  wandert er nach R22 nach `fehler` statt zurück nach `geplant`. Im Protokoll
+  fehlt bei diesem manuellen Weg der Eintrag „freigegeben".
+  Die manuelle Ablage erfolgt außerhalb der API und setzt die Einhaltung
+  dieses Verfahrens durch den Benutzer voraus.
+- Ein geplanter Job belegt seinen Namen wie jeder andere Job (R18).
 
 ### R26 Starten und Autostart
 
@@ -168,7 +224,8 @@ Zeitpunkt, Jobname, Ereignis und einen kurzen Text. Festgehalten werden:
 ## Nicht in dieser Stufe
 
 - Bedienoberfläche, Galerie, Ausschnittwahl (Stufe 4).
-- Jobs abbrechen, löschen oder umsortieren.
+- Jobs über die API abbrechen, löschen oder umsortieren. Geplante
+  Job-Dateien dürfen von Hand gelöscht werden (H9).
 - Mehrere Arbeiter gleichzeitig, mehrere PCs.
 - Anmeldung und Zugriff von außerhalb des Heimnetzes.
 - Rechnen auf der Grafikkarte (Stufe 2b). Der Arbeiter benutzt sie später
@@ -194,16 +251,32 @@ einstellbar.
 | H5 | Unter welcher Portnummer läuft der Job-Server? | 8000, einstellbar. |
 | H6 | Wie soll der Autostart arbeiten? | Über den Autostart-Ordner von Windows, also beim Anmelden. Voraussetzung: Das Laufwerk X: ist dann schon verbunden. |
 
+H2 ist mit dem Stufenkonzept vom 22.11.2026 überholt: Zu den vier
+Unterordnern kommt `geplant` (R27).
+
+### Entscheidungen zu Teil C
+
+Richard hat am 28.11.2026 in PR #11 H7 geändert und H8 bis H10
+bestätigt. Die überarbeiteten Specs werden mit Übernahme von PR #11 freigegeben.
+
+| Nr. | Frage | Fachliche Entscheidung |
+| --- | --- | --- |
+| H7 | Wohin legt der Job-Server einen neuen Job? | Immer nach `geplant`. Erst die explizite Freigabe reiht ihn automatisch in `neu` ein. Die Warteschlange und ihre automatische Abarbeitung bleiben erhalten. |
+| H8 | Wann reiht sich ein freigegebener Job in die Warteschlange ein? | Zum Zeitpunkt der Freigabe. Sonst überholt ein vor Tagen geplanter Job alle Jobs, die schon warten. |
+| H9 | Lässt sich ein geplanter Job über den Job-Server verwerfen? | Nicht in Stufe 3. Bis dahin löscht man die Datei in `_JOBS/geplant` von Hand. Den Aufruf bekommt der MandelManager in Stufe 4, wenn er ihn braucht. |
+| H10 | Wo wird das gleiche Seitenverhältnis von Elternbild und abgeleitetem Bild geprüft? | Verbindlich in Stufe 3, beim Prüfen jedes Jobs (Ergänzung zu R19). Jobs entstehen auch als Datei und über die Testseite, und Stufe 6 verlässt sich auf gleiche Seitenverhältnisse in einer Serie. Der MandelManager stellt in Stufe 4 nur die passende Größe voreingestellt bereit. Frage A3 aus `docs/entwicklungsuebernahme-fragen.md`. |
+
 ## Abnahme
 
-- [ ] **C1** Eine von Hand in `_JOBS/neu` gelegte Job-Datei wird gerechnet.
+- [ ] **C1** Eine von Hand in `_JOBS/geplant` gelegte Job-Datei wird erst
+      nach manueller Freigabe durch Verschieben nach `neu` gerechnet.
       Das Ergebnis liegt in `_ERGEBNISSE`, der Job in `_JOBS/fertig`.
 - [ ] **C2** Ein fehlerhafter Job landet mit lesbarer Meldung in
       `_JOBS/fehler`, und der nächste Job wird trotzdem gerechnet.
 - [ ] **C3** Nach einem Neustart mitten in einem Job wird dieser Job neu
       gerechnet und geht nicht verloren.
 - [ ] **C4** Vom iPad aus lässt sich über die Adresse des PCs ein Job
-      anlegen, sein Stand abfragen und das fertige Bild ansehen.
+      anlegen, freigeben, seinen Stand abfragen und das fertige Bild ansehen.
 - [ ] **C5** Ein Job ohne Bildgröße bekommt die Größe seines Elternbildes.
       Ohne Bildgröße und ohne Elternbild wird er abgewiesen.
 - [ ] **C6** Das Protokoll nennt für jeden Job Anlegen, Start und Ende
@@ -212,12 +285,24 @@ einstellbar.
       Nach dem Anmelden laufen Arbeiter und Job-Server von selbst.
 - [ ] **C8** Alle Tests aus den Stufen 1 und 2a laufen unverändert durch.
 - [ ] **C9** Der Stand trägt die Marke `stufe-3`.
+- [ ] **C10** Jeder über den Job-Server neu erzeugte Job liegt zunächst in
+      `geplant`. Er bleibt auch bei laufendem Arbeiter und nach Neustart
+      dort, bis er explizit freigegeben wird. Eine erfolgreiche Freigabe
+      reiht ihn nach Freigabezeitpunkt in `neu` ein; eine gescheiterte
+      Freigabe lässt ihn in `geplant`. Manuelle Freigabe nach R27 bleibt
+      möglich. Der Arbeiter rechnet freigegebene Jobs automatisch.
+      Die volle Abnahme einschließlich C9 setzt C10 und C11 voraus;
+      die bestehende Marke `stufe-3` bleibt bis dahin Teilabnahmereferenz.
+- [ ] **C11** Ein Job mit Elternbild und einer Bildgröße in anderem
+      Seitenverhältnis wird abgewiesen, mit beiden Größen in der Meldung.
+      Mit gleichem Seitenverhältnis, etwa `hd` unter `fullhd`, wird er
+      angelegt (H10).
 
 ## Ergebnis für die nächsten Stufen
 
 - **Stufe 4** findet einen Job-Server vor, über den die Web-App Jobs
-  anlegt, den Stand abfragt und Bilder lädt. Jedes Ergebnis kennt sein
-  Elternbild.
+  plant, freigibt, den Stand abfragt und Bilder lädt. Jedes Ergebnis kennt
+  sein Elternbild.
 - **Stufe 2b** tauscht nur den Rechenkern. Jobs, Arbeiter und Job-Server
   bleiben, wie sie sind.
 - **Stufe 6** kann zusammengehörige Jobs über die Serie finden.

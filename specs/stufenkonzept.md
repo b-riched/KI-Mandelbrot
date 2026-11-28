@@ -154,15 +154,15 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 **Umfang**
 
 - **Job-Format** als JSON: Mittelpunkt und Bildbreite als Dezimaltext, Bildgröße, Abbruchgrenze, Palette, Elternbild und Serie.
-- **Ordner:** `_JOBS/geplant`, `_JOBS/neu`, `_JOBS/laeuft`, `_JOBS/fertig`, `_JOBS/fehler` und `_ERGEBNISSE/<Jobname>/` mit Rohdaten, PNG und Metadaten. Ein Job in `geplant` wird nicht gerechnet. Erst die Freigabe verschiebt ihn nach `neu`. (Ergänzung vom 20.11.2026, wird in Stufe 3 nachgezogen.)
+- **Ordner:** `_JOBS/geplant`, `_JOBS/neu`, `_JOBS/laeuft`, `_JOBS/fertig`, `_JOBS/fehler` und `_ERGEBNISSE/<Jobname>/` mit Rohdaten, PNG und Metadaten. Jeder neue Job beginnt in `geplant` und wird dort nicht gerechnet. Erst die Freigabe verschiebt ihn nach `neu`; maßgeblich für die Warteschlange ist der Freigabezeitpunkt (H7/H8, 28.11.2026). (Ergänzung vom 20.11.2026, wird in Stufe 3 nachgezogen.)
 - **Arbeiter** auf dem PC: holt den ältesten Job aus `_JOBS/neu`, rechnet, färbt ein, legt das Ergebnis ab.
-- **Job-Server** auf dem PC: Job anlegen (nach `geplant` oder `neu`), geplanten Job freigeben, Jobs mit Status auflisten, Bilder und Metadaten ausliefern.
+- **Job-Server** auf dem PC: Job stets in `geplant` anlegen, explizit freigeben (erst dann nach `neu`), Jobs mit Status auflisten, Bilder und Metadaten ausliefern.
 
 **Nicht in dieser Stufe:** Bedienoberfläche, Anmeldung, Zugriff von außerhalb des Heimnetzes, mehrere Arbeiter gleichzeitig.
 
 **Abnahme**
 
-- [ ] Eine von Hand in `_JOBS/neu` gelegte Job-Datei wird gerechnet, und das Ergebnis liegt im Ergebnisordner.
+- [ ] Eine von Hand in `_JOBS/geplant` gelegte Job-Datei wird erst nach bewusster manueller Freigabe durch Verschieben nach `neu` gerechnet; das Ergebnis liegt im Ergebnisordner.
 - [ ] Ein Job in `_JOBS/geplant` wird nicht gerechnet, bevor er freigegeben ist, und nach der Freigabe läuft er.
 - [ ] Ein fehlerhafter Job landet mit lesbarer Meldung in `_JOBS/fehler`, und die Warteschlange läuft weiter.
 - [ ] Nach einem Neustart des PCs mitten in einem Job wird dieser Job neu gerechnet und geht nicht verloren.
