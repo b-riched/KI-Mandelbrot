@@ -1,6 +1,6 @@
 # Stufe 3: Jobs und Server – technische Spec
 
-Status: freigegeben von Thorsten am 16.11.2026. Richard gibt mit der Übernahme des Pull Requests frei.
+Status: freigegeben von Thorsten am 16.11.2026. Richards Entscheidungen H7 bis H10 vom 28.11.2026 sind eingearbeitet; die abschließende Freigabe von Teil C steht aus.
 Stand: 28.11.2026. Teil A und Teil B sind gebaut, Teil C ist ein Entwurf, siehe „Stand des Baus"
 Übergeordnet: [Stufenkonzept](stufenkonzept.md)
 Gegenstück: [fachliche Spec](stufe-3-fachlich.md)
@@ -269,7 +269,7 @@ Windows gibt.
 | C6 | `test_arbeiter`, `test_abnahme_3`, Blick in `_EVENTS` |
 | C7 | nur auf Richards PC prüfbar |
 | C8 | `python -m pytest` |
-| C9 | `git tag stufe-3` nach der Abnahme |
+| C9 | Vollabnahme und Tag-Zuordnung nach C10 und C11 prüfen; bestehende Teilabnahmemarke nicht ohne Freigabe ändern |
 | C10 | `test_arbeiter`, `test_server`, `test_abnahme_3`, dazu einmal über die Testseite auf Richards PC |
 | C11 | `test_jobs`, `test_abnahme_3` |
 
@@ -282,7 +282,7 @@ Stufe 3 ist in zwei Teilen gebaut, weil in der Bauumgebung zunächst
 | --- | --- | --- |
 | A | `einstellungen`, `jobs`, `warteschlange`, `protokoll`, `arbeiter`, `autostart`, Befehle `arbeiter` und `autostart`, die Tests dazu | gebaut und getestet am 16.11.2026 |
 | B | `server`, Befehle `server` und `start`, `test_server`, `test_abnahme_3`, neue Abhängigkeiten in `requirements.txt` | gebaut und getestet am 18.11.2026 |
-| C | Stand `geplant` und Freigabe (R27), Seitenverhältnis (H10), siehe „Teil C: geplante Jobs" | Spec liegt vor (23.11. und 28.11.2026), Freigabe von H7 bis H10 steht aus |
+| C | Stand `geplant` und Freigabe (R27), Seitenverhältnis (H10), siehe „Teil C: geplante Jobs" | Spec liegt vor (23.11. und 28.11.2026), H7 bis H10 entschieden; überarbeitete Spec wartet auf abschließende Freigabe |
 
 Mit Teil B gibt es den Befehl `start`, den die Autostart-Datei aufruft.
 Teil A und B sind am 27.11.2026 nach `main` gekommen, mit der Marke
@@ -352,8 +352,10 @@ Job-Server meldet den Arbeiter dann als aktiv, bis er neu gestartet wird.
 
 ## Teil C: geplante Jobs (R27)
 
-Entwurf vom 23.11.2026, ergänzt am 28.11.2026 um H10. Gebaut wird nach der
-Freigabe von H7 bis H10, auf dem Branch `stufe-3-teil-c`.
+Entwurf vom 23.11.2026, überarbeitet am 28.11.2026 gemäß Richards
+Entscheidungen H7 bis H10 in PR #11. Gebaut wird erst nach abschließender
+Freigabe der Specs auf dem Branch `stufe-3-teil-c`. Dieser Abschnitt
+ersetzt bei Abweichungen die Vorgaben und Tests aus Teil A und B.
 
 ### Ordner und Einstellungen
 
@@ -369,8 +371,10 @@ Freigabe von H7 bis H10, auf dem Branch `stufe-3-teil-c`.
 - Neues Feld `freigegeben` mit dem Zeitpunkt der Freigabe. Wie `angelegt`
   trägt es der Job-Server ein. `jobs.FELDER` nimmt es auf.
 - `POST /api/jobs` weist `freigegeben` ab wie `angelegt`.
-- `geplant` steht nur in der Anfrage, wie `name`. In der Datei ist es
-  nicht erlaubt, weil der Ordner den Stand angibt.
+- `geplant` ist weder in der Anfrage noch in der Datei erlaubt; der
+  initiale Stand ist verbindlich und der Ordner gibt den Stand an.
+  Ein übergebener Parameter `geplant` wird als unbekanntes Feld mit
+  400 abgewiesen, unabhängig von seinem Wert.
 
 ### Seitenverhältnis (H10)
 
@@ -388,17 +392,45 @@ Freigabe von H7 bis H10, auf dem Branch `stufe-3-teil-c`.
 ### Reihenfolge (H8)
 
 `warteschlange.naechster` sortiert nach `freigegeben`, ersatzweise nach
-`angelegt`, ersatzweise nach dem Änderungsdatum der Datei, bei Gleichstand
-nach dem Namen. Aus `angelegt_am` wird dafür `eingereiht_am`.
+Änderungsdatum der Datei, bei Gleichstand nach dem Namen. Aus `angelegt_am`
+wird `eingereiht_am`. Zeitangaben werden als Zeitpunkte verglichen.
+Bei manueller Freigabe ohne `freigegeben` ist das Änderungsdatum der
+Freigabezeitpunkt. Beim Wiederanlauf bleibt der Einreihungszeitpunkt
+unverändert. Vor der Umstellung bereits eingereihte Jobs ohne
+`freigegeben` erhalten einmalig vor dem Start des Arbeiters ihren bisherigen
+Sortierzeitpunkt (`angelegt`, ersatzweise Änderungsdatum) als `freigegeben`;
+vorhandene Werte werden nicht überschrieben. Die Umstellung erfolgt bei
+angehaltenem Job-Server und Arbeiter, auch für Jobs in `laeuft`, und ist
+wiederholbar.
+
+### Manuelle Freigabe (R27)
+
+Dateien werden zunächst in `geplant` abgelegt. Für die manuelle Freigabe
+muss die Datei vollständig geschrieben sein, darf kein `freigegeben`
+enthalten und wird unmittelbar vor dem Verschieben auf den aktuellen
+Änderungszeitpunkt gesetzt, z. B. unter PowerShell mit
+`(Get-Item -LiteralPath $datei).LastWriteTimeUtc = [DateTime]::UtcNow`.
+Danach innerhalb desselben Laufwerks nach `neu` verschieben, ohne eine
+vorhandene Datei zu überschreiben. Ein bloßes Umbenennen setzt das
+Änderungsdatum nicht zuverlässig neu. Der Arbeiter prüft vor Berechnung
+wie bisher; die manuelle Freigabe ist ein administrativer Ablauf, keine
+API-Freigabe. Sie darf nicht gleichzeitig mit der API-Freigabe desselben
+Jobs erfolgen. Der Arbeiter übernimmt den Einreihungszeitpunkt bei der
+Aufnahme in `freigegeben`, damit er beim Wiederanlauf erhalten bleibt.
 
 ### Job-Server
 
 | Aufruf | Zweck | Antwort |
 | --- | --- | --- |
-| `POST /api/jobs` | wie bisher, dazu freiwillig `"geplant": true` (H7) | 201 mit dem Job und `"stand": "geplant"` oder `"neu"`. 400, wenn `geplant` kein `true` oder `false` ist. |
+| `POST /api/jobs` | Job anlegen, immer in `geplant` (H7) | 201 mit dem Job und `"stand": "geplant"`. 400 bei falschen Angaben einschließlich `geplant`. 409 bei vergebenem Namen. |
 | `POST /api/jobs/{name}/freigeben` | geplanten Job freigeben (R27) | 200 mit dem Job im Stand `neu`. 400 mit dem Grund, wenn die Prüfung scheitert; der Job bleibt dann in `geplant`. 404, wenn es den Job nicht gibt. 409, wenn er nicht in `geplant` liegt, mit seinem Stand in der Meldung. |
 | `GET /api/jobs?stand=geplant` | geplante Jobs | Liste |
 | `GET /api/zustand` | wie bisher | `jobs` zählt zusätzlich `geplant` |
+
+Anlegen schreibt atomar über `.teil` nach `geplant`, niemals direkt
+nach `neu`. Bestehende API-Aufrufer müssen nach dem Anlegen zusätzlich
+freigeben; die Testseite `/docs` zeigt beide getrennten Aufrufe. Die
+Freigabe erfolgt nicht automatisch durch die Testseite.
 
 Ablauf der Freigabe, unter derselben Sperre wie das Anlegen:
 
@@ -425,14 +457,15 @@ erweitert.
 
 | Test | Prüft | Kriterium |
 | --- | --- | --- |
-| `test_warteschlange` | Reihenfolge nach `freigegeben`, `geplant` zählt bei vergebenen Namen, `naechster` und `raeume_auf` lassen `geplant` liegen | R20, R27 |
+| `test_warteschlange` | Reihenfolge nach Freigabe statt Anlegen, manuelle Freigabe nach Änderungsdatum, Gleichstand, Wiederanlauf, einmalige Umstellung alter Jobs, `geplant` zählt bei vergebenen Namen, `naechster` und `raeume_auf` lassen `geplant` liegen | R20, R27 |
 | `test_jobs` | `freigegeben` ist erlaubt, `geplant` in der Datei nicht. Seitenverhältnis gleich, verschieden, ohne Bildgröße, ohne Elternbild | R18, R19, C11 |
-| `test_arbeiter` | ein Job in `geplant` wird nicht gerechnet, auch nicht nach Neustart | R27, C10 |
-| `test_server` | Anlegen mit und ohne `geplant`, falscher Wert für `geplant`, Freigabe mit Erfolg, mit gescheiterter Prüfung, für unbekannten Job und für jeden anderen Stand, Zustand mit `geplant`, Protokoll | R24, R27, C10 |
-| `test_abnahme_3` | zusätzlich ein geplanter Job: Er bleibt nach `arbeiter --einmal` liegen, wird freigegeben und beim zweiten Lauf gerechnet. Ein Ausschnitt in anderem Seitenverhältnis wird abgewiesen | C10, C11 |
+| `test_arbeiter` | ein Job in `geplant` wird nicht gerechnet, auch nicht nach Neustart; manuelle Freigabe und Prüfung vor Berechnung | R27, C10 |
+| `test_server` | Anlegen immer in `geplant`, jeder übergebene Wert für `geplant` wird abgewiesen, Freigabe mit Erfolg, mit gescheiterter Prüfung, für unbekannten Job und für jeden anderen Stand, Zustand mit `geplant`, Protokoll | R24, R27, C10 |
+| `test_abnahme_3` | Alle über API erzeugten Jobs bleiben nach `arbeiter --einmal` liegen, werden explizit freigegeben und anschließend in Freigabereihenfolge gerechnet. Ein Ausschnitt in anderem Seitenverhältnis wird abgewiesen | C10, C11 |
 
 Tests aus Teil A und B werden nur dort angepasst, wo sie die Zahl der
-Stände festschreiben, etwa die Antwort von `/api/zustand`, oder wo sie
+Stände festschreiben, etwa die Antwort von `/api/zustand`, wo sie direkte Einreihung beim Anlegen voraussetzen (insbesondere
+`test_server` und `test_abnahme_3`), oder wo sie
 eine Bildgröße in anderem Seitenverhältnis als das Elternbild erlauben.
 Das betrifft in `test_jobs` mindestens `test_alle_angaben` und
 `test_r19_angegebene_groesse_gilt_auch_mit_elternbild`: Dort bekommt das
@@ -442,8 +475,10 @@ Stufen 1 und 2a bleiben unverändert (C8).
 
 ### Dokumentation
 
-README und Bedienungsanleitung bekommen einen Absatz zu geplanten Jobs und
-zur Freigabe über die Testseite.
+README und Bedienungsanleitung beschreiben verpflichtende Planung,
+separate Freigabe über die Testseite, den manuellen Ablauf einschließlich
+Zeitstempel, die Umstellung vorhandener Jobs und die Änderung für
+bestehende API-Aufrufer.
 
 ## Nicht in dieser Stufe
 
