@@ -1,6 +1,6 @@
 # Stufe 3: Jobs und Server – technische Spec
 
-Status: freigegeben von Thorsten am 16.11.2026. Richards Entscheidungen H7 bis H10 vom 28.11.2026 sind eingearbeitet; die abschließende Freigabe von Teil C steht aus.
+Status: freigegeben von Thorsten am 16.11.2026. Richards Entscheidungen H7 bis H10 vom 28.11.2026 sind eingearbeitet; Teil C wird mit Übernahme von PR #11 zur Implementierung freigegeben, nicht abgenommen.
 Stand: 28.11.2026. Teil A und Teil B sind gebaut, Teil C ist ein Entwurf, siehe „Stand des Baus"
 Übergeordnet: [Stufenkonzept](stufenkonzept.md)
 Gegenstück: [fachliche Spec](stufe-3-fachlich.md)
@@ -282,7 +282,7 @@ Stufe 3 ist in zwei Teilen gebaut, weil in der Bauumgebung zunächst
 | --- | --- | --- |
 | A | `einstellungen`, `jobs`, `warteschlange`, `protokoll`, `arbeiter`, `autostart`, Befehle `arbeiter` und `autostart`, die Tests dazu | gebaut und getestet am 16.11.2026 |
 | B | `server`, Befehle `server` und `start`, `test_server`, `test_abnahme_3`, neue Abhängigkeiten in `requirements.txt` | gebaut und getestet am 18.11.2026 |
-| C | Stand `geplant` und Freigabe (R27), Seitenverhältnis (H10), siehe „Teil C: geplante Jobs" | Spec liegt vor (23.11. und 28.11.2026), H7 bis H10 entschieden; überarbeitete Spec wartet auf abschließende Freigabe |
+| C | Stand `geplant` und Freigabe (R27), Seitenverhältnis (H10), siehe „Teil C: geplante Jobs" | Spec liegt vor (23.11. und 28.11.2026), H7 bis H10 entschieden; Spec-Freigabe mit Merge von PR #11; noch nicht implementiert |
 
 Mit Teil B gibt es den Befehl `start`, den die Autostart-Datei aufruft.
 Teil A und B sind am 27.11.2026 nach `main` gekommen, mit der Marke
@@ -394,6 +394,8 @@ ersetzt bei Abweichungen die Vorgaben und Tests aus Teil A und B.
 `warteschlange.naechster` sortiert nach `freigegeben`, ersatzweise nach
 Änderungsdatum der Datei, bei Gleichstand nach dem Namen. Aus `angelegt_am`
 wird `eingereiht_am`. Zeitangaben werden als Zeitpunkte verglichen.
+Der älteste Job wird zuerst bestimmt; ist er jünger als zwei Sekunden,
+wartet der Arbeiter, statt einen später freigegebenen Job vorzuziehen.
 Bei manueller Freigabe ohne `freigegeben` ist das Änderungsdatum der
 Freigabezeitpunkt. Beim Wiederanlauf bleibt der Einreihungszeitpunkt
 unverändert. Vor der Umstellung bereits eingereihte Jobs ohne
@@ -415,8 +417,11 @@ vorhandene Datei zu überschreiben. Ein bloßes Umbenennen setzt das
 Änderungsdatum nicht zuverlässig neu. Der Arbeiter prüft vor Berechnung
 wie bisher; die manuelle Freigabe ist ein administrativer Ablauf, keine
 API-Freigabe. Sie darf nicht gleichzeitig mit der API-Freigabe desselben
-Jobs erfolgen. Der Arbeiter übernimmt den Einreihungszeitpunkt bei der
-Aufnahme in `freigegeben`, damit er beim Wiederanlauf erhalten bleibt.
+Jobs erfolgen. Der Arbeiter übernimmt bei einer lesbaren Job-Datei den Einreihungszeitpunkt
+atomar in `freigegeben`, bevor er sie nach `laeuft` verschiebt, damit er beim
+Wiederanlauf erhalten bleibt. Unlesbare oder ungültige Dateien werden nach
+R22 behandelt. Die manuelle Ablage direkt in `neu` ist nicht vorgesehen,
+aber bei direktem Dateisystemzugriff technisch nicht zu verhindern.
 
 ### Job-Server
 
@@ -434,11 +439,22 @@ Freigabe erfolgt nicht automatisch durch die Testseite.
 
 Ablauf der Freigabe, unter derselben Sperre wie das Anlegen:
 
-1. Datei aus `geplant` lesen und mit `jobs.pruefe` prüfen.
+1. Datei aus `geplant` lesen und mit `jobs.pruefe` prüfen. Name und
+   Ziel auf Konflikte prüfen; bei Konflikt nichts überschreiben.
 2. `freigegeben` eintragen und die Datei mit `jobs.schreibe` an derselben
    Stelle neu schreiben. Das geschieht über `.teil` in einem Schritt.
-3. Datei mit `os.replace` nach `neu` verschieben.
+3. Datei nach `neu` verschieben, ohne eine vorhandene Zieldatei zu
+   überschreiben. Der erfolgreiche Wechsel des Ordners ist maßgeblich.
 4. Ereignis `freigegeben` ins Protokoll.
+
+Bei Abbruch vor dem Ordnerwechsel bleibt der Job geplant. Ein dort
+zurückgebliebenes `freigegeben` wird bei erneutem API-Freigabeversuch
+überschrieben; für manuelle Freigabe ist es vorher zu entfernen. Nach
+Ordnerwechsel gilt der Job als freigegeben, auch wenn die Antwort oder
+Protokollierung ausfällt. Der Client prüft den Stand vor einem erneuten
+Versuch. Der Protokollausfall darf keine zweite Einreihung verursachen.
+Manuelle Dateisystemeingriffe und die API dürfen nicht gleichzeitig auf
+denselben Jobnamen zugreifen.
 
 Weil die Datei in Schritt 2 neu geschrieben wird, ist sie in `neu` jünger
 als zwei Sekunden. Der Arbeiter wartet sie also ab wie jede neue Datei.
@@ -457,10 +473,10 @@ erweitert.
 
 | Test | Prüft | Kriterium |
 | --- | --- | --- |
-| `test_warteschlange` | Reihenfolge nach Freigabe statt Anlegen, manuelle Freigabe nach Änderungsdatum, Gleichstand, Wiederanlauf, einmalige Umstellung alter Jobs, `geplant` zählt bei vergebenen Namen, `naechster` und `raeume_auf` lassen `geplant` liegen | R20, R27 |
+| `test_warteschlange` | Reihenfolge nach Freigabe statt Anlegen, kein Überholen während zwei Sekunden Wartezeit, manuelle Freigabe nach Änderungsdatum, Gleichstand, Wiederanlauf, einmalige Umstellung alter Jobs, `geplant` zählt bei vergebenen Namen, `naechster` und `raeume_auf` lassen `geplant` liegen | R20, R27 |
 | `test_jobs` | `freigegeben` ist erlaubt, `geplant` in der Datei nicht. Seitenverhältnis gleich, verschieden, ohne Bildgröße, ohne Elternbild | R18, R19, C11 |
 | `test_arbeiter` | ein Job in `geplant` wird nicht gerechnet, auch nicht nach Neustart; manuelle Freigabe und Prüfung vor Berechnung | R27, C10 |
-| `test_server` | Anlegen immer in `geplant`, jeder übergebene Wert für `geplant` wird abgewiesen, Freigabe mit Erfolg, mit gescheiterter Prüfung, für unbekannten Job und für jeden anderen Stand, Zustand mit `geplant`, Protokoll | R24, R27, C10 |
+| `test_server` | Anlegen immer in `geplant`, jeder übergebene Wert für `geplant` wird abgewiesen, Freigabe mit Erfolg, mit gescheiterter Prüfung, für unbekannten Job und für jeden anderen Stand, Zielkonflikt ohne Überschreiben, Abbruch vor und nach Ordnerwechsel, Wiederholung ohne doppelte Einreihung, Zustand mit `geplant`, Protokoll | R24, R27, C10 |
 | `test_abnahme_3` | Alle über API erzeugten Jobs bleiben nach `arbeiter --einmal` liegen, werden explizit freigegeben und anschließend in Freigabereihenfolge gerechnet. Ein Ausschnitt in anderem Seitenverhältnis wird abgewiesen | C10, C11 |
 
 Tests aus Teil A und B werden nur dort angepasst, wo sie die Zahl der
