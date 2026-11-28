@@ -1,6 +1,6 @@
 # Stufe 3: Jobs und Server – fachliche Spec
 
-Status: freigegeben von Thorsten am 16.11.2026. Richard hat die Entscheidungen H1 bis H6 am 18.11.2026 freigegeben. Teil C (R27, Ergänzung zu R19, H7 bis H10, C10, C11) ist ein Entwurf vom 23.11.2026, ergänzt am 28.11.2026, mit Richards Entscheidungen H7 bis H10 vom 28.11.2026 überarbeitet. Die abschließende Freigabe beider Specs steht aus.
+Status: freigegeben von Thorsten am 16.11.2026. Richard hat die Entscheidungen H1 bis H6 am 18.11.2026 freigegeben. Teil C (R27, Ergänzung zu R19, H7 bis H10, C10, C11) ist ein Entwurf vom 23.11.2026, ergänzt am 28.11.2026, mit Richards Entscheidungen H7 bis H10 vom 28.11.2026 überarbeitet. Freigabe der Spezifikationen mit Übernahme von PR #11 nach `main`; keine Abnahme der Implementierung.
 Stand: 28.11.2026
 Übergeordnet: [Stufenkonzept](stufenkonzept.md)
 Gegenstück: [technische Spec](stufe-3-technisch.md)
@@ -117,7 +117,8 @@ Seitenverhältnis hat wie sein Elternbild.
   Bereits vor Teil C eingereihte Jobs behalten ihre bisherige Reihenfolge.
 - Jobs in `_JOBS/geplant` fasst der Arbeiter nicht an.
 - Eine Datei, die gerade erst geschrieben wird, bleibt zwei Sekunden
-  liegen, bevor der Arbeiter sie anfasst.
+  liegen, bevor der Arbeiter sie anfasst. Ein jüngerer wartender Job
+  darf den ältesten Job nicht deshalb überholen.
 
 ### R21 Ablauf eines Jobs
 
@@ -193,10 +194,11 @@ geplanten Job an. Erst „Starten" schickt ihn in die Warteschlange.
   auch bei manueller Erzeugung. Direktes Anlegen in `neu` ist kein
   vorgesehener Ablauf; bereits eingereihte Jobs bleiben erhalten.
 - Ein geplanter Job liegt in `_JOBS/geplant`. Er ist ein vollständiger Job
-  nach R18 und R19 und wird beim Anlegen genauso geprüft.
+  nach R18 und R19. Der Job-Server prüft ihn beim Anlegen;
+  bei manueller Dateiablage ist der Benutzer für gültige Angaben zuständig.
 - Der Arbeiter rechnet ihn nicht. Er bleibt liegen, bis er freigegeben
   wird, auch über Neustarts hinweg.
-- Die Freigabe schiebt ihn nach `_JOBS/neu`. Vorher wird er noch einmal
+- Die API-Freigabe schiebt ihn nach `_JOBS/neu`. Vorher wird er noch einmal
   nach R18, R19 und R15 geprüft. Scheitert die Prüfung, bleibt er in
   `geplant`, und die Freigabe meldet den Grund.
 - Nur ein Job in `geplant` lässt sich freigeben. Für einen Job in einem
@@ -204,7 +206,8 @@ geplanten Job an. Erst „Starten" schickt ihn in die Warteschlange.
 - Wer eine Datei von Hand von `geplant` nach `neu` verschiebt, gibt sie
   damit ebenfalls frei. Unmittelbar vor dem Verschieben setzt er das
   Änderungsdatum der Datei auf den aktuellen Zeitpunkt (siehe technische
-  Spec). Der Arbeiter prüft den Job vor der Berechnung. Im Protokoll
+  Spec). Der Arbeiter prüft den Job vor der Berechnung; ist er fehlerhaft,
+  wandert er nach R22 nach `fehler` statt zurück nach `geplant`. Im Protokoll
   fehlt bei diesem manuellen Weg der Eintrag „freigegeben".
   Die manuelle Ablage erfolgt außerhalb der API und setzt die Einhaltung
   dieses Verfahrens durch den Benutzer voraus.
@@ -221,8 +224,8 @@ geplanten Job an. Erst „Starten" schickt ihn in die Warteschlange.
 ## Nicht in dieser Stufe
 
 - Bedienoberfläche, Galerie, Ausschnittwahl (Stufe 4).
-- Jobs abbrechen, löschen oder umsortieren. Das gilt auch für geplante
-  Jobs (H9).
+- Jobs über die API abbrechen, löschen oder umsortieren. Geplante
+  Job-Dateien dürfen von Hand gelöscht werden (H9).
 - Mehrere Arbeiter gleichzeitig, mehrere PCs.
 - Anmeldung und Zugriff von außerhalb des Heimnetzes.
 - Rechnen auf der Grafikkarte (Stufe 2b). Der Arbeiter benutzt sie später
@@ -254,7 +257,7 @@ Unterordnern kommt `geplant` (R27).
 ### Entscheidungen zu Teil C
 
 Richard hat am 28.11.2026 in PR #11 H7 geändert und H8 bis H10
-bestätigt. Die überarbeiteten Specs warten auf die abschließende Freigabe.
+bestätigt. Die überarbeiteten Specs werden mit Übernahme von PR #11 freigegeben.
 
 | Nr. | Frage | Fachliche Entscheidung |
 | --- | --- | --- |
