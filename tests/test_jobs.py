@@ -26,7 +26,7 @@ def test_kleinster_job_bekommt_die_standardwerte(werte):
 
 
 def test_alle_angaben(werte):
-    lege_ergebnis(werte, "gesamt")
+    lege_ergebnis(werte, "gesamt", raster=(1280, 720))
     angaben = {
         "mitte_x": "-0.743643887037151", "mitte_y": "0,131825904205330",
         "breite": "0.00001", "groesse": "FullHD", "abbruchgrenze": 5000, "palette": 2,
@@ -96,7 +96,7 @@ def test_unerlaubter_jobname(werte, name):
 
 
 def test_r19_angegebene_groesse_gilt_auch_mit_elternbild(werte):
-    lege_ergebnis(werte, "eltern", raster=(1920, 1080))
+    lege_ergebnis(werte, "eltern", raster=(320, 240))
     job = jobs.pruefe({**KLEIN, "groesse": "64x48", "elternbild": "eltern"}, "kind", werte)
     assert (job.bild.pixel_b, job.bild.pixel_h) == (64, 48)
 
@@ -137,3 +137,15 @@ def test_unlesbare_datei(tmp_path, inhalt):
     datei.write_text(inhalt, encoding="utf-8")
     with pytest.raises(Eingabefehler):
         jobs.lies(datei)
+
+
+def test_freigabezeit_und_geplant_als_dateiangabe(werte):
+    jobs.pruefe({**KLEIN, "freigegeben": "2026-11-16T12:00:00.000001+00:00"}, "probe", werte)
+    with pytest.raises(jobs.Eingabefehler, match="geplant"):
+        jobs.pruefe({**KLEIN, "geplant": False}, "probe", werte)
+
+
+def test_beschaedigtes_elternraster(werte):
+    lege_ergebnis(werte, "eltern", raster=(64, 0))
+    with pytest.raises(jobs.Eingabefehler, match="Raster.*ungültig"):
+        jobs.pruefe({**KLEIN, "elternbild": "eltern"}, "probe", werte)

@@ -9,7 +9,7 @@ from pathlib import Path
 from .typen import Eingabefehler
 
 DATEI = "mandelbrot.toml"
-STAENDE = ("neu", "laeuft", "fertig", "fehler")
+STAENDE = ("geplant", "neu", "laeuft", "fertig", "fehler")
 
 _STANDARD = {
     "ordner": {"jobs": "_JOBS", "ergebnisse": "_ERGEBNISSE", "ereignisse": "_EVENTS"},

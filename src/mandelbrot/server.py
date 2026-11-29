@@ -1,12 +1,13 @@
 """Der Job-Server (R24): Jobs anlegen, Stand abfragen, Ergebnisse abrufen.
 
-Der Job-Server rechnet nicht selbst. Er schreibt nur in _JOBS/neu und ins
-Protokoll, alles andere liest er nur. Nur dieses Modul braucht fastapi.
+Der Job-Server rechnet nicht selbst. Er plant in _JOBS/geplant, gibt nach
+_JOBS/neu frei und schreibt ins Protokoll. Nur dieses Modul braucht fastapi.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -33,6 +34,8 @@ _BEISPIEL = {
 _BESCHREIBUNG = (
     "Testseite des Job-Servers. Sie ersetzt bis Stufe 4 die Bedienoberfläche.\n\n"
     "Einen Aufruf aufklappen, auf **Try it out** und dann auf **Execute** tippen. "
+    "Mit `POST /api/jobs` planen und separat mit "
+    "`POST /api/jobs/{name}/freigeben` freigeben. "
     "Ein fertiges Bild zeigt der Aufruf `/api/ergebnisse/{name}/bild.png`."
 )
 
@@ -229,8 +232,9 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
         ),
     ):
         angaben = dict(angaben)
-        if "angelegt" in angaben:
-            raise Eingabefehler("'angelegt' trägt der Job-Server selbst ein.")
+        for feld in ("angelegt", "freigegeben"):
+            if feld in angaben:
+                raise Eingabefehler(f"'{feld}' trägt der Job-Server selbst ein.")
         name = angaben.pop("name", None)
         if name is not None and (not isinstance(name, str) or not name.strip()):
             raise Eingabefehler(f"'name' muss ein Text in Anführungszeichen sein, angegeben: {name!r}")
@@ -250,12 +254,55 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
             jobs.pruefe(angaben, name, einstellungen)
             zeitpunkt = protokoll.jetzt()
             angaben["angelegt"] = protokoll.zeittext(zeitpunkt)
-            datei = warteschlange.datei(einstellungen, "neu", name)
-            jobs.schreibe(datei, angaben)
+            datei = warteschlange.datei(einstellungen, "geplant", name)
+            try:
+                jobs.schreibe(datei, angaben)
+            except OSError as fehler:
+                raise _Antwortfehler(500, f"Job '{name}' konnte nicht gespeichert werden: {fehler}") from fehler
             protokoll.schreibe(
-                einstellungen, name, "angelegt", "über den Job-Server", zeitpunkt=zeitpunkt
+                einstellungen, name, "angelegt", "über den Job-Server, geplant", zeitpunkt=zeitpunkt
             )
-        return {"name": name, "stand": "neu", "angelegt": angaben["angelegt"], "angaben": angaben}
+        return {"name": name, "stand": "geplant", "angelegt": angaben["angelegt"], "angaben": angaben}
+
+    @app.post(
+        "/api/jobs/{name}/freigeben",
+        summary="Geplanten Job explizit freigeben",
+        responses={400: {"description": "Ungültiger Job"}, 404: {"description": "Job fehlt"},
+                   409: {"description": "Anderer Stand oder Zielkonflikt"},
+                   500: {"description": "Dateisystemfehler"}},
+    )
+    def gib_job_frei(name: str):
+        ablage.pruefe_name(name)
+        with anlegen:
+            stand = warteschlange.stand_von(einstellungen, name)
+            if stand is None:
+                raise _Antwortfehler(404, f"Den Job '{name}' gibt es nicht.")
+            if stand != "geplant":
+                raise _Antwortfehler(409, f"Der Job '{name}' liegt in '{stand}'.")
+            datei = warteschlange.datei(einstellungen, "geplant", name)
+            try:
+                angaben = jobs.lies(datei)
+                angaben.pop("freigegeben", None)
+                jobs.pruefe(angaben, name, einstellungen)
+                for anderer_stand in STAENDE[1:]:
+                    if warteschlange.datei(einstellungen, anderer_stand, name).exists():
+                        raise FileExistsError(f"Job liegt bereits in '{anderer_stand}'.")
+                if (einstellungen.ergebnisse / name).exists():
+                    raise FileExistsError("Ein gleichnamiges Ergebnis ist vorhanden.")
+                zeit = protokoll.jetzt()
+                angaben["freigegeben"] = jobs.freigabezeit(zeit.timestamp())
+                angelegt = angaben.get("angelegt") or _zeittext(datei.stat().st_mtime)
+                jobs.schreibe(datei, angaben)
+                warteschlange.verschiebe(einstellungen, name, "geplant", "neu")
+            except FileExistsError as fehler:
+                raise _Antwortfehler(409, f"Namenskonflikt für '{name}': {fehler}") from fehler
+            except OSError as fehler:
+                raise _Antwortfehler(500, f"Freigabe für '{name}' gescheitert: {fehler}") from fehler
+            try:
+                protokoll.schreibe(einstellungen, name, "freigegeben", zeitpunkt=zeit)
+            except OSError:
+                logging.getLogger(__name__).exception("Freigabe für %s nicht protokolliert", name)
+        return {"name": name, "stand": "neu", "angelegt": angelegt, "angaben": angaben}
 
     @app.get("/api/jobs", summary="Alle Jobs, neueste zuerst")
     def liste_jobs(stand: str | None = None):

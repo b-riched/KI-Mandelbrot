@@ -17,6 +17,10 @@ from .paletten import palette
 from .statistik import bilde_farbstufen
 from .typen import Eingabefehler
 
+class JobAblagefehler(OSError):
+    """Ein Zustandswechsel muss vor weiterer Verarbeitung gekl?rt werden."""
+
+
 LEBENSZEICHEN = "arbeiter.json"
 LEBENSZEICHEN_GUELTIG = 30.0  # Sekunden
 
@@ -60,7 +64,10 @@ def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = 
     """Legt einen gescheiterten Job mit seinem Grund in 'fehler' ab (R22)."""
     shutil.rmtree(warteschlange.teilordner(einstellungen, name), ignore_errors=True)
     if warteschlange.datei(einstellungen, "laeuft", name).is_file():
-        warteschlange.verschiebe(einstellungen, name, "laeuft", "fehler")
+        try:
+            warteschlange.verschiebe(einstellungen, name, "laeuft", "fehler")
+        except OSError as fehler:
+            raise JobAblagefehler(f"{name}: Wechsel nach fehler gescheitert: {fehler}") from fehler
     text = grund + ("\n\n" + spur if spur else "") + "\n"
     warteschlange.fehlertext_datei(einstellungen, name).write_text(text, encoding="utf-8")
     protokoll.schreibe(einstellungen, name, "fehler", grund)
@@ -69,10 +76,27 @@ def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = 
 def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
     """Rechnet einen Job aus 'neu'. Rückgabe: True bei Erfolg, False bei Fehler."""
     name = job_datei.stem
-    angelegt_fallback = protokoll.zeittext(
-        datetime.fromtimestamp(job_datei.stat().st_mtime).astimezone()
-    )
-    laeuft = warteschlange.verschiebe(einstellungen, name, "neu", "laeuft")
+    for versuch in range(3):
+        try:
+            zeiten = job_datei.stat()
+            angelegt_fallback = protokoll.zeittext(
+                datetime.fromtimestamp(zeiten.st_mtime).astimezone()
+            )
+            if warteschlange.datei(einstellungen, "laeuft", name).exists():
+                raise FileExistsError("Zieldatei in laeuft bereits vorhanden")
+            try:
+                angaben = jobs.lies(job_datei)
+            except Eingabefehler:
+                angaben = None
+            if angaben is not None and "freigegeben" not in angaben:
+                angaben["freigegeben"] = jobs.freigabezeit(zeiten.st_mtime)
+                jobs.schreibe(job_datei, angaben, zeiten=zeiten)
+            laeuft = warteschlange.verschiebe(einstellungen, name, "neu", "laeuft")
+            break
+        except OSError as fehler:
+            if isinstance(fehler, FileExistsError) or versuch == 2:
+                raise JobAblagefehler(f"{name}: Aufnahme gescheitert: {fehler}") from fehler
+            time.sleep(min(0.1, einstellungen.pause_sekunden))
     schreibe_lebenszeichen(einstellungen, name)
     gestartet = protokoll.jetzt()
     try:
@@ -121,8 +145,14 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             glatt=glatt,
             ueberschreiben=True,
         )
-        os.replace(teil, ziel)
-        warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
+        if os.name == "nt":
+            warteschlange.ohne_ueberschreiben(teil, ziel)
+        else:
+            os.rename(teil, ziel)
+        try:
+            warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
+        except OSError as fehler:
+            raise JobAblagefehler(f"{name}: Wechsel nach fertig gescheitert: {fehler}") from fehler
         for warnung in warnungen:
             protokoll.schreibe(einstellungen, name, "warnung", warnung)
         protokoll.schreibe(
@@ -132,6 +162,8 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             f"{dauer} s, {job.bild.pixel_b} x {job.bild.pixel_h}, Abbruchgrenze {job.abbruchgrenze}",
         )
         return True
+    except JobAblagefehler:
+        raise
     except Eingabefehler as fehler:
         _scheitere(einstellungen, name, str(fehler))
         return False
@@ -160,13 +192,31 @@ def arbeite(
 
     einmal=True: endet, sobald kein Job mehr wartet.
     """
-    for name in warteschlange.raeume_auf(einstellungen):
-        print(f"Zurückgestellt nach Neustart: {name}")
+    try:
+        for name in warteschlange.raeume_auf(einstellungen):
+            print(f"Zurückgestellt nach Neustart: {name}")
+    except OSError as fehler:
+        raise JobAblagefehler(f"Rückstellung gescheitert: {fehler}") from fehler
     protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter gestartet")
     bearbeitet = 0
+    lesefehler = 0
     try:
         while not soll_enden():
-            job_datei = warteschlange.naechster(einstellungen, mindestalter)
+            try:
+                job_datei = warteschlange.aeltester(einstellungen)
+                rest = warteschlange.restfrist(job_datei, mindestalter) if job_datei else 0
+            except FileNotFoundError:
+                continue
+            except OSError as fehler:
+                lesefehler += 1
+                if lesefehler >= 3:
+                    raise JobAblagefehler(f"Warteschlange nicht lesbar: {fehler}") from fehler
+                time.sleep(min(0.1, einstellungen.pause_sekunden))
+                continue
+            lesefehler = 0
+            if rest:
+                time.sleep(min(rest, einstellungen.pause_sekunden))
+                continue
             if job_datei is None:
                 if einmal:
                     break

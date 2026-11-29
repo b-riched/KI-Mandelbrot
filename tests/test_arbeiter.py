@@ -200,9 +200,9 @@ def test_ergebnis_erscheint_erst_wenn_es_vollstaendig_ist(werte, monkeypatch):
 
 def test_junge_datei_wird_erst_spaeter_gerechnet(werte):
     lege_job(werte, "frisch", alter=0)
-    assert arbeiter.arbeite(werte, einmal=True) == 0
-    assert warteschlange.stand_von(werte, "frisch") == "neu"
-    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
+    assert warteschlange.naechster(werte) is None
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "frisch") == "fertig"
 
 
 def test_schleife_wartet_und_endet_auf_wunsch(werte, monkeypatch):
@@ -268,3 +268,104 @@ def test_befehl_arbeiter_mit_fehlerhaften_einstellungen(tmp_path, monkeypatch, c
     (tmp_path / "mandelbrot.toml").write_text("[server]\nport = 0\n", encoding="utf-8")
     assert main(["arbeiter", "--einmal"]) == 2
     assert "port" in capsys.readouterr().err
+
+
+def test_schreibfehler_beim_manuellen_einreihen(werte, monkeypatch):
+    from mandelbrot import jobs
+
+    alt = lege_job(werte, "alt", alter=30)
+    jung = lege_job(werte, "jung")
+    vorher = alt.read_bytes()
+    versuche = []
+
+    def scheitert(datei, *args, **kwargs):
+        versuche.append(datei)
+        raise PermissionError("Datei gesperrt")
+
+    monkeypatch.setattr(jobs, "schreibe", scheitert)
+    with pytest.raises(arbeiter.JobAblagefehler, match="Aufnahme gescheitert"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert versuche == [alt] * 3
+    assert alt.read_bytes() == vorher and jung.is_file()
+    assert not list(werte.ergebnisse.iterdir())
+
+
+def test_manuell_geplant_und_h10(werte):
+    import os
+
+    lege_ergebnis(werte, "eltern", raster=(64, 48))
+    datei = lege_job(werte, "kind", {**KLEIN, "elternbild": "eltern"}, stand="geplant")
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert datei.is_file()
+    os.utime(datei, None)
+    warteschlange.verschiebe(werte, "kind", "geplant", "neu")
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
+    assert "48x32" in warteschlange.fehlertext_datei(werte, "kind").read_text(encoding="utf-8")
+    assert "freigegeben" not in ereignisse(werte, "kind")
+
+
+def test_abbruch_nach_veroeffentlichung(werte, monkeypatch):
+    echt = warteschlange.verschiebe
+
+    def unterbreche(einstellungen, name, von, nach):
+        if nach == "fertig":
+            raise KeyboardInterrupt
+        return echt(einstellungen, name, von, nach)
+
+    lege_job(werte, "job")
+    with monkeypatch.context() as m:
+        m.setattr(warteschlange, "verschiebe", unterbreche)
+        with pytest.raises(KeyboardInterrupt):
+            arbeiter.arbeite(werte, einmal=True)
+    bild = werte.ergebnisse / "job" / "bild.png"
+    vorher = bild.read_bytes()
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "job") == "fehler"
+    assert bild.read_bytes() == vorher
+
+
+def test_aufnahme_wiederholt_temporaeren_fehler(werte, monkeypatch):
+    from mandelbrot import jobs
+
+    alt = lege_job(werte, "alt", alter=30)
+    lege_job(werte, "jung")
+    echt = jobs.schreibe
+    versuche = []
+
+    def schreibe(datei, *args, **kwargs):
+        versuche.append(datei)
+        if len(versuche) == 1:
+            raise PermissionError("vorübergehend gesperrt")
+        return echt(datei, *args, **kwargs)
+
+    monkeypatch.setattr(jobs, "schreibe", schreibe)
+    assert arbeiter.arbeite(werte, einmal=True) == 2
+    assert versuche[:2] == [alt, alt]
+    fertig = [z[1] for z in protokollzeilen(werte) if z[2] == "fertig"]
+    assert fertig == ["alt", "jung"]
+
+
+def test_rueckstellung_mit_kollision_haelt_an(werte):
+    laeuft = lege_job(werte, "doppelt", stand="laeuft")
+    neu = lege_job(werte, "doppelt", roh='{"andere": true}')
+    vorher = laeuft.read_bytes(), neu.read_bytes()
+    with pytest.raises(arbeiter.JobAblagefehler, match="Rückstellung gescheitert"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert (laeuft.read_bytes(), neu.read_bytes()) == vorher
+
+
+def test_kurze_lesesperre_in_warteschlange(werte, monkeypatch):
+    alt = lege_job(werte, "alt")
+    echt = warteschlange.aeltester
+    versuche = []
+
+    def lese(einstellungen):
+        versuche.append(einstellungen)
+        if len(versuche) == 1:
+            raise PermissionError("kurz gesperrt")
+        return echt(einstellungen)
+
+    monkeypatch.setattr(warteschlange, "aeltester", lese)
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert not alt.exists()
+    assert warteschlange.stand_von(werte, "alt") == "fertig"

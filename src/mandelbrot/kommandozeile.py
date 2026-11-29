@@ -349,6 +349,15 @@ def _befehl_vergleiche(args) -> int:
     return 0 if alles_bestanden else 1
 
 
+def _befehl_migration(args) -> int:
+    from . import migration
+
+    try:
+        return migration.migriere(einstellungen.lade(), args.sicherung)
+    except OSError as fehler:
+        raise Eingabefehler(f"Migration konnte nicht abgeschlossen werden: {fehler}") from fehler
+
+
 def _befehl_arbeiter(args) -> int:
     werte = einstellungen.lade()
     einstellungen.lege_ordner_an(werte)
@@ -357,6 +366,9 @@ def _befehl_arbeiter(args) -> int:
         print("Beenden mit Strg+C. Ein laufender Job wird beim nächsten Start neu gerechnet.")
     try:
         anzahl = arbeiter.arbeite(werte, einmal=args.einmal)
+    except arbeiter.JobAblagefehler as fehler:
+        print(f"Arbeiter angehalten: {fehler}", file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
         print("Arbeiter beendet.")
         return 0
@@ -534,6 +546,12 @@ def _parser() -> argparse.ArgumentParser:
         help="vorhandene Vergleichsläufe ersetzen",
     )
     p.set_defaults(funktion=_befehl_vergleiche)
+
+    p = befehle.add_parser("migriere-jobs", help="alte Warteschlange offline auf Teil C umstellen")
+    modus = p.add_mutually_exclusive_group(required=True)
+    modus.add_argument("--pruefen", action="store_true", help="Bestand schreibgeschützt vorprüfen")
+    modus.add_argument("--sicherung", type=Path, help="umstellen und in neuem Ordner sichern")
+    p.set_defaults(funktion=_befehl_migration)
 
     p = befehle.add_parser("arbeiter", help="die Warteschlange in _JOBS abarbeiten")
     p.add_argument(

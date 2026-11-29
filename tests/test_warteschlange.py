@@ -22,15 +22,15 @@ def test_aeltester_job_zuerst_nach_aenderungsdatum(werte):
     assert warteschlange.naechster(werte).stem == "erster"
 
 
-def test_angabe_angelegt_geht_vor_aenderungsdatum(werte):
+def test_angabe_freigegeben_geht_vor_aenderungsdatum(werte):
     # Die Datei "frueh" ist jünger, wurde laut Angabe aber früher angelegt.
-    lege_job(werte, "spaet", {**KLEIN, "angelegt": "2026-11-16T12:00:00+01:00"}, alter=60)
-    lege_job(werte, "frueh", {**KLEIN, "angelegt": "2026-11-16T11:00:00+01:00"}, alter=10)
+    lege_job(werte, "spaet", {**KLEIN, "freigegeben": "2026-11-16T12:00:00+01:00"}, alter=60)
+    lege_job(werte, "frueh", {**KLEIN, "freigegeben": "2026-11-16T11:00:00+01:00"}, alter=10)
     assert warteschlange.naechster(werte).stem == "frueh"
 
 
 def test_bei_gleichstand_entscheidet_der_name(werte):
-    gleich = {**KLEIN, "angelegt": "2026-11-16T12:00:00+01:00"}
+    gleich = {**KLEIN, "freigegeben": "2026-11-16T12:00:00+01:00"}
     lege_job(werte, "b", gleich)
     lege_job(werte, "a", gleich)
     assert warteschlange.naechster(werte).stem == "a"
@@ -69,7 +69,7 @@ def test_verschieben_und_stand(werte):
     assert warteschlange.stand_von(werte, "unbekannt") is None
 
 
-@pytest.mark.parametrize("stand", ["neu", "laeuft", "fertig", "fehler"])
+@pytest.mark.parametrize("stand", ["geplant", "neu", "laeuft", "fertig", "fehler"])
 def test_name_ist_vergeben_durch_einen_job(werte, stand):
     assert not warteschlange.name_vergeben(werte, "probe")
     lege_job(werte, "probe", stand=stand)
@@ -105,3 +105,28 @@ def test_aufraeumen_legt_fehlende_ordner_an(tmp_path):
     werte = einstellungen.lade(tmp_path)  # noch kein einziger Ordner
     assert warteschlange.raeume_auf(werte) == []
     assert werte.ordner_fuer("neu").is_dir() and werte.ergebnisse.is_dir()
+
+
+@pytest.mark.parametrize(("von", "nach"), [
+    ("geplant", "neu"), ("neu", "laeuft"), ("laeuft", "fertig"),
+    ("laeuft", "fehler"), ("laeuft", "neu"),
+])
+def test_zustandswechsel_ueberschreibt_nie(werte, von, nach):
+    quelle = lege_job(werte, "gleich", stand=von)
+    ziel = lege_job(werte, "gleich", stand=nach, roh='{"anderer": true}')
+    vorher = quelle.read_bytes(), ziel.read_bytes()
+    with pytest.raises(FileExistsError):
+        warteschlange.verschiebe(werte, "gleich", von, nach)
+    assert (quelle.read_bytes(), ziel.read_bytes()) == vorher
+
+
+def test_juengerer_job_ueberholt_nicht(werte):
+    lege_job(werte, "alt", {**KLEIN, "freigegeben": "2026-11-16T11:00:00Z"}, alter=0)
+    lege_job(werte, "neu", {**KLEIN, "freigegeben": "2026-11-16T12:00:00Z"})
+    assert warteschlange.naechster(werte) is None
+
+
+def test_gleicher_zeitpunkt_mit_verschiedenen_offsets(werte):
+    lege_job(werte, "b", {**KLEIN, "freigegeben": "2026-11-16T12:00:00+01:00"})
+    lege_job(werte, "a", {**KLEIN, "freigegeben": "2026-11-16T11:00:00Z"})
+    assert warteschlange.naechster(werte).stem == "a"

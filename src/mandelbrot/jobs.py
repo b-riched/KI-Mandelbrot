@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,6 +26,7 @@ FELDER = (
     "elternbild",
     "serie",
     "notiz",
+    "freigegeben",
     "angelegt",  # ergänzt der Job-Server beim Anlegen
 )
 
@@ -56,13 +58,23 @@ def lies(datei: Path) -> dict:
     return angaben
 
 
-def schreibe(datei: Path, angaben: dict) -> None:
+def schreibe(datei: Path, angaben: dict, *, zeiten: os.stat_result | None = None) -> None:
     """Schreibt eine Job-Datei in einem Schritt, damit niemand eine halbe Datei sieht."""
     datei = Path(datei)
     datei.parent.mkdir(parents=True, exist_ok=True)
     teil = datei.with_name(datei.name + ".teil")
     teil.write_text(json.dumps(angaben, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if zeiten is not None:
+        os.utime(teil, ns=(zeiten.st_atime_ns, zeiten.st_mtime_ns))
     os.replace(teil, datei)
+
+
+def zeitpunkt(wert: str) -> datetime:
+    return datetime.fromisoformat(wert).astimezone(timezone.utc)
+
+
+def freigabezeit(sekunden: float) -> str:
+    return datetime.fromtimestamp(sekunden, timezone.utc).isoformat(timespec="microseconds")
 
 
 def _ganze_zahl(angaben: dict, feld: str, standard: int) -> int:
@@ -81,14 +93,19 @@ def _text(angaben: dict, feld: str) -> str | None:
     return wert
 
 
-def _groesse_des_elternbildes(elternbild: str, einstellungen: Einstellungen) -> str:
+def _groesse_des_elternbildes(elternbild: str, einstellungen: Einstellungen) -> tuple[int, int]:
     ablage.pruefe_name(elternbild)
     ordner = einstellungen.ergebnisse / elternbild
     if not (ordner / ablage.DATEI_BESCHREIBUNG).is_file():
         raise Eingabefehler(f"Das Elternbild '{elternbild}' gibt es nicht unter den Ergebnissen.")
-    beschreibung = json.loads((ordner / ablage.DATEI_BESCHREIBUNG).read_text(encoding="utf-8"))
-    breite, hoehe = beschreibung["raster"]
-    return f"{breite}x{hoehe}"
+    try:
+        beschreibung = json.loads((ordner / ablage.DATEI_BESCHREIBUNG).read_text(encoding="utf-8"))
+        breite, hoehe = beschreibung["raster"]
+        if any(type(wert) is not int or wert <= 0 for wert in (breite, hoehe)):
+            raise ValueError
+    except (OSError, KeyError, TypeError, ValueError):
+        raise Eingabefehler(f"Das Raster des Elternbildes '{elternbild}' ist ungültig.") from None
+    return breite, hoehe
 
 
 def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
@@ -98,7 +115,7 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     if unbekannt:
         raise Eingabefehler(
             "Unbekannte Angabe im Job: " + ", ".join(unbekannt) + ". Möglich sind "
-            + ", ".join(feld for feld in FELDER if feld != "angelegt")
+            + ", ".join(feld for feld in FELDER if feld not in ("angelegt", "freigegeben"))
         )
     fehlend = [feld for feld in PFLICHT if feld not in angaben]
     if fehlend:
@@ -114,8 +131,8 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     elternbild = _text(angaben, "elternbild") or None
     groesse = _text(angaben, "groesse")
     if elternbild is not None:
-        groesse_eltern = _groesse_des_elternbildes(elternbild, einstellungen)
-        groesse = groesse or groesse_eltern
+        eltern_b, eltern_h = _groesse_des_elternbildes(elternbild, einstellungen)
+        groesse = groesse or f"{eltern_b}x{eltern_h}"
     if not groesse:
         raise Eingabefehler(
             "Im Job fehlt die Bildgröße ('groesse'). Ohne Angabe gilt die Größe des "
@@ -124,6 +141,16 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     bild = Bildausschnitt.aus_text(
         angaben["mitte_x"], angaben["mitte_y"], angaben["breite"], groesse
     )
+    if elternbild is not None and bild.pixel_b * eltern_h != eltern_b * bild.pixel_h:
+        raise Eingabefehler(
+            f"Die Bildgröße {bild.pixel_b}x{bild.pixel_h} hat ein anderes "
+            f"Seitenverhältnis als das Elternbild '{elternbild}' ({eltern_b}x{eltern_h})."
+        )
+    if "freigegeben" in angaben:
+        try:
+            zeitpunkt(angaben["freigegeben"])
+        except (TypeError, ValueError, OverflowError, OSError):
+            raise Eingabefehler("'freigegeben' muss ein gültiger ISO-Zeitpunkt sein.") from None
     berechnen.pruefe_genauigkeit(bild)
 
     abbruchgrenze = pruefe_abbruchgrenze(_ganze_zahl(angaben, "abbruchgrenze", ABBRUCHGRENZE))

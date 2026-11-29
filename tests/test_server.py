@@ -41,22 +41,24 @@ def test_job_anlegen(werte, seite):
     antwort = seite.post("/api/jobs", json={**KLEIN, "name": "gesamt", "serie": "probe"})
     assert antwort.status_code == 201
     job = antwort.json()
-    assert job["name"] == "gesamt" and job["stand"] == "neu"
+    assert job["name"] == "gesamt" and job["stand"] == "geplant"
     assert job["angaben"]["serie"] == "probe" and job["angaben"]["mitte_x"] == "-0.75"
     assert job["angelegt"] == job["angaben"]["angelegt"]
 
-    datei = werte.ordner_fuer("neu") / "gesamt.json"
+    datei = werte.ordner_fuer("geplant") / "gesamt.json"
     gespeichert = json.loads(datei.read_text(encoding="utf-8"))
     assert gespeichert == job["angaben"]
     assert "name" not in gespeichert  # der Name ist der Dateiname
     assert ereignisse(werte, "gesamt") == ["angelegt"]
-    assert not list(werte.ordner_fuer("neu").glob("*.teil"))
+    assert not list(werte.ordner_fuer("geplant").glob("*.teil"))
 
 
 def test_angelegter_job_laeuft_beim_arbeiter_durch(werte, seite):
     seite.post("/api/jobs", json={**KLEIN, "name": "gesamt"})
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 0
+    assert seite.post("/api/jobs/gesamt/freigeben").status_code == 200
     assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
-    assert ereignisse(werte, "gesamt") == ["angelegt", "gestartet", "fertig"]
+    assert ereignisse(werte, "gesamt") == ["angelegt", "freigegeben", "gestartet", "fertig"]
     lauf = seite.get("/api/ergebnisse/gesamt").json()
     assert lauf["job"]["angelegt"] == seite.get("/api/jobs/gesamt").json()["angelegt"]
 
@@ -67,7 +69,7 @@ def test_job_ohne_namen_bekommt_einen_zeitnamen(werte, seite):
     dritter = seite.post("/api/jobs", json=KLEIN).json()["name"]
     assert len({erster, zweiter, dritter}) == 3
     for name in (erster, zweiter, dritter):
-        assert name.startswith("job-20") and (werte.ordner_fuer("neu") / f"{name}.json").is_file()
+        assert name.startswith("job-20") and (werte.ordner_fuer("geplant") / f"{name}.json").is_file()
 
 
 def test_zeitname_bei_gleichstand_mit_angehaengter_zahl(werte, seite, monkeypatch):
@@ -127,12 +129,13 @@ def test_ohne_groesse_mit_elternbild_wird_angelegt(werte, seite):
     ohne = {k: v for k, v in KLEIN.items() if k != "groesse"}
     antwort = seite.post("/api/jobs", json={**ohne, "name": "kind", "elternbild": "gesamt"})
     assert antwort.status_code == 201
+    assert seite.post("/api/jobs/kind/freigeben").status_code == 200
     arbeiter.arbeite(werte, einmal=True, mindestalter=0)
     lauf = seite.get("/api/ergebnisse/kind").json()
     assert lauf["raster"] == [40, 30] and lauf["job"]["elternbild"] == "gesamt"
 
 
-@pytest.mark.parametrize("stand", ["neu", "laeuft", "fertig", "fehler"])
+@pytest.mark.parametrize("stand", ["geplant", "neu", "laeuft", "fertig", "fehler"])
 def test_vergebener_name_als_job(werte, seite, stand):
     lege_job(werte, "gesamt", stand=stand)
     antwort = seite.post("/api/jobs", json={**KLEIN, "name": "gesamt"})
@@ -158,9 +161,10 @@ def test_liste_der_jobs_neueste_zuerst(werte, seite):
 
     jobs = seite.get("/api/jobs").json()
     assert [(j["name"], j["stand"]) for j in jobs] == [
-        ("neu", "neu"), ("von-hand", "neu"), ("mittel", "fehler"), ("alt", "fertig"),
+        ("neu", "geplant"), ("von-hand", "neu"), ("mittel", "fehler"), ("alt", "fertig"),
     ]
-    assert [j["name"] for j in seite.get("/api/jobs?stand=neu").json()] == ["neu", "von-hand"]
+    assert [j["name"] for j in seite.get("/api/jobs?stand=neu").json()] == ["von-hand"]
+    assert [j["name"] for j in seite.get("/api/jobs?stand=geplant").json()] == ["neu"]
     assert [j["name"] for j in seite.get("/api/jobs?stand=fertig").json()] == ["alt"]
     assert seite.get("/api/jobs?stand=laeuft").json() == []
 
@@ -181,7 +185,7 @@ def test_liste_uebersieht_fremde_dateien(werte, seite):
 
 
 def test_ein_job_in_jedem_stand(werte, seite):
-    for stand in ("neu", "laeuft", "fertig", "fehler"):
+    for stand in ("geplant", "neu", "laeuft", "fertig", "fehler"):
         lege_job(werte, f"job-{stand}", stand=stand)
         job = seite.get(f"/api/jobs/job-{stand}").json()
         assert job["name"] == f"job-{stand}" and job["stand"] == stand
@@ -339,7 +343,7 @@ def test_kein_weg_aus_den_ordnern(werte, seite, adresse):
 def test_zustand_ohne_lebenszeichen(werte, seite):
     assert seite.get("/api/zustand").json() == {
         "programm": f"ki-mandelbrot {__version__}",
-        "jobs": {"neu": 0, "laeuft": 0, "fertig": 0, "fehler": 0},
+        "jobs": {"geplant": 0, "neu": 0, "laeuft": 0, "fertig": 0, "fehler": 0},
         "ergebnisse": 0,
         "arbeiter_aktiv": False,
         "laufender_job": None,
@@ -352,7 +356,7 @@ def test_zustand_zaehlt_jobs_und_ergebnisse(werte, seite):
     lege_job(werte, "kaputt", {**KLEIN, "palette": 9}, alter=60)
     arbeiter.arbeite(werte, einmal=True, soll_enden=iter([False, False, True]).__next__)
     zustand = seite.get("/api/zustand").json()
-    assert zustand["jobs"] == {"neu": 1, "laeuft": 0, "fertig": 1, "fehler": 1}
+    assert zustand["jobs"] == {"geplant": 0, "neu": 1, "laeuft": 0, "fertig": 1, "fehler": 1}
     assert zustand["ergebnisse"] == 1
 
 
@@ -394,6 +398,7 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/ergebnisse/{name}/bild.png",
         "/api/jobs",
         "/api/jobs/{name}",
+        "/api/jobs/{name}/freigeben",
         "/api/zustand",
     ]
     assert sorted(wege["/api/jobs"]) == ["get", "post"]
@@ -406,7 +411,7 @@ def test_unbekannte_adresse_und_falscher_aufruf(seite):
     assert antwort.status_code == 405 and list(antwort.json()) == ["fehler"]
 
 
-def test_server_schreibt_nur_in_neu_und_ins_protokoll(werte, seite):
+def test_server_schreibt_nur_in_geplant_neu_und_ins_protokoll(werte, seite):
     lege_job(werte, "fertig-1")
     lege_job(werte, "kaputt", {**KLEIN, "palette": 9})
     arbeiter.arbeite(werte, einmal=True)
@@ -420,7 +425,10 @@ def test_server_schreibt_nur_in_neu_und_ins_protokoll(werte, seite):
     assert _inhalt(werte) == vorher
     seite.post("/api/jobs", json={**KLEIN, "name": "dazu"})
     neu = set(_inhalt(werte)) - set(vorher)
-    assert {p.replace("\\", "/") for p in neu} == {"_JOBS/neu/dazu.json"}
+    assert {p.replace("\\", "/") for p in neu} == {"_JOBS/geplant/dazu.json"}
+    assert seite.post("/api/jobs/dazu/freigeben").status_code == 200
+    neu = set(_inhalt(werte)) - set(vorher)
+    assert {p.replace(chr(92), "/") for p in neu} == {"_JOBS/neu/dazu.json"}
 
 
 def test_start_und_ende_stehen_im_protokoll(werte):
@@ -435,7 +443,7 @@ def test_app_legt_fehlende_ordner_an(tmp_path):
     werte = einstellungen.lade(tmp_path)
     seite = TestClient(server.erzeuge_app(werte))
     assert seite.post("/api/jobs", json={**KLEIN, "name": "gesamt"}).status_code == 201
-    assert (tmp_path / "_JOBS" / "neu" / "gesamt.json").is_file()
+    assert (tmp_path / "_JOBS" / "geplant" / "gesamt.json").is_file()
 
 
 def test_arbeiter_kommt_ohne_fastapi_aus():
@@ -621,3 +629,107 @@ def test_befehl_start_mit_fehlerhaften_einstellungen(tmp_path, monkeypatch, proz
     (tmp_path / "mandelbrot.toml").write_text("[server]\nport = 0\n", encoding="utf-8")
     assert main(["start"]) == 2
     assert prozesse == []  # der Arbeiter wird gar nicht erst gestartet
+
+
+@pytest.mark.parametrize("wert", [True, False, None, 1, "neu", [], {}])
+def test_geplant_ist_kein_eingabefeld(seite, wert):
+    assert seite.post("/api/jobs", json={**KLEIN, "geplant": wert}).status_code == 400
+
+
+@pytest.mark.parametrize("stand", ["neu", "laeuft", "fertig", "fehler"])
+def test_nur_geplante_jobs_freigeben(werte, seite, stand):
+    lege_job(werte, "probe", stand=stand)
+    antwort = seite.post("/api/jobs/probe/freigeben")
+    assert antwort.status_code == 409 and stand in antwort.json()["fehler"]
+    assert seite.post("/api/jobs/fehlt/freigeben").status_code == 404
+
+
+def test_freigabe_prueft_erneut(werte, seite):
+    lege_ergebnis(werte, "eltern", raster=(48, 32))
+    assert seite.post("/api/jobs", json={**KLEIN, "name": "kind", "elternbild": "eltern"}).status_code == 201
+    lauf = werte.ergebnisse / "eltern" / "lauf.json"
+    beschreibung = json.loads(lauf.read_text(encoding="utf-8"))
+    lauf.write_text(json.dumps({**beschreibung, "raster": [64, 48]}), encoding="utf-8")
+    antwort = seite.post("/api/jobs/kind/freigeben")
+    assert antwort.status_code == 400
+    assert "48x32" in antwort.json()["fehler"] and "64x48" in antwort.json()["fehler"]
+    assert warteschlange.stand_von(werte, "kind") == "geplant"
+
+
+def test_freigabe_zielkonflikt_und_wiederholung(werte, seite, monkeypatch):
+    from mandelbrot import jobs
+
+    seite.post("/api/jobs", json={**KLEIN, "name": "probe"})
+    echt = warteschlange.verschiebe
+
+    def konkurrierendes_ziel(*args):
+        lege_job(werte, "probe", roh='{"konflikt": true}')
+        return echt(*args)
+
+    with monkeypatch.context() as m:
+        m.setattr(warteschlange, "verschiebe", konkurrierendes_ziel)
+        assert seite.post("/api/jobs/probe/freigeben").status_code == 409
+    ziel = warteschlange.datei(werte, "neu", "probe")
+    assert jobs.lies(ziel) == {"konflikt": True}
+    quelle = warteschlange.datei(werte, "geplant", "probe")
+    angaben = jobs.lies(quelle)
+    jobs.schreibe(quelle, {**angaben, "freigegeben": "2000-01-01T00:00:00Z"})
+    ziel.unlink()
+    antwort = seite.post("/api/jobs/probe/freigeben")
+    assert antwort.status_code == 200
+    assert antwort.json()["angaben"]["freigegeben"] != "2000-01-01T00:00:00Z"
+
+
+def test_protokollausfall_nach_freigabe(werte, seite, monkeypatch, caplog):
+    seite.post("/api/jobs", json={**KLEIN, "name": "probe"})
+
+    def ausfall(*args, **kwargs):
+        raise PermissionError("Protokoll gesperrt")
+
+    monkeypatch.setattr(server.protokoll, "schreibe", ausfall)
+    assert seite.post("/api/jobs/probe/freigeben").status_code == 200
+    assert "nicht protokolliert" in caplog.text
+    assert seite.post("/api/jobs/probe/freigeben").status_code == 409
+    assert warteschlange.stand_von(werte, "probe") == "neu"
+
+
+def test_parallele_freigaben(werte, seite):
+    from concurrent.futures import ThreadPoolExecutor
+
+    seite.post("/api/jobs", json={**KLEIN, "name": "probe"})
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        antworten = list(pool.map(seite.post, ["/api/jobs/probe/freigeben"] * 2))
+    assert sorted(a.status_code for a in antworten) == [200, 409]
+    assert ereignisse(werte, "probe") == ["angelegt", "freigegeben"]
+
+
+def test_freigabezeit_mit_mikrosekunden_und_offset(werte, seite, monkeypatch):
+    for name in ("a", "b"):
+        seite.post("/api/jobs", json={**KLEIN, "name": name})
+    zeit = iter(datetime(2026, 11, 18, 12, 0, 0, us, tzinfo=timezone.utc) for us in (100, 101))
+    monkeypatch.setattr(server.protokoll, "jetzt", lambda: next(zeit))
+    for name in ("b", "a"):
+        assert seite.post(f"/api/jobs/{name}/freigeben").status_code == 200
+    assert warteschlange.aeltester(werte).stem == "b"
+    for name in ("a", "b"):
+        zeittext = seite.get(f"/api/jobs/{name}").json()["angaben"]["freigegeben"]
+        assert datetime.fromisoformat(zeittext).utcoffset() is not None
+        assert datetime.fromisoformat(zeittext).microsecond in (100, 101)
+
+
+def test_freigabe_nach_schreibfehler_wiederholbar(werte, seite, monkeypatch):
+    from mandelbrot import jobs
+
+    seite.post("/api/jobs", json={**KLEIN, "name": "probe"})
+    datei = warteschlange.datei(werte, "geplant", "probe")
+    vorher = datei.read_bytes()
+
+    def ausfall(*args, **kwargs):
+        raise PermissionError("Datei gesperrt")
+
+    with monkeypatch.context() as m:
+        m.setattr(jobs, "schreibe", ausfall)
+        assert seite.post("/api/jobs/probe/freigeben").status_code == 500
+    assert datei.read_bytes() == vorher
+    assert seite.post("/api/jobs/probe/freigeben").status_code == 200
+    assert ereignisse(werte, "probe") == ["angelegt", "freigegeben"]
