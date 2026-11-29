@@ -1,0 +1,102 @@
+# KI-Mandelbrot – Entwicklungsanweisungen
+
+## 1. Rollen und Verantwortlichkeiten
+
+- Richard: Projektleitung, fachliche Entscheidungen, Freigaben und Abnahmen.
+- ChatGPT und Codex: Spezifikation, Entwicklungsplanung, Implementierung, automatisierte Tests und technische Dokumentation.
+- Claude: unabhängige Validierung und Verifikation (V&V).
+- GitHub: verbindliche Versionsverwaltung und Dokumentation des Entwicklungsfortschritts.
+
+## 2. Maßgebliche Dokumente
+
+- `specs/stufenkonzept.md`
+- Freigegebene fachliche und technische Spezifikationen unter `specs/`.
+- Dokumentierte Entscheidungen und Freigaben in GitHub.
+- Abnahmeberichte unter `docs/`.
+
+Unversionierte lokale Dokumente sind ohne ausdrückliche Freigabe nicht als verbindliche Spezifikationen zu verwenden.
+Widersprüche zwischen Spezifikationen sind vor der Implementierung offenzulegen.
+
+## 3. Entwicklungsprozess
+
+1. Anforderungen und fachliche Entscheidungen.
+2. Fachliche Spezifikation.
+3. Technische Spezifikation.
+4. Validierung und Verifikation der Spezifikationen.
+5. Freigabe der Spezifikationen.
+6. Implementierung.
+7. Automatisierte Tests.
+8. Unabhängige Validierung und Verifikation der Implementierung.
+9. Abnahme durch Richard.
+10. Dokumentation des abgenommenen Entwicklungsstands.
+
+Keine Implementierung ohne freigegebene Spezifikation.
+
+## 4. Git- und GitHub-Regeln
+
+- Entwicklung grundsätzlich in separaten Entwicklungsbranches.
+- Keine direkten Entwicklungscommits nach `main`.
+- Änderungen werden über Pull Requests zur Prüfung vorgelegt.
+- Keine eigenmächtigen Genehmigungen oder Merges.
+- Keine Änderungen oder Löschungen von Abnahme-Tags ohne ausdrückliche Freigabe.
+- Keine Löschung von Branches ohne Freigabe.
+- Keine destruktiven Git-Operationen ohne ausdrückliche Genehmigung.
+- Unversionierte Benutzerdateien bleiben unangetastet.
+
+## 5. Entwicklungsumgebung
+
+- Windows 11 auf dem Entwicklungsrechner.
+- Codex CLI mit aktivierter Sandbox.
+- Python entsprechend der Projektanforderungen.
+- Verwendung der virtuellen Python-Umgebung `.venv`.
+- Installation der Abhängigkeiten gemäß `requirements.txt`.
+- Keine eigenmächtigen Änderungen an der Standard-Python-Installation.
+- Keine Deaktivierung von Sicherheitsmechanismen.
+
+Codex Cloud kann ergänzend für plattformunabhängige Entwicklungsaufgaben verwendet werden.
+
+## 6. Schutz der Original- und Betriebsdaten
+
+Folgende Verzeichnisse sind besonders zu schützen:
+
+- `Org_Daten`
+- `Org_Sourcen`
+- `_JOBS`
+- `_ERGEBNISSE`
+- `_EVENTS`
+
+Keine Änderungen an Originaldaten oder Originalquellen ohne ausdrückliche Freigabe.
+Keine Entwicklungs- oder Testaktivitäten in produktiven Job- und Ergebnisverzeichnissen.
+Tests sind in isolierten, temporären Arbeitsverzeichnissen durchzuführen, sofern sie Daten oder Artefakte erzeugen.
+
+## 7. Testanforderungen
+
+- Vor Beginn einer Implementierungsstufe ist der Ausgangsstand durch einen Referenztestlauf nachzuweisen.
+- Tests bereits abgenommener Entwicklungsstufen bleiben unverändert, sofern nicht ausdrücklich eine Änderung genehmigt wurde.
+- Neue Anforderungen sind durch automatisierte Tests abzudecken.
+- Fehlerfälle, Grenzfälle und Wiederanlaufverhalten sind zu berücksichtigen.
+- Nach Änderungen ist die vollständige Testsuite auszuführen.
+- Testfehler dürfen nicht durch Abschwächung oder Entfernung von Tests verborgen werden.
+- Die Herkunft der beim Testlauf importierten Projektmodule ist bei isolierten Testumgebungen zu prüfen.
+
+## 8. Dokumentationspflicht
+
+Zu jeder Implementierungsstufe sind mindestens zu dokumentieren:
+
+- Implementierungsumfang
+- Geänderte Dateien
+- Abweichungen von der Spezifikation
+- Technische Entscheidungen
+- Testergebnisse
+- Bekannte Fehler und Einschränkungen
+- Offene Punkte
+
+Nicht ausdrücklich vorgegebene Entscheidungen sind transparent offenzulegen.
+
+Zu jedem Implementierungsumfang ist eine Bedienungsanweisung zu erstellen, die auch Installation und Testprozedere beinhaltet. Sie ist unter `docs/` abzulegen oder in einer vorhandenen Bedienungsanweisung entsprechend zu ergänzen und zusammen mit der Implementierung zur Prüfung vorzulegen. Sie beschreibt Voraussetzungen, Installation bzw. Aktualisierung, Konfiguration, Bedienung, automatisierte und manuelle Prüfschritte einschließlich erwarteter Ergebnisse sowie bekannte Einschränkungen. Nicht ausgeführte Prüfungen sind als solche zu kennzeichnen.
+
+## 9. Freigabe und Abnahme
+
+Eine erfolgreiche Implementierung und erfolgreiche automatisierte Tests stellen noch keine formelle Abnahme dar.
+Die abschließende Abnahme erfolgt ausschließlich durch Richard.
+Abnahme-Tags werden erst nach ausdrücklicher Freigabe gesetzt oder geändert.
