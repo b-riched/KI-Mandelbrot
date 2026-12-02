@@ -1,7 +1,7 @@
 # Technische Korrekturspezifikation – Stufe 3 Teil C (3C-08)
 
 **Revision:** 02 · **Datum:** 02.12.2026  
-**Status:** Entwurf zur unabhängigen Delta-Prüfung (Auftrag 3C-08.1) und ausdrücklichen Freigabe durch die Projektleitung. Der Korrekturauftrag als solcher ist bereits erteilt; die konkrete technische Spezifikation ist noch nicht freigegeben.
+**Status:** Am 02.12.2026 durch die Projektleitung freigegeben mit Auflagen N-01 bis N-06 (Delta-Prüfung 3C-08.1). Maßgeblich ist Rev. 02 auf Commit 1ad9d1c mit dem [Freigabe- und Auflagennachweis](../docs/freigabe-3c-08.md). Keine neue fachliche Revision; Implementierungsplanfreigabe steht aus.
 
 ## 1. Ziel und Ausgangsstand
 
@@ -100,16 +100,16 @@ Diese Folgeanforderungen sind Vorschläge für die Spezifikation von Stufe 4, ke
 
 ## 6. Liefergegenstände und Prozess
 
-1. Claude prüft Rev. 02 unabhängig als Delta gegen Rev. 01 und den Prüfbericht 3C-08.1, insbesondere P-01 bis P-12. Projektleitung erteilt die konkrete Spezifikationsfreigabe.
-2. Codex erstellt docs/implementierungsplan-3c-08.md mit konkreten Dateien, Testfällen, Abhängigkeiten und Risiken; ChatGPT prüft den Plan. Implementierung erst nach Freigabe.
+1. Abgeschlossen: Claude hat Rev. 02 unabhängig als Delta geprüft; Projektleitung hat am 02.12.2026 mit Auflagen freigegeben (siehe Freigabenachweis).
+2. Codex erstellt docs/implementierungsplan-3c-08.md gemäß [Auftrag 3C-08.2](../docs/auftrag-3c-08-2.md) mit konkreten Dateien, Testfällen, Abhängigkeiten und Risiken. ChatGPT und Claude prüfen den Plan, insbesondere N-01/N-02; Implementierung erst nach ausdrücklicher Planfreigabe durch die Projektleitung.
 3. Codex liefert Korrekturen und docs/korrekturnachweis-3c-08.md: Matrix K01–K12 mit Befundbezug, Datei/Codeposition, Nachweis und Status; zusätzlich Status F01–F07, C1–C11, T7/T8, Testberichte, Dateiliste, Paketstand, offene Risiken und Entscheidungen. Historische Nachweise erhalten.
 4. Bedienungsanleitung fortschreiben und ergänzende manuelle Prüfschritte mit Soll-Ergebnissen dokumentieren; bei Bedarf separate Prüf- und Abnahmeanleitung erstellen.
 5. Versionierten Korrekturstand zur unabhängigen V&V-Nachprüfung durch Claude vorlegen. Claude hat nur Lesezugriff und liefert den ergänzten V&V-Bericht als Datei. Die Projektleitung übernimmt ihn per Pull Request in den Entwicklungsbranch (gegebenenfalls über einen gesondert freigegebenen Nachprüfungsbranch), nicht in die eingefrorene Referenz vv-stufe-3-teil-c.
 6. Pull Request, verbleibende Betriebsprüfungen, Vollabnahme, Merge und Tag-Aktualisierung ausschließlich gemäß ausdrücklicher Freigabe der Projektleitung.
 
-## 7. Revisionsnachweis und offene Freigabe
+## 7. Revisionsnachweis und Freigabe
 
-Rev. 02 verarbeitet den unabhängigen Prüfbericht 3C-08.1 vom 02.12.2026 (Rev. 01, Commit 9017505). Die MAJOR-Befunde P-01 und P-02 werden durch die Entscheidungen der Projektleitung vom 02.12.2026 und die technischen Präzisierungen adressiert; die unabhängige Bestätigung steht noch aus.
+Rev. 02 verarbeitet den unabhängigen Prüfbericht 3C-08.1 vom 02.12.2026 (Rev. 01, Commit 9017505). Die MAJOR-Befunde P-01 und P-02 werden durch die Entscheidungen der Projektleitung vom 02.12.2026 und die technischen Präzisierungen adressiert; die unabhängige Delta-Prüfung bestätigt die inhaltliche Ausräumung beider MAJOR-Befunde; P-02 bleibt wegen N-01/N-02 teilweise offen und wird im Plan konkretisiert.
 
 | Befund | Umsetzung in Rev. 02 |
 | --- | --- |
@@ -126,4 +126,8 @@ Rev. 02 verarbeitet den unabhängigen Prüfbericht 3C-08.1 vom 02.12.2026 (Rev. 
 | P-11 HINWEIS | K11: Berichtskorrekturen bei unabhängiger Nachprüfung. |
 | P-12 HINWEIS | §5: beide Paketstandquellen benannt. |
 
-Technische Präzisierungen außerhalb der ausdrücklich bestätigten Entscheidungen P-01/P-02 sind Vorschläge von ChatGPT zur Delta-Prüfung und Gesamtfreigabe, insbesondere der konkrete CLI-Solltext und die jobspezifische Namensprüfung mit Bestandsbehandlung. Keine Implementierung oder Tests ausgeführt; keine Vollabnahme. Die bisherige V&V-Referenz und Abnahme-Tags bleiben unverändert.
+Die technischen Präzisierungen der Rev. 02 sind mit den Auflagen N-01 bis N-06 genehmigt. Die Auflagen ergänzen die Spec und sind bei der Planung verbindlich. Keine Implementierung oder Tests ausgeführt; keine Vollabnahme. Die bisherige V&V-Referenz und Abnahme-Tags bleiben unverändert.
+
+## 8. Freigabeauflagen (02.12.2026)
+
+Der [Freigabenachweis](../docs/freigabe-3c-08.md) ist Bestandteil des Korrekturauftrags. N-01 präzisiert §3.4: Jobprüfung im Arbeiter erst in jobs.pruefe; frühere Warteschlangenzugriffe bleiben als dokumentierte Restgrenze bestehen. API-Prüfung weiterhin vor Dateisystemzugriff. N-02: bestehender F01/F02-Halt (Exitcode 1) bleibt; bei nicht sicher schreibbarem Fehlertext Diagnose über Konsole und soweit möglich Ereignisprotokoll, kein neuer Haltmodus. N-03 bis N-06 betreffen C3-Nachdokumentation, unabhängigen Zeit-Testwert, Freigabehistorie und Abnahmebelege. Alle sechs Auflagen sind im Plan zuzuordnen. Weitere Absicherung früher Warteschlangenzugriffe ist Folgeanforderung für Stufe 4. Keine Vollabnahme oder Implementierungsfreigabe.
