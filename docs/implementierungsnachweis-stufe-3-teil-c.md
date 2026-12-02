@@ -244,3 +244,7 @@ unversionierte Benutzerdateien wurden nicht geändert. Die Paketversionen
 blieben unverändert. Die Sandbox-Konfiguration blieb aktiviert.
 Einzelne Aufrufe für die Projektfreigabe, den Start der .venv und den
 isolierten X:-Test wurden freigegeben.
+
+## Nachtrag zum versionierten Prüfstand (03.12.2026)
+
+Die vorstehenden Angaben zum Arbeitsbaum dokumentieren den damaligen Stand vor der Versionierung. Der Implementierungsstand wurde als `aa2c5448828b6f61a77604439dd5ec0869abea86` auf `stufe-3-teil-c` nach GitHub übertragen. Der ursprüngliche V&V-Bericht ist im Stand `0fa4e8f1c29dc72a784e30098c24ce87aa6a13ec` festgehalten. Das annotierte Tag-Objekt `stufe-3` (`4c6b5c74ed0f7e60ad09374b99f6e3039d11332f`) verweist auf `d0c739442226f750edeb1848104e2e1f3fccbd8a` und belegt die Teilabnahme A/B. Maßgeblich für die Korrekturplanung sind der [Freigabenachweis 3C-08](freigabe-3c-08.md) und der [freigegebene Plan](implementierungsplan-3c-08.md).

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="20" time="5.372" timestamp="2026-12-03T00:38:07.087040+01:00" hostname="PC-005"><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-CoN]" time="0.216"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:87 K08 Medium=smb Wurzel=X:\_Test aufgelöst=\\FNSERVER001\fn-data\_Test
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=CoN -&gt; 400 {"fehler":"'CoN' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'ea04d7f3385e5c215511f3559934a67d1b360651c326561c318792e0bb9f7e23'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'ea04d7f3385e5c215511f3559934a67d1b360651c326561c318792e0bb9f7e23'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-pRn.txt]" time="0.131"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=pRn.txt -&gt; 400 {"fehler":"'pRn.txt' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'ea04d7f3385e5c215511f3559934a67d1b360651c326561c318792e0bb9f7e23'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'ea04d7f3385e5c215511f3559934a67d1b360651c326561c318792e0bb9f7e23'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-aux.dat.txt]" time="0.136"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=aux.dat.txt -&gt; 400 {"fehler":"'aux.dat.txt' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'ea04d7f3385e5c215511f3559934a67d1b360651c326561c318792e0bb9f7e23'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'ea04d7f3385e5c215511f3559934a67d1b360651c326561c318792e0bb9f7e23'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-NUL]" time="0.139"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=NUL -&gt; 400 {"fehler":"'NUL' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-COM1]" time="0.127"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=COM1 -&gt; 400 {"fehler":"'COM1' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-com9.json]" time="0.132"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=com9.json -&gt; 400 {"fehler":"'com9.json' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-LPT1]" time="0.129"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=LPT1 -&gt; 400 {"fehler":"'LPT1' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[anlegen-lpt9.a.b]" time="0.131"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=lpt9.a.b -&gt; 400 {"fehler":"'lpt9.a.b' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-CoN]" time="0.135"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/CoN/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/CoN/freigeben name=CoN -&gt; 400 {"fehler":"'CoN' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-pRn.txt]" time="0.131"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/pRn.txt/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/pRn.txt/freigeben name=pRn.txt -&gt; 400 {"fehler":"'pRn.txt' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'fa755ccf6792a0e7449faaad4fdda3642c5a37a8216c0363a8933aa116f5d85f'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-aux.dat.txt]" time="0.159"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/aux.dat.txt/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/aux.dat.txt/freigeben name=aux.dat.txt -&gt; 400 {"fehler":"'aux.dat.txt' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-NUL]" time="0.137"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/NUL/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/NUL/freigeben name=NUL -&gt; 400 {"fehler":"'NUL' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-COM1]" time="0.181"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/COM1/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/COM1/freigeben name=COM1 -&gt; 400 {"fehler":"'COM1' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-com9.json]" time="0.144"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/com9.json/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/com9.json/freigeben name=com9.json -&gt; 400 {"fehler":"'com9.json' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-LPT1]" time="0.144"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/LPT1/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/LPT1/freigeben name=LPT1 -&gt; 400 {"fehler":"'LPT1' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_reservierter_name_laesst_bestand_unveraendert[freigeben-lpt9.a.b]" time="0.139"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/lpt9.a.b/freigeben "HTTP/1.1 400 Bad Request"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/lpt9.a.b/freigeben name=lpt9.a.b -&gt; 400 {"fehler":"'lpt9.a.b' ist ein reservierter Windows-Gerätename."}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:141 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_schutzwaechter_gegenrechnung_mit_surrogat[anlegen]" time="0.138"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 500 Internal Server Error"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:169 Schutzwächter name_vergeben: Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'd60dbf069574a012900005faeaf899eae0b80b425789f1e03434c3be6e7f92f3'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_schutzwaechter_gegenrechnung_mit_surrogat[freigeben]" time="0.143"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/sicheres-surrogat/freigeben "HTTP/1.1 500 Internal Server Error"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:169 Schutzwächter stand_von: Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'b511856ffcb4d5da6de1db484d2ff9cf334640fb0425503a8168d6faab5af2c6'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} nachher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'b511856ffcb4d5da6de1db484d2ff9cf334640fb0425503a8168d6faab5af2c6'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_erlaubter_name_wechselt_von_geplant_nach_neu[console]" time="0.300"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 201 Created"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=console -&gt; 201 {"name":"console","stand":"geplant","angelegt":"2026-12-03T00:38:10+01:00","angaben":{"mitte_x":"-0.75","mitte_y":"0","breite":"3.5","groesse":"48x32","angelegt":"2026-12-03T00:38:10+01:00"}}
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/console/freigeben "HTTP/1.1 200 OK"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/console/freigeben name=console -&gt; 200 {"name":"console","stand":"neu","angelegt":"2026-12-03T00:38:10+01:00","angaben":{"mitte_x":"-0.75","mitte_y":"0","breite":"3.5","groesse":"48x32","angelegt":"2026-12-03T00:38:10+01:00","freigegeben":"2026-12-02T23:38:10.375155+00:00"}}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:196 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'b511856ffcb4d5da6de1db484d2ff9cf334640fb0425503a8168d6faab5af2c6'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} geplant={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': '02a97611828a2a89d632a2e7e0cd35527a53af59995674c7f1e0cb9031102ca1'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {'console.json': '91f94a8d3e13bbe39e236636f5df7da341b78d20b7ef39708307f1e41ccf0736'}, 'laeuft': {}, 'neu': {}}} neu={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': '3f60c3407bdffa65be38eb4ceda8e4240cc4b354d1eb5fd3e78289d87051ea96'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {'console.json': '635103b9436e075ceb87c86e50cc5d6fd519a242acbda3f2bffded14c5256c9f'}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase><testcase classname="tests.test_k08_datentraeger" name="test_erlaubter_name_wechselt_von_geplant_nach_neu[COM10]" time="1.983"><system-out>--------------------------------- Captured Log ---------------------------------
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs "HTTP/1.1 201 Created"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs name=COM10 -&gt; 201 {"name":"COM10","stand":"geplant","angelegt":"2026-12-03T00:38:10+01:00","angaben":{"mitte_x":"-0.75","mitte_y":"0","breite":"3.5","groesse":"48x32","angelegt":"2026-12-03T00:38:10+01:00"}}
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/jobs/COM10/freigeben "HTTP/1.1 200 OK"
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:132 POST /api/jobs/COM10/freigeben name=COM10 -&gt; 200 {"name":"COM10","stand":"neu","angelegt":"2026-12-03T00:38:10+01:00","angaben":{"mitte_x":"-0.75","mitte_y":"0","breite":"3.5","groesse":"48x32","angelegt":"2026-12-03T00:38:10+01:00","freigegeben":"2026-12-02T23:38:10.718499+00:00"}}
+INFO     test_k08_datentraeger:test_k08_datentraeger.py:196 Bestand vorher={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': 'b511856ffcb4d5da6de1db484d2ff9cf334640fb0425503a8168d6faab5af2c6'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {}}} geplant={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': '3001c74868d25f9d5e9032ac6e1505fae98c9014f91f252277a4f6628533adb9'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {'COM10.json': '91f94a8d3e13bbe39e236636f5df7da341b78d20b7ef39708307f1e41ccf0736'}, 'laeuft': {}, 'neu': {}}} neu={'_ERGEBNISSE': {}, '_EVENTS': {'2026-12-03.log': '325f6c6bab3e8d040b886f759958ac09b6233390c395ccbed3c83f1c081a5da6'}, '_JOBS': {'fehler': {}, 'fertig': {}, 'geplant': {}, 'laeuft': {}, 'neu': {'COM10.json': '0bcad7f82077dbe8f152d1ff230774aa7c46a775af728c4b0f62a54c2de0522c'}}}
+--------------------------------- Captured Out ---------------------------------
+
+</system-out><system-err>--------------------------------- Captured Err ---------------------------------
+
+</system-err></testcase></testsuite></testsuites>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import suppress
 import os
 import shutil
 import time
@@ -18,7 +19,10 @@ from .statistik import bilde_farbstufen
 from .typen import Eingabefehler
 
 class JobAblagefehler(OSError):
-    """Ein Zustandswechsel muss vor weiterer Verarbeitung gekl?rt werden."""
+    """Ein erforderlicher Zustandswechsel muss vor weiterer Verarbeitung geklärt werden.
+
+    Der Wechsel ist gescheitert oder wurde vorab als unsicher erkannt.
+    """
 
 
 LEBENSZEICHEN = "arbeiter.json"
@@ -62,6 +66,11 @@ def lies_lebenszeichen(einstellungen: Einstellungen) -> dict:
 
 def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = "") -> None:
     """Legt einen gescheiterten Job mit seinem Grund in 'fehler' ab (R22)."""
+    if jobs.ist_windows_geraetename(name):
+        meldung = f"{name}: Wechsel nach fehler wäre unsicher: {grund}"
+        with suppress(OSError):
+            protokoll.schreibe(einstellungen, name, "fehler", meldung)
+        raise JobAblagefehler(meldung)
     shutil.rmtree(warteschlange.teilordner(einstellungen, name), ignore_errors=True)
     if warteschlange.datei(einstellungen, "laeuft", name).is_file():
         try:
@@ -200,6 +209,7 @@ def arbeite(
     protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter gestartet")
     bearbeitet = 0
     lesefehler = 0
+    ablagefehler = False
     try:
         while not soll_enden():
             try:
@@ -227,7 +237,16 @@ def arbeite(
             erfolg = bearbeite(einstellungen, job_datei)
             print(f"  {'fertig' if erfolg else 'gescheitert'}: {job_datei.stem}", flush=True)
             bearbeitet += 1
+    except JobAblagefehler:
+        ablagefehler = True
+        raise
     finally:
-        schreibe_lebenszeichen(einstellungen, None, beendet=True)
-        protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter beendet")
+        if ablagefehler:
+            with suppress(OSError):
+                schreibe_lebenszeichen(einstellungen, None, beendet=True)
+            with suppress(OSError):
+                protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter beendet")
+        else:
+            schreibe_lebenszeichen(einstellungen, None, beendet=True)
+            protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter beendet")
     return bearbeitet

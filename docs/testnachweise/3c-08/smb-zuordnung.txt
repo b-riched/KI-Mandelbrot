@@ -1,0 +1,3 @@
+X: -> \\FNSERVER001\fn-data
+Protokoll: SMB
+Dialekt: Get-SmbConnection lieferte keinen Eintrag

@@ -369,3 +369,33 @@ Die manuellen Betriebsprüfungen durch Richard stehen aus.
 Die [technische Spezifikation](../specs/stufe-3-technisch.md)
 und der [Implementierungsnachweis](implementierungsnachweis-stufe-3-teil-c.md)
 beschreiben Testzuordnung, bekannte Grenzen und offene Nachweise.
+
+## Ergänzungen für 3C-08
+
+### Einen Job aus einer Vorlage manuell freigeben
+
+Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jobnamen ablegen. Alte Angaben `freigegeben` und bei einem neuen Job auch `angelegt` aus dem JSON entfernen. Ein übernommenes `freigegeben` würde den neuen Job nach dem alten Zeitpunkt einreihen. Unmittelbar vor dem sicheren Verschieben von `geplant` nach `neu` den Änderungszeitpunkt auf jetzt setzen. Dabei eine vorhandene Zieldatei unbedingt erhalten. Der Arbeiter übernimmt diesen Zeitpunkt in `freigegeben`. Bei der Kontrolle muss der Job gegenüber bereits früher freigegebenen Jobs später starten. Bestehende Jobs werden nicht automatisch umgeschrieben.
+
+### Arbeiterhalt und sichere Wiederaufnahme
+
+Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
+
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben; dann Konsole bzw. Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Die vorhandene Rückstellung bringt unterbrochene reguläre Jobs aus `laeuft` nach `neu`; beim nächsten Durchlauf werden sie erneut geprüft.
+
+### Lokale und SMB-Prüfung für K08
+
+Windows, die freigegebene Projekt-`.venv` und die Abhängigkeiten aus `requirements.txt` gemäß Einrichtung verwenden. Bei einer Aktualisierung nur die projektbezogene Umgebung nach freigegebenem Paketstand aktualisieren. Die Prüfungen aus dem isolierten AP7-Abbild starten. Testwurzel, Rechte, Laufwerkstyp und UNC-Zuordnung vorher prüfen. Für diesen Auftrag ist lokal `C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test` freigegeben. SMB verwendet die im [Plan](implementierungsplan-3c-08.md) freigegebene Wurzel `X:\_Test` mit verifizierter UNC-Zuordnung `\\FNSERVER001\fn-data\_Test`. Bei einer Abweichung die SMB-Prüfung vor Schreibzugriff abbrechen. Die Prüfungen öffnen keine reservierten Geräte.
+
+```powershell
+$env:KI_MANDEL_K08_MEDIUM = 'lokal'
+$env:KI_MANDEL_K08_TESTWURZEL = 'C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test'
+& $python -m pytest tests/test_k08_datentraeger.py --log-level=INFO -o junit_logging=all --junitxml "$nachweise\k08-lokal.xml" 2>&1 | Tee-Object "$nachweise\k08-lokal.txt"
+
+$env:KI_MANDEL_K08_MEDIUM = 'smb'
+$env:KI_MANDEL_K08_TESTWURZEL = 'X:\_Test'
+& $python -m pytest tests/test_k08_datentraeger.py --log-level=INFO -o junit_logging=all --junitxml "$nachweise\k08-smb.xml" 2>&1 | Tee-Object "$nachweise\k08-smb.txt"
+```
+
+`$python` bezeichnet den vollständigen Pfad zum freigegebenen `.venv\Scripts\python.exe`; `$nachweise` einen eigenen vorhandenen Unterordner im isolierten Nachweisbereich. Für beide Läufe bleiben Konfiguration, APPDATA, Ausgabe, Jobs, Ergebnisse und Events vom Betriebsbestand getrennt. Erwartet sind identische Fall-IDs und Exitcode 0. Reservierte Namen ergeben HTTP 400 mit deutscher Meldung und unverändertem Bestand. Zulässige Kontrolljobs ergeben HTTP 201 in `geplant` und HTTP 200 beim Wechsel nach `neu`. Die Gegenprobe mit einem sicheren Surrogat muss am Schutzwächter vor der Dateioperation stoppen. Die XML-Berichte enthalten Anfrage, Antwort und Dateibestand je Fall. SMB-Zuordnung und Dialekt soweit verfügbar sowie Commit und Hashliste des Prüfabbilds beim Nachweis ablegen.
+
+Für den vollständigen Windows-Regressionslauf die lokale Konfiguration beibehalten, AP7-Modulpfade im pytest-Prozess prüfen und die vollständige Suite mit isolierter pytest-Testwurzel ausführen. Für einen manuellen Kontrolllauf nur in einem isolierten Prüfprojekt die Kopie in `geplant` anlegen, wie oben freigeben und die Reihenfolge im Ereignisprotokoll prüfen. Einen Arbeiterhalt nur in einem isolierten Test mit sicher simulierter Ablagestörung auslösen. Soll sind der beschriebene Exitcode, die Diagnose, wartende Jobs und Verarbeitung nach Wiederaufnahme. Den tatsächlich ausgeführten Prüfumfang weist der [Korrekturnachweis](korrekturnachweis-3c-08.md) aus.

@@ -1,0 +1,20 @@
+usage: python -m mandelbrot [-h] [--version] BEFEHL ...
+
+KI-Mandelbrot � Mandelbrot-Berechnung und Job-Verarbeitung (Stufen 1, 2a und
+3)
+
+positional arguments:
+  BEFEHL
+    original       eine .DAT-Datei von 1991 als Bild ausgeben
+    berechne       einen Ausschnitt neu rechnen
+    faerbe         einen Lauf neu einf�rben, ohne neu zu rechnen
+    vergleiche     Originale nachrechnen und vergleichen
+    migriere-jobs  alte Warteschlange offline auf Teil C umstellen
+    arbeiter       die Warteschlange in _JOBS abarbeiten
+    server         den Job-Server f�r das Heimnetz starten
+    start          Arbeiter und Job-Server zusammen starten
+    autostart      Autostart unter Windows zeigen, an- oder ausschalten
+
+options:
+  -h, --help       show this help message and exit
+  --version        show program's version number and exit

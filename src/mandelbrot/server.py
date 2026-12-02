@@ -105,10 +105,10 @@ def _alle_jobs(einstellungen: Einstellungen, staende=STAENDE) -> list[dict]:
 def _zeitname(einstellungen: Einstellungen) -> str:
     """job-JJJJMMTT-HHMMSS, bei Gleichstand mit angehängter Zahl."""
     grund = protokoll.jetzt().strftime("job-%Y%m%d-%H%M%S")
-    name, nummer = grund, 1
+    name, nummer = jobs.pruefe_name(grund), 1
     while warteschlange.name_vergeben(einstellungen, name):
         nummer += 1
-        name = f"{grund}-{nummer}"
+        name = jobs.pruefe_name(f"{grund}-{nummer}")
     return name
 
 
@@ -242,7 +242,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
             if name is None:
                 name = _zeitname(einstellungen)
             else:
-                name = ablage.pruefe_name(name.strip())
+                name = jobs.pruefe_name(name.strip())
                 if name.endswith(warteschlange.TEIL):
                     raise Eingabefehler(
                         f"Ein Jobname darf nicht auf '{warteschlange.TEIL}' enden, angegeben: '{name}'"
@@ -272,7 +272,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                    500: {"description": "Dateisystemfehler"}},
     )
     def gib_job_frei(name: str):
-        ablage.pruefe_name(name)
+        jobs.pruefe_name(name)
         with anlegen:
             stand = warteschlange.stand_von(einstellungen, name)
             if stand is None:

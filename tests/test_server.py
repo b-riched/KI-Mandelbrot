@@ -733,3 +733,8 @@ def test_freigabe_nach_schreibfehler_wiederholbar(werte, seite, monkeypatch):
     assert datei.read_bytes() == vorher
     assert seite.post("/api/jobs/probe/freigeben").status_code == 200
     assert ereignisse(werte, "probe") == ["angelegt", "freigegeben"]
+
+@pytest.mark.parametrize("freigabe", [False, True])
+def test_3c08_api_prueft_geraetenamen_vor_dateizugriff(werte, seite, monkeypatch, freigabe):
+    from test_k08_datentraeger import _pruefe_abweisung
+    _pruefe_abweisung(seite, "CoN.txt", freigabe, werte.jobs.parent, monkeypatch)

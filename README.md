@@ -208,6 +208,14 @@ python -m mandelbrot berechne --mitte-x=-0.743643887037151 --mitte-y=0.131825904
 
 ## Stand
 
+- **Stufe 0** (Fundament) wurde am 16.11.2026 abgenommen. Siehe [Abnahmeprotokoll](docs/abnahme-stufe-0.md).
+- **Stufe 1** (Python-Portierung) ist abgenommen. Siehe [Abnahmeprotokoll vom 18.11.2026](docs/abnahme-stufe-1.md).
+- **Stufe 2a** erfüllt B1–B8, B5 mit dem dokumentierten Vorbehalt zur Farbzuordnung. B9 ist im [historischen Protokoll](docs/abnahme-stufe-2a-und-3.md) offen. Die Marke `stufe-2a` ist vorhanden; eine abschließende formale Abnahme mit Datum ist in den vorliegenden Belegen nicht ausgewiesen.
+- **Stufe 2b** ist noch offen.
+- **Stufe 3** A/B ist teilabgenommen. Die Marke `stufe-3` vom 27.11.2026 bezeichnet diese Teilabnahme. Die Vollabnahme von Teil C steht aus. Siehe [historisches Protokoll](docs/abnahme-stufe-2a-und-3.md) und [V&V-Bericht](docs/vv-bericht-stufe-3-teil-c.md).
+
+### Funktionsstand
+
 Stufe 3 Teil C ergänzt den Stand `geplant`, die explizite Freigabe und
 die Prüfung des Seitenverhältnisses. Auf Richards PC stehen die manuellen
 Betriebsprüfungen aus. Die Spezifikationen liegen in [specs/](specs/).

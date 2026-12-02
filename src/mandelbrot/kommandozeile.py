@@ -497,7 +497,7 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="python -m mandelbrot",
-        description="Richards Mandelbrot-Pipeline von 1991 in Python (Stufe 1).",
+        description="KI-Mandelbrot – Mandelbrot-Berechnung und Job-Verarbeitung (Stufen 1, 2a und 3)",
     )
     parser.add_argument("--version", action="version", version=f"ki-mandelbrot {__version__}")
     befehle = parser.add_subparsers(dest="befehl", metavar="BEFEHL", required=True)

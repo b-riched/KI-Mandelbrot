@@ -108,9 +108,23 @@ def _groesse_des_elternbildes(elternbild: str, einstellungen: Einstellungen) -> 
     return breite, hoehe
 
 
+def ist_windows_geraetename(name: str) -> bool:
+    basis = name.partition(".")[0].upper()
+    return basis in {"CON", "PRN", "AUX", "NUL"} or (
+        len(basis) == 4 and basis[:3] in {"COM", "LPT"} and basis[3] in "123456789"
+    )
+
+
+def pruefe_name(name: str) -> str:
+    name = ablage.pruefe_name(name)
+    if ist_windows_geraetename(name):
+        raise Eingabefehler(f"'{name}' ist ein reservierter Windows-Gerätename.")
+    return name
+
+
 def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     """Wendet R18, R19 und R15 an. Fehler sind Eingabefehler mit deutschem Text."""
-    ablage.pruefe_name(name)
+    pruefe_name(name)
     unbekannt = sorted(feld for feld in angaben if feld not in FELDER)
     if unbekannt:
         raise Eingabefehler(

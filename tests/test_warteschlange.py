@@ -1,5 +1,6 @@
 """R17, R20, R23: Reihenfolge, Verschieben und Aufräumen nach einem Neustart."""
 
+import os
 import pytest
 
 from mandelbrot import warteschlange
@@ -130,3 +131,28 @@ def test_gleicher_zeitpunkt_mit_verschiedenen_offsets(werte):
     lege_job(werte, "b", {**KLEIN, "freigegeben": "2026-11-16T12:00:00+01:00"})
     lege_job(werte, "a", {**KLEIN, "freigegeben": "2026-11-16T11:00:00Z"})
     assert warteschlange.naechster(werte).stem == "a"
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows-Umbenennungszweig")
+@pytest.mark.parametrize("ziel_belegt", [False, True])
+def test_3c08_windows_permissionerror(tmp_path, monkeypatch, ziel_belegt):
+    quelle, ziel = tmp_path / "quelle", tmp_path / "ziel"
+    quelle.write_bytes(b"Quelle")
+    if ziel_belegt:
+        ziel.write_bytes(b"Ziel")
+    fehler = PermissionError("Zugriff verweigert")
+
+    def umbenennen(von, nach):
+        assert (von, nach) == (quelle, ziel)
+        raise fehler
+
+    with monkeypatch.context() as patch:
+        patch.setattr(warteschlange.os, "rename", umbenennen)
+        with pytest.raises(FileExistsError if ziel_belegt else PermissionError) as ausnahme:
+            warteschlange.ohne_ueberschreiben(quelle, ziel)
+    assert quelle.read_bytes() == b"Quelle"
+    if ziel_belegt:
+        assert ausnahme.value.__cause__ is fehler
+        assert ziel.read_bytes() == b"Ziel"
+    else:
+        assert ausnahme.value is fehler
+        assert not ziel.exists()
