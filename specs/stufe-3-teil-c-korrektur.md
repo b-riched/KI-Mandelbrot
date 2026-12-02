@@ -1,0 +1,108 @@
+# Technische Korrekturspezifikation – Stufe 3 Teil C (3C-08)
+
+**Revision:** 01 · **Datum:** 02.12.2026  
+**Status:** Entwurf zur unabhängigen Spezifikationsprüfung und ausdrücklichen Freigabe durch die Projektleitung. Der Korrekturauftrag als solcher ist bereits erteilt; die konkrete technische Spezifikation ist noch nicht freigegeben.
+
+## 1. Ziel und Ausgangsstand
+
+Gezielte Befundbehebung nach der unabhängigen V&V von Stufe 3 Teil C, ohne Erweiterung des fachlichen Funktionsumfangs. Der V&V-Bericht empfiehlt die Abnahme vorbehaltlich C7; die Vollabnahme steht aus.
+
+| Referenz | Stand |
+| --- | --- |
+| Repository | b-riched/KI-Mandelbrot |
+| Entwicklungsbranch | stufe-3-teil-c |
+| Geprüfter Implementierungscommit | aa2c5448828b6f61a77604439dd5ec0869abea86 |
+| Ausgangscommit des Korrekturauftrags (einschließlich V&V-Bericht) | 0fa4e8f1c29dc72a784e30098c24ce87aa6a13ec |
+| Unveränderliche V&V-Branch-Referenz während 3C-08 | vv-stufe-3-teil-c auf 0fa4e8f |
+| Referenztest | 772 bestanden, 0 fehlgeschlagen, 0 übersprungen; bekannte StarletteDeprecationWarning B5-F01; V&V-Lauf durch Richard am 01.12.2026, 53,42 s |
+| Teilabnahmemarke A/B | stufe-3: annotiertes Tag-Objekt 4c6b5c74ed0f7e60ad09374b99f6e3039d11332f, Zielcommit d0c739442226f750edeb1848104e2e1f3fccbd8a |
+
+Verbindliche Grundlagen: [AGENTS.md](../AGENTS.md), [Stufenkonzept](stufenkonzept.md), [fachliche Spec](stufe-3-fachlich.md), [technische Spec](stufe-3-technisch.md), [Implementierungsplan Rev. 02](../docs/implementierungsplan_stufe-3-teil-c.md), [Implementierungsnachweis](../docs/implementierungsnachweis-stufe-3-teil-c.md), [V&V-Bericht](../docs/vv-bericht-stufe-3-teil-c.md), [Bedienungsanleitung](../docs/bedienungsanleitung-stufe-2a-2b-3.md). Die Entscheidungen E1–E6 und H7–H10 bleiben bestehen. Die frühere Implementierungsfreigabe und E1–E6 wurden im Projektchat ausdrücklich erteilt; die GitHub-Dokumentation ist nachzuführen. Die spätere Zustimmung zur Ergänzung automatisierter Tests im Projektchat wird hier als Auftrag zur Schließung aller drei Testlücken V-06 bis V-08 konkretisiert, unabhängig von der früheren Zurückstellung V-06/V-07 im V&V-Bericht.
+
+## 2. Korrekturanforderungen und Nachweise
+
+| ID | Bezug | Anforderung | Abnahmekriterium / Nachweis |
+| --- | --- | --- | --- |
+| K01 | V-04 | README-Abschnitt „Stand“ wieder um die bisherigen Stufen 0, 1, 2a und 3 ergänzen; Stufe 2b als nicht implementiert kennzeichnen. | Vergleich mit dem früheren README und den tatsächlichen Abnahmen; Teil C nicht als vollabgenommen darstellen. |
+| K02 | V-05 | Implementierungsnachweis um die Versionierung des Prüfstands ergänzen. | Historische Aussage über den Arbeitsbaum als damaligen Zustand erhalten; Commit aa2c544, Push und beide SHA-Werte des Tags stufe-3 eindeutig benennen. |
+| K03 | V-06, R19, H10, R18 | Direkte Tests der gemeinsamen Jobvalidierung ergänzen. | Kriterien in Abschnitt 3.1 erfüllt. |
+| K04 | V-07, F01/F03 | Windows-spezifische Ausnahmebehandlung von ohne_ueberschreiben automatisiert prüfen. | Kriterien in Abschnitt 3.2 erfüllt. |
+| K05 | V-08, R20/R23/R27, H8, F06 | Manuelle Aufnahme und Persistenz des Freigabezeitpunkts automatisiert und trennscharf nachweisen. | Kriterien in Abschnitt 3.3 erfüllt. |
+| K06 | V-09 | Beschädigtes Zeichen im Docstring JobAblagefehler beheben und CLI-Hilfe an tatsächlichen Programmumfang anpassen. | UTF-8-Darstellung und CLI --help korrekt; keine Änderung von Befehlsverträgen. |
+| K07 | V-11 | Bedienungsanleitung um konkretes Beispiel einer kopierten Job-Datei ergänzen. | Erklärt, dass ein übernommenes altes freigegeben die Reihenfolge verfälscht; vor manueller Freigabe entfernen und mtime unmittelbar vor dem Verschieben setzen. Beim Erzeugen eines neuen Jobs aus einer Vorlage auch alte angelegt-Angaben nicht übernehmen. Keine automatische Umschreibung von Bestandsjobs. |
+| K08 | V-15, F05, R18/R24 | Reservierte Windows-Gerätenamen für neue Jobs zuverlässig abweisen. | Kriterien in Abschnitt 3.4 erfüllt. |
+| K09 | V-16 | Historisches Teilabnahmeprotokoll mit der aktuellen fachlichen Spec abgleichen. | Zuordnung anhand des Wortlauts dokumentieren; historische Nummern, Befunde und Freigaben nicht stillschweigend ändern; ungeklärte Zuordnungen ausdrücklich markieren. |
+| K10 | Prozess, AGENTS.md | Implementierungsplan um die bereits erteilte Freigabe und den abgeschlossenen B5-F04-Nachweis ergänzen. | Freigabe im Projektchat und Nachdokumentation im V&V-Bericht unterscheiden; historische Aussagen datiert erhalten. Keine Freigabe der Vollabnahme behaupten. |
+| K11 | V&V-Bericht §§1, 4, 7 | Abweichende MINOR-Zählung und Freigabehistorie für unabhängige Nachprüfung markieren. | Codex hält im Korrekturnachweis fest: fünf MINOR gemäß Tabelle (V-03, V-06, V-07, V-08, V-15), drei statt fünf in der Zusammenfassung; Claude korrigiert/ergänzt seinen Bericht selbst im Zuge der Nachprüfung. Originalbericht im V&V-Branch unverändert. |
+| K12 | V-01, F02 | Bedienungsanleitung um kontrollierten Arbeiterhalt ergänzen. | Nach drei erfolglosen Versuchen Exitcode 1, Server kann unter start/Autostart weiterlaufen; Jobs in neu warten. /api/zustand, arbeiter_aktiv, Diagnose und sichere Wiederaufnahme erläutern. Keine automatische Neustartfunktion ergänzen. |
+
+## 3. Technische Präzisierungen
+
+### 3.1 K03 – Jobvalidierung
+
+In tests/test_jobs.py über die produktive Validierungsfunktion mindestens nachweisen:
+
+- Elternraster 1920 × 1080: hd (1280 × 720) wird akzeptiert, ipad (2360 × 1640) wird abgewiesen; Fehlermeldung nennt beide Raster.
+- Ein fast gleiches, aber mathematisch abweichendes Raster, z. B. 1920 × 1081, wird abgewiesen. Keine Toleranz oder Rundung des Kreuzprodukts.
+- Ein vorhandener ungültiger ISO-Zeittext in freigegeben wird abgewiesen; nicht textuelle Werte und ein Zeitpunkt ohne Zeitzonenangabe gemäß bestehendem Vertrag prüfen. Gültige offset-behaftete Werte bleiben zulässig.
+- Elternrastervererbung und freie Bildgröße ohne Elternbild bleiben unverändert.
+
+Keine produktive Änderung der H10- oder Zeitvalidierung erforderlich, sofern die Tests das bestehende spezifizierte Verhalten bestätigen. Bei Abweichung Befund melden.
+
+### 3.2 K04 – Windows-Ausnahmezweig
+
+In tests/test_warteschlange.py mit kontrolliert injiziertem PermissionError die produktive Funktion ohne_ueberschreiben prüfen: Bei tatsächlich vorhandenem Ziel wird der Fehler als FileExistsError behandelt; Quelle und Ziel bleiben bytegleich. Ohne vorhandenes Ziel darf ein echter Zugriffsfehler nicht als Namenskollision ausgegeben oder verschluckt werden. Der Test darf den Plattformzweig gezielt nachbilden, muss dies aber dokumentieren. Die frühere SMB-Probe bleibt ein separater Nachweis tatsächlichen Netzlaufwerkverhaltens. Kein Ersatz durch bloße Mock-Assertions ohne Prüfung des Ergebnisses.
+
+### 3.3 K05 – Manuelle Freigabe und Wiederanlauf
+
+In tests/test_arbeiter.py mit temporären Job- und Ergebnisordnern:
+
+1. Gültige JSON-Datei ohne freigegeben in geplant ablegen, definierten mtime setzen, den vom Dateisystem tatsächlich gespeicherten Wert erfassen und ohne Überschreiben nach neu verschieben.
+2. Aufnahme durch den echten Arbeiterpfad auslösen. Unmittelbar vor dem Wechsel nach laeuft mittels beobachtendem Test-Hook oder kontrolliertem Abbruch prüfen, dass freigegeben schon atomar persistiert ist und den ursprünglichen mtime als Zeitpunkt (mit Zeitzone und der vorgesehenen Mikrosekundenauflösung) repräsentiert. Beim Vergleich nur unvermeidliche Dateisystem-/Zeitformat-Auflösung berücksichtigen.
+3. Nach erfolgreicher Berechnung Datei in fertig prüfen: freigegeben unverändert, mtime durch das Umschreiben erhalten, vollständiges Ergebnis vorhanden. Ein bereits gültiger Freigabezeitpunkt darf nicht ersetzt werden.
+4. Separater Wiederanlauftest: nach Persistenz während der Bearbeitung abbrechen, freigegeben sichern und mtime des unterbrochenen Jobs im Test gezielt so verändern, dass Sortierung ausschließlich nach mtime eine andere Reihenfolge ergeben würde. Weiteren gültigen wartenden Job vorsehen; Neustart und Rückstellung aus laeuft prüfen. Tatsächliche Startreihenfolge und unveränderten Freigabezeitpunkt nachweisen. Der Test muss bei einer fehlerhaften ausschließlichen mtime-Sortierung scheitern.
+5. Die manuelle Prüfung 4.1 des V&V-Berichts bleibt als zusätzlicher Nachweis erhalten. Keine Wiederholung an Produktivdaten erforderlich.
+
+### 3.4 K08 – Windows-Namensregeln
+
+Vorgeschlagene technische Festlegung zur Freigabe: Für neue Jobs plattformunabhängig die Windows-Kompatibilität sicherstellen. Mindestens CON, PRN, AUX, NUL, COM1–COM9 und LPT1–LPT9 unabhängig von Groß-/Kleinschreibung und auch mit nachfolgender Dateierweiterung (z. B. CON.txt) als ungültige Namen erkennen. Vor Dateisystemzugriff bzw. Namenskonfliktprüfung abweisen; bei API-Anlage HTTP 400 mit deutscher, verständlicher Meldung. Gültige ähnliche Namen (z. B. console, COM10) dürfen nicht fälschlich als reserviert abgewiesen werden. Bestehende Regeln zur Pfadsicherheit, Namensbelegung und Groß-/Kleinschreibung unverändert erhalten.
+
+Die Validierung zentral für neue Jobs und deren Aufnahme/Freigabe wiederverwenden. Vor einer Änderung der allgemeinen ablage.pruefe_name prüfen, ob sie ältere Stufen, Ergebnisabrufe oder Bestandsjobs betrifft. Bevorzugt eine eng begrenzte Jobnamenvalidierung, die historische Ergebnisordner nicht unlesbar macht. Bei vorhandenen problematischen Bestandsnamen kein automatisches Umbenennen, Löschen oder Überschreiben; Konflikt mit Pfad und Grund diagnostizieren und sicheren administrativen Klärungsweg dokumentieren. Falls ein solcher Job wegen Windows-Dateisystemsemantik nicht sicher nach fehler verschoben werden kann, kontrolliert anhalten statt Daten zu gefährden. Erweiterte Namensregeln (abschließende Punkte, Steuerzeichen, weitere Windows-Sonderfälle) untersuchen und dokumentieren; darüber hinausgehende Vertragsänderungen gesondert vorlegen.
+
+Automatisierte parameterisierte Tests der Namensprüfung, API-Tests (400 statt zufälligem 409/201, keine Datei erzeugt) und Regressionstest für erlaubte Namen sowie vorhandenen Ergebnisabruf. Bei manuellem Windows-Nachweis ausschließlich isolierten Testbereich nutzen; keine echten reservierten Geräte öffnen oder gefährliche Dateien erzeugen.
+
+## 4. Abgrenzung und Folgeaufträge
+
+| Bezug | Behandlung |
+| --- | --- |
+| V-01 | Stufe 4: Betriebszustand des Arbeiters im MandelManager sichtbar anzeigen, keine Änderung des Server-Lebenszyklus in 3C-08. |
+| V-03 | Stufe 4: Backend-Validierung und Darstellung von angelegt spezifizieren; bisheriges Fallback-Verhalten und Migration von Altjobs berücksichtigen. Keine Verschärfung in 3C-08. |
+| V-11 | Stufe 4: beim Kopieren/Neuanlegen keine systemverwalteten Zeitstempel übernehmen. |
+| V-17 / E5 | Stufe 4: Fehlerstatus mit vorhandenem vollständigen Ergebnis eindeutig darstellen. Keine automatische Statuskorrektur in 3C-08. |
+| V-02, V-10, V-12 bis V-14 | Akzeptiert bzw. im V&V-Bericht erledigt; keine funktionale Nachbesserung. V-10 bedeutet nicht, dass historische Format-1-Elternbilder praktisch geprüft wurden. |
+| POSIX-Pfad | Bekannte offene Prüfung; nicht zwingend für den Windows-Abnahmestand, sofern keine betroffene produktive Änderung erfolgt. Wenn möglich isoliert prüfen, sonst offen ausweisen. |
+
+Diese Folgeanforderungen sind Vorschläge für die Spezifikation von Stufe 4, keine bereits freigegebenen Implementierungsaufträge.
+
+## 5. Prüf- und Schutzkonzept
+
+- Vor Änderungen Branch, Commit, Arbeitsbaum und freigegebene Spezifikation kontrollieren. Referenztest auf dem unveränderten Code des Ausgangsstands im isolierten Abbild: 772 erwartete erfolgreiche Tests; Abweichungen klären.
+- Nach Änderungen gezielte Tests K03–K05 und K08, anschließend vollständige Suite. Keine bestehenden Prüfungen abschwächen oder entfernen; Tests aus Stufen 1 und 2a unverändert. Testanzahl muss durch neue Fälle nachvollziehbar steigen; 0 Fehlschläge, 0 übersprungene Tests, Exitcode 0 im maßgeblichen Windows-Lauf. Bekannte B5-F01-Warnung dokumentieren; neue Warnungen klären.
+- Gleiche freigegebene .venv/Paketversionen verwenden; insbesondere typing-inspection 0.4.5 aus B5-Wiederholung. Tatsächliche Modulpfade im selben pytest-Prozess vor Sammlung und nach Lauf nachweisen (mandelbrot, jobs, warteschlange, arbeiter, server und alle zusätzlich geänderten Module); Quellabbild mit geprüftem Arbeitsstand abgleichen.
+- Sandbox aktiv lassen. Keine Tests in produktiven Ordnern; temporäre Daten, ausgabe, APPDATA und Konfiguration isolieren. Netzlaufwerkprüfung bei Bedarf nur in separat freigegebenem Testbereich.
+- Vorhandene manuelle Nachweise behalten, soweit nicht durch Änderungen betroffen. Für K08 gezielte Nachprüfung auf Windows, ohne produktive Daten. Nicht ausgeführte Prüfungen begründen. C7, T7, T8, C9 und gegebenenfalls produktive Migration bleiben gesonderte Schritte.
+- Keine Bereinigung früherer Testjobs im Produktivordner im Rahmen dieses Auftrags; gesondert nach Identifikation und Freigabe durch die Projektleitung, ohne Löschen der Protokollhistorie.
+- Originaldaten, produktive Daten und unversionierte Benutzerdateien schützen. Keine Paketänderungen, keine Tag-Änderung, keine Änderung des V&V-Branches, keine produktive Migration, kein Merge nach main.
+
+## 6. Liefergegenstände und Prozess
+
+1. Claude prüft diese Spezifikation unabhängig auf Konsistenz, Vollständigkeit und Rückwärtskompatibilität. Projektleitung erteilt die konkrete Spezifikationsfreigabe.
+2. Codex erstellt docs/implementierungsplan-3c-08.md mit konkreten Dateien, Testfällen, Abhängigkeiten und Risiken; ChatGPT prüft den Plan. Implementierung erst nach Freigabe.
+3. Codex liefert Korrekturen und docs/korrekturnachweis-3c-08.md: Matrix K01–K12 mit Befundbezug, Datei/Codeposition, Nachweis und Status; zusätzlich Status F01–F07, C1–C11, T7/T8, Testberichte, Dateiliste, Paketstand, offene Risiken und Entscheidungen. Historische Nachweise erhalten.
+4. Bedienungsanleitung fortschreiben und ergänzende manuelle Prüfschritte mit Soll-Ergebnissen dokumentieren; bei Bedarf separate Prüf- und Abnahmeanleitung erstellen.
+5. Versionierten Korrekturstand zur unabhängigen V&V-Nachprüfung durch Claude vorlegen. Claude ergänzt den V&V-Bericht im Entwicklungsbranch oder in einem gesondert freigegebenen Nachprüfungsbranch, nicht in der eingefrorenen Referenz vv-stufe-3-teil-c.
+6. Pull Request, verbleibende Betriebsprüfungen, Vollabnahme, Merge und Tag-Aktualisierung ausschließlich gemäß ausdrücklicher Freigabe der Projektleitung.
+
+## 7. Offene Freigabepunkte
+
+Die konkrete technische Ausgestaltung in §3 (insbesondere Geltungsbereich der Namensprüfung, Umgang mit problematischen Bestandsnamen und Testaufbau für den trennscharfen Wiederanlauf) wurde durch ChatGPT vorgeschlagen und ist mit dieser Revision zur Spezifikationsprüfung vorzulegen. Es wurden für diese Spezifikation keine Implementierung oder Tests ausgeführt. Die bisherigen V&V-Ergebnisse werden nicht nachträglich als Nachweis für noch nicht ausgeführte Korrekturen gewertet.
