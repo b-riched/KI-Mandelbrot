@@ -86,137 +86,37 @@ Daten sind aber vollständig lesbar.
 | `specs/` | Stufenkonzept und eine Spec pro Stufe |
 | `src/mandelbrot/` | Python-Code |
 | `tests/` | Tests |
-| `docs/` | Bilder und Prüfsummen der Originale |
+| `docs/` | Aktuelle Dokumentation, historische Abnahmen und Testnachweise nach Stufen |
 
-## Einrichtung
+## Schnellstart
 
-Gebraucht wird Python 3.12 oder neuer. Auf Windows im Ordner des Repos:
+Python 3.12 oder neuer verwenden. Im Hauptverzeichnis eines neu geklonten Repositorys unter Windows:
 
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m mandelbrot --help
+.venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.75 --mitte-y=0 --breite=3.5 --groesse fullhd --name gesamt-hd
 ```
 
-Auf macOS oder Linux:
+Unter macOS/Linux entsprechend `python3.12 -m venv .venv` und `.venv/bin/python` verwenden. Direkte Bildbefehle schreiben nach `ausgabe/`. Für die Aktualisierung einer bestehenden Installation, insbesondere die Umstellung alter Jobbestände, zuerst die [Bedienungsanleitung](docs/bedienungsanleitung.md) beachten. Tests ausschließlich in isolierten Arbeitsverzeichnissen ausführen.
 
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m pytest
-```
+### Jobs und Server
 
-Der letzte Befehl lässt alle Tests laufen. Das dauert etwa eine Minute.
-
-## Benutzung
-
-Alle Befehle werden im Ordner des Repos aufgerufen. Auf Windows steht
-`.venv\Scripts\python` an der Stelle von `python`, auf macOS und Linux
-`.venv/bin/python`.
-
-| Befehl | Was er tut |
-| --- | --- |
-| `python -m mandelbrot original Org_Daten/M0.DAT --palette 1` | Liest eine Originaldatei und gibt sie als PNG aus. |
-| `python -m mandelbrot berechne --mitte-x=-0.75 --mitte-y=0 --breite=3.5 --groesse fullhd --name gesamt-hd` | Rechnet ein Bild in wählbarer Größe: `hd`, `fullhd`, `wqhd`, `ipad` oder zum Beispiel `800x600`. Mit `--abbruchgrenze` lässt sich die Zahl der Rechenschritte ändern. |
-| `python -m mandelbrot berechne --xmin=-2.1 --xmax=0.6 --ymin=-1.35 --ymax=1.35 --name gesamt` | Rechnet einen Ausschnitt wie 1991, in 480 × 480. |
-| `python -m mandelbrot faerbe ausgabe/gesamt --palette 2 --name gesamt-rot` | Färbt einen Lauf neu ein, ohne neu zu rechnen. |
-| `python -m mandelbrot vergleiche` | Rechnet alle fünf Originale nach und meldet die Übereinstimmung. |
-
-Die Ergebnisse liegen unter `ausgabe/<Name>/`. Dieser Ordner wird nicht ins
-Repo eingecheckt. Was die Befehle genau tun, steht in
-[specs/stufe-1-fachlich.md](specs/stufe-1-fachlich.md) und
-[specs/stufe-2a-fachlich.md](specs/stufe-2a-fachlich.md).
-
-### Jobs und Job-Server (Stufe 3)
-
-Ein neuer Job liegt als Datei in `_JOBS/geplant`. Erst die explizite Freigabe reiht ihn in `_JOBS/neu` ein. Der Dateiname ohne `.json` ist
-der Name des Jobs. Ein Beispiel für `_JOBS/geplant/gesamt.json`:
-
-```json
-{
-  "mitte_x": "-0.75",
-  "mitte_y": "0",
-  "breite": "3.5",
-  "groesse": "fullhd"
-}
-```
-
-Bei manueller Freigabe die fertige Datei unmittelbar vor dem Verschieben
-mit `(Get-Item -LiteralPath $datei).LastWriteTimeUtc = [DateTime]::UtcNow`
-auf die aktuelle Zeit setzen und innerhalb desselben Laufwerks ohne
-Überschreiben nach `neu` verschieben. `freigegeben` muss dabei fehlen.
-Der Arbeiter wartet die Zwei-Sekunden-Frist des ältesten Jobs ab.
-
-Mittelpunkt und Bildbreite stehen in Anführungszeichen, damit keine
-Nachkommastelle verloren geht. Weitere Angaben wie `abbruchgrenze`,
-`palette`, `elternbild` und `serie` stehen in
-[specs/stufe-3-fachlich.md](specs/stufe-3-fachlich.md).
-
-| Befehl | Was er tut |
-| --- | --- |
-| `python -m mandelbrot arbeiter` | Arbeitet die Warteschlange ab, bis Strg+C gedrückt wird. |
-| `python -m mandelbrot arbeiter --einmal` | Rechnet alle wartenden Jobs und endet dann. |
-| `python -m mandelbrot server` | Startet nur den Job-Server und nennt die Adressen, unter denen er im Heimnetz erreichbar ist. |
-| `python -m mandelbrot start` | Startet Arbeiter und Job-Server zusammen. Mit Strg+C enden beide. |
-| `python -m mandelbrot autostart an` | Lässt beide unter Windows beim Anmelden von selbst anlaufen. Mit `aus` wieder abschalten, ohne Angabe den Stand zeigen. |
-
-Die Ergebnisse liegen unter `_ERGEBNISSE/<Jobname>/`, gescheiterte Jobs mit
-ihrem Grund unter `_JOBS/fehler/`, das Protokoll unter `_EVENTS/`. Die
-Ordnernamen lassen sich ändern: `mandelbrot.beispiel.toml` nach
-`mandelbrot.toml` kopieren und anpassen.
-
-Der Job-Server ist im Heimnetz ohne Anmeldung erreichbar, zum Beispiel vom
-iPad. `start` und `server` geben die Adresse aus, etwa
-`http://192.168.178.20:8000/docs`. Dort liegt eine Testseite, auf der sich
-alle Aufrufe ausprobieren lassen. Job anlegen, separat freigeben, Stand abfragen, Ergebnisse
-und Bilder abrufen. Sie ersetzt bis Stufe 4 die Bedienoberfläche. Das
-Gerät, das die Testseite öffnet, braucht dafür eine Internetverbindung.
-
-| Aufruf | Zweck |
-| --- | --- |
-| `GET /api/zustand` | Zahl der Jobs je Stand, Zahl der Ergebnisse, läuft der Arbeiter |
-| `POST /api/jobs` | Job planen, mit den Angaben wie in der Job-Datei und freiwillig `name` |
-| `POST /api/jobs/{name}/freigeben` | Geplanten Job explizit in die Warteschlange einreihen |
-| `GET /api/jobs?stand=geplant` | Geplante Jobs anzeigen |
-| `GET /api/jobs`, `GET /api/jobs/{name}` | Jobs mit Stand, bei gescheiterten mit dem Grund |
-| `GET /api/ergebnisse`, `GET /api/ergebnisse/{name}` | Ergebnisse und ihre Beschreibung |
-| `GET /api/ergebnisse/{name}/bild.png` | das Bild |
-
-Beim ersten Start fragt die Windows-Firewall vermutlich, ob Python im Netz
-erreichbar sein darf. Für private Netze erlauben, sonst kommt das iPad
-nicht durch. Die Portnummer 8000 lässt sich in `mandelbrot.toml` ändern.
-
-Bei einem Wechsel von Teil A/B auf Teil C müssen alte Warteschlangendateien
-in `neu` und `laeuft` vor dem Start bei angehaltenem Server und Arbeiter
-über `migriere-jobs` geprüft, gesichert und umgestellt werden. API-Aufrufer
-brauchen nach dem Anlegen den separaten Freigabeaufruf und müssen den Stand
-`geplant` verarbeiten. Ein Kindbild darf ein anderes Raster mit demselben
-Seitenverhältnis wie sein Elternbild haben.
-
-Die [Bedienungsanweisung](docs/stufe-3/bedienungsanleitung-stufe-2a-2b-3.md)
-beschreibt Installation, Aktualisierung, Migration und Prüfschritte.
-
-### Ein tiefes Bild zur Abnahme von Stufe 2a
-
-Dieser Befehl rechnet ein Bild mit 10⁻¹² Bildbreite in 2560 × 1440. Auf dem
-Prozessor dauert das etwa eine Minute. Die Warnung zur Rechengenauigkeit ist
-dabei erwartet.
-
-```
-python -m mandelbrot berechne --mitte-x=-0.743643887037151 --mitte-y=0.131825904205330 --breite=0.000000000001 --groesse wqhd --abbruchgrenze 5000 --name tief
-```
+`python -m mandelbrot start` startet Arbeiter und Server gemeinsam (jeweils den Python-Interpreter der virtuellen Umgebung verwenden). Die angezeigte Adresse mit `/docs` öffnet die API-Testseite. Jobs werden zunächst geplant und erst nach ausdrücklicher Freigabe berechnet. Die API hat keine Anmeldung und ist nur für vertrauenswürdige private Netze vorgesehen. Keine Freigabe ins Internet. Ergebnisse liegen standardmäßig in `_ERGEBNISSE/`.
 
 ## Stand
 
-- **Stufe 0** (Fundament) wurde am 16.11.2026 abgenommen. Siehe [Abnahmeprotokoll](docs/stufe-0/abnahme-stufe-0.md).
-- **Stufe 1** (Python-Portierung) ist abgenommen. Siehe [Abnahmeprotokoll vom 18.11.2026](docs/stufe-1/abnahme-stufe-1.md).
-- **Stufe 2a** wurde am 03.12.2026 ausdrücklich abgenommen. Siehe [Abnahmenachtrag](docs/stufe-3/abnahme-stufe-2a-und-3.md).
-- **Stufe 2b** bleibt offen.
-- **Stufe 3 (Teile A, B und C)** wurde am 03.12.2026 durch die Projektleitung vollständig abgenommen. Der geprüfte Softwarestand ist durch das annotierte Tag `stufe-3-rc1` gesichert. Die frühere Teilabnahme A/B bleibt im [historischen Abnahmeprotokoll](docs/stufe-3/abnahme-stufe-2a-und-3.md) dokumentiert. Die endgültige Marke `stufe-3` wird nach der Repository-Konsolidierung gesondert aktualisiert. Siehe [Abschlussbericht mit Abnahmeerklärung](docs/stufe-3/abschlussbericht-stufe-3.md), [Abschlussnachweis 3C-09](docs/stufe-3/abschlussnachweis-3c-09.md) und [Folgeaufgaben](docs/stufe-3/folgeaufgaben-stufe-3.md).
+Stufen 0, 1, 2a und 3 sind abgenommen. Stufe 3 ist seit dem 03.12.2026 produktiv freigegeben; F07 ergab keinen Migrationsbedarf. Die endgültige Abnahmemarke ist `stufe-3`; `stufe-3-rc1` und `stufe-3-ab` bleiben als historische Prüf- bzw. Teilabnahmestände erhalten. Stufe 2b (optionale GPU-Unterstützung) ist bewusst zurückgestellt. NB02 und NB07 sind vor Stufe 4 zu bearbeiten. Einzelheiten und Prüfgrenzen stehen im [Projektstatus](docs/projektstatus.md).
 
-Die praktische Autostart- und Netzlaufwerksprüfung (C7/T8) sowie die Windows-Firewall-Erstfreigabe (T7) sind zurückgestellt. Der manuelle Start von Arbeiter und Server ist positiv geprüft und wird in späteren Stufen erneut geprüft. Die produktive Migration (F07) gehört zu einer gesonderten Betriebsübernahme.
+## Dokumentation
 
-Die Spezifikationen liegen unter [specs/](specs).
+- [Aktuelle Bedienungsanleitung](docs/bedienungsanleitung.md)
+- [Dokumentationsübersicht und historische Nachweise](docs/README.md)
+- [Projektstatus und Abnahmen](docs/projektstatus.md)
+- [Folgeaufgaben](docs/folgeaufgaben.md)
+- [Stufenkonzept](specs/stufenkonzept.md) und [Spezifikationen](specs/)
+- [Entwicklungsanweisungen](AGENTS.md)
 
 ## Lizenz
 

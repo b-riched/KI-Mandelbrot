@@ -12,7 +12,8 @@
 - `specs/stufenkonzept.md`
 - Freigegebene fachliche und technische Spezifikationen unter `specs/`.
 - Dokumentierte Entscheidungen und Freigaben in GitHub.
-- Abnahmeberichte unter `docs/`.
+- [Projektstatus](docs/projektstatus.md) und historische Abnahmeberichte unter `docs/stufe-N/`.
+- [Aktuelle Bedienungsanleitung](docs/bedienungsanleitung.md) und [zentrale Folgeaufgaben](docs/folgeaufgaben.md).
 
 Unversionierte lokale Dokumente sind ohne ausdrückliche Freigabe nicht als verbindliche Spezifikationen zu verwenden.
 Widersprüche zwischen Spezifikationen sind vor der Implementierung offenzulegen.
@@ -93,7 +94,18 @@ Zu jeder Implementierungsstufe sind mindestens zu dokumentieren:
 
 Nicht ausdrücklich vorgegebene Entscheidungen sind transparent offenzulegen.
 
-Zu jedem Implementierungsumfang ist eine Bedienungsanweisung zu erstellen, die auch Installation und Testprozedere beinhaltet. Sie ist unter `docs/` abzulegen oder in einer vorhandenen Bedienungsanweisung entsprechend zu ergänzen und zusammen mit der Implementierung zur Prüfung vorzulegen. Sie beschreibt Voraussetzungen, Installation bzw. Aktualisierung, Konfiguration, Bedienung, automatisierte und manuelle Prüfschritte einschließlich erwarteter Ergebnisse sowie bekannte Einschränkungen. Nicht ausgeführte Prüfungen sind als solche zu kennzeichnen.
+Zu jedem Implementierungsumfang ist eine Bedienungsanweisung zu erstellen, die auch Installation und Testprozedere beinhaltet. Dazu ist die zentrale `docs/bedienungsanleitung.md` zu aktualisieren und zusammen mit der Implementierung zur Prüfung vorzulegen. Sie beschreibt Voraussetzungen, Installation bzw. Aktualisierung, Konfiguration, Bedienung, automatisierte und manuelle Prüfschritte einschließlich erwarteter Ergebnisse sowie bekannte Einschränkungen. Nicht ausgeführte Prüfungen sind als solche zu kennzeichnen.
+
+### Dokumentationsstruktur
+
+- `README.md` in der Repository-Wurzel: Projektvorstellung und Schnellstart.
+- `specs/`: maßgebliche Spezifikationen und Stufenkonzept.
+- `docs/README.md`: zentraler Dokumentationsindex.
+- `docs/bedienungsanleitung.md`: einzige fortlaufend gepflegte aktuelle Bedienungsanleitung; überholte Inhalte dürfen daraus entfernt werden.
+- `docs/projektstatus.md`: aktueller Stand, Abnahmen und Betriebsfreigaben.
+- `docs/folgeaufgaben.md`: zentrale Folgeaufgabenliste mit stabilen Kennungen und Status.
+- Historische Dokumente und Anleitungen unter `docs/stufe-N/`, stufenübergreifende historische Dokumente bei der jüngsten betroffenen Stufe. Testnachweise der Stufe 3 unter `docs/stufe-3/testnachweise/`. Weitere Unterordner nur bei begründetem Bedarf und abgestimmter Struktur.
+- Historische Aussagen, Originalnachweise und Prüfsummen nicht stillschweigend ändern; spätere Entscheidungen als solche kennzeichnen. Bei Verschiebungen relative Verlinkungen prüfen und aktualisieren, historische Prüfsummenpfade nachvollziehbar zuordnen.
 
 ## 9. Freigabe und Abnahme
 

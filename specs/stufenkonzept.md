@@ -4,6 +4,12 @@ Stand: 22.11.2026 · Überarbeitete Version unter Berücksichtigung der Kommenta
 
 Änderungen gegenüber dem Stand vom 12.11.2026: MandelManager (MM) als Bedienoberfläche eingeführt. Stufe 4 wird zur Bildwahl im MM, Stufe 5 wird in 5a (Einfärber) und 5b (Farb-Editor) geteilt, Stufe 6 bekommt einen Pfad-Editor im MM. Stufe 3 bekommt den Job-Status `geplant`. Die Originalpaletten sind auf drei verschiedene berichtigt.
 
+## Aktueller Stand (Nachtrag 03.12.2026)
+
+Stufen 0, 1, 2a und 3 sind abgenommen. Die produktive Inbetriebnahme der Stufe 3 ist freigegeben; F07 erforderte keine Migration. Der [Projektstatus](../docs/projektstatus.md) enthält Abnahmemarken und Prüfgrenzen, die [Folgeaufgaben](../docs/folgeaufgaben.md) die offenen Arbeiten. NB02 und NB07 sind vor Stufe 4 zu bearbeiten.
+
+**Entscheidung zur Stufe 2b:** GPU-Unterstützung wird bewusst zurückgestellt, bis Bedarf und Zweck geklärt sind. Der CPU-Rechenweg bleibt verfügbar; eine GPU darf keine Voraussetzung für die Nutzung der Ergebnisse sein. Die nachfolgenden historischen GPU-Zielvorgaben sind insoweit als bisherige Planung zu lesen, nicht als Festlegung auf zwingend erforderliche Hardware. Stufe 4 kann unabhängig von Stufe 2b begonnen werden. Die Abhängigkeit von Stufe 7 und die konkrete GPU-Technik sind bei Wiederaufnahme der betreffenden Planung zu überprüfen; damit wird noch keine alternative Implementierung festgelegt.
+
 ## Zweck und Arbeitsweise
 
 Jede Stufe wird erst spezifiziert, dann gebaut, dann abgenommen. Die nächste Stufe beginnt erst nach der Abnahme der vorigen.
