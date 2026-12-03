@@ -1,6 +1,6 @@
 # NB02 – Fachliche Spezifikation: portable Testpfade
 
-Stand: 03.12.2026 · Rev. 03 zur unabhängigen Nachprüfung. Keine Implementierungsfreigabe.
+Stand: 03.12.2026 · Rev. 03 – durch die Projektleitung am 03.12.2026 zur Implementierung freigegeben.
 
 ## 1. Ziel und Entscheidung
 
@@ -51,4 +51,4 @@ Keine Änderung unter src/, keine Änderung produktiver Einstellungen, keine Än
 
 ## 5. Freigabe
 
-Rev. 03 ersetzt Rev. 02. Die Entscheidungen der Projektleitung vom 03.12.2026 zu G-01, G-02 und K-1 bis K-6 sind eingearbeitet. Der bisherige Referenznachweis mit 826 bestandenen Tests wird nach Identitäts- und Gültigkeitsprüfung weiterverwendet; keine Wiederherstellung der alten Testumgebung allein für einen Referenzlauf. Unabhängige Nachprüfung und formelle Freigabe bleiben erforderlich. Siehe [technische Spezifikation](nb02-technisch.md) und [AGENTS.md](../AGENTS.md).
+Rev. 03 ersetzt Rev. 02. Die Entscheidungen der Projektleitung vom 03.12.2026 zu G-01, G-02 und K-1 bis K-6 sind eingearbeitet. Der bisherige Referenznachweis mit 826 bestandenen Tests wird nach Identitäts- und Gültigkeitsprüfung weiterverwendet; keine Wiederherstellung der alten Testumgebung allein für einen Referenzlauf. Die Projektleitung hat nach zwei unabhängigen Spezifikationsprüfungen ausdrücklich entschieden, keine dritte Prüfschleife durchzuführen und Rev. 03 umzusetzen. Die Implementierungsfreigabe ist erteilt; die unabhängige V&V der Implementierung und die Abnahme bleiben erforderlich. Siehe [technische Spezifikation](nb02-technisch.md) und [AGENTS.md](../AGENTS.md).

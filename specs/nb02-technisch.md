@@ -1,6 +1,6 @@
 # NB02 – Technische Spezifikation: portable Testpfade
 
-Stand: 03.12.2026 · Rev. 03 zur unabhängigen Nachprüfung. Grundlage: [fachliche Spezifikation](nb02-fachlich.md), [3C-08](stufe-3-teil-c-korrektur.md), Ausgangscommit 9ad1dd9c65ef7a05f8067470f58bf928be5222bf.
+Stand: 03.12.2026 · Rev. 03 – zur Implementierung freigegeben. Grundlage: [fachliche Spezifikation](nb02-fachlich.md), [3C-08](stufe-3-teil-c-korrektur.md), Ausgangscommit 9ad1dd9c65ef7a05f8067470f58bf928be5222bf.
 
 ## 1. Umfang
 
@@ -89,4 +89,4 @@ R10 bleibt unverändert. Vollständige Funktionsmatrix Funktion/Code bzw. Spec/A
 | K-5 | Änderungs- und risikobasierter Testumfang; gültigen vorhandenen Referenznachweis wiederverwenden. |
 | K-6 | FA-21-Status redaktionell korrigieren. |
 
-Nach unabhängiger Nachprüfung und Freigabe erstellt Codex den konkreten Implementierungs- und Testplan. Keine Implementierung vor Freigabe. Keine direkten main-Commits oder Tag-Änderungen.
+Die Projektleitung hat am 03.12.2026 nach zwei Spezifikationsprüfungen Rev. 03 zur Umsetzung freigegeben und auf eine dritte Spezifikationsprüfung verzichtet. Codex erstellt den konkreten Implementierungs- und Testplan und setzt ihn im freigegebenen Umfang um. Keine weitere routinemäßige Spezifikationsprüfschleife. Neue wesentliche Risiken, Abweichungen vom freigegebenen Umfang und fehlende Verzeichnisfreigaben sind der Projektleitung vorzulegen. Keine direkten main-Commits oder Tag-Änderungen.
