@@ -18,7 +18,7 @@
 | Nr. | Abnahmekriterium | Ergebnis |
 |---:|---|---|
 | 1 | Ordnerstruktur entspricht der Spec. | Erfüllt |
-| 2 | SHA-256-Prüfsummen aller 11 Originaldateien stimmen mit `docs/pruefsummen.txt` und den Originalen auf Richards Laufwerk überein. | Erfüllt |
+| 2 | SHA-256-Prüfsummen aller 11 Originaldateien stimmen mit `docs/stufe-0/pruefsummen.txt` und den Originalen auf Richards Laufwerk überein. | Erfüllt |
 | 3 | Frische Klone unter Windows und macOS liefern dieselben Prüfsummen. | Erfüllt |
 | 4 | Eine `.DAT`-Datei lässt sich anhand der Formatbeschreibung im README ohne Rückgriff auf den Pascal-Quelltext auslesen. | Erfüllt |
 | 5 | Thorsten und Richard haben jeweils einen Commit ins Repository eingebracht. | Erfüllt |

@@ -12,6 +12,8 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 
 ## Historische Dokumentation und Nachweise
 
+- [Ablagezuordnung und Konsolidierungsprüfung](ablagezuordnung.md) – historische Pfade, Prüfsummen und Grenzen der Abschlussprüfung.
+
 Historische Berichte dokumentieren ihren jeweiligen Stand; spätere Entscheidungen stehen im Projektstatus. Stufenübergreifende historische Dokumente sind der jüngsten betroffenen Stufe zugeordnet. Die beiden gemeinsamen Abnahmedokumente für Stufe 2a und 3 liegen bei Stufe 3.
 
 ### Stufe 0

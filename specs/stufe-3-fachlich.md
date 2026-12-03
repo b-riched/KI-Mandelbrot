@@ -264,7 +264,7 @@ bestätigt. Die überarbeiteten Specs werden mit Übernahme von PR #11 freigegeb
 | H7 | Wohin legt der Job-Server einen neuen Job? | Immer nach `geplant`. Erst die explizite Freigabe reiht ihn automatisch in `neu` ein. Die Warteschlange und ihre automatische Abarbeitung bleiben erhalten. |
 | H8 | Wann reiht sich ein freigegebener Job in die Warteschlange ein? | Zum Zeitpunkt der Freigabe. Sonst überholt ein vor Tagen geplanter Job alle Jobs, die schon warten. |
 | H9 | Lässt sich ein geplanter Job über den Job-Server verwerfen? | Nicht in Stufe 3. Bis dahin löscht man die Datei in `_JOBS/geplant` von Hand. Den Aufruf bekommt der MandelManager in Stufe 4, wenn er ihn braucht. |
-| H10 | Wo wird das gleiche Seitenverhältnis von Elternbild und abgeleitetem Bild geprüft? | Verbindlich in Stufe 3, beim Prüfen jedes Jobs (Ergänzung zu R19). Jobs entstehen auch als Datei und über die Testseite, und Stufe 6 verlässt sich auf gleiche Seitenverhältnisse in einer Serie. Der MandelManager stellt in Stufe 4 nur die passende Größe voreingestellt bereit. Frage A3 aus `docs/entwicklungsuebernahme-fragen.md`. |
+| H10 | Wo wird das gleiche Seitenverhältnis von Elternbild und abgeleitetem Bild geprüft? | Verbindlich in Stufe 3, beim Prüfen jedes Jobs (Ergänzung zu R19). Jobs entstehen auch als Datei und über die Testseite, und Stufe 6 verlässt sich auf gleiche Seitenverhältnisse in einer Serie. Der MandelManager stellt in Stufe 4 nur die passende Größe voreingestellt bereit. Frage A3 aus `docs/stufe-0/entwicklungsuebernahme-fragen.md`. |
 
 ## Abnahme
 

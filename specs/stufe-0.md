@@ -53,7 +53,7 @@ Danach werden die Pascal-Dateien einmal neu eingecheckt
 (`git add --renormalize .`), damit sie mit ihren ursprünglichen Zeilenenden
 im Repo liegen.
 
-`docs/pruefsummen.txt` enthält die SHA-256-Prüfsummen aller 11
+`docs/stufe-0/pruefsummen.txt` enthält die SHA-256-Prüfsummen aller 11
 Originaldateien, erzeugt auf Richards Laufwerk aus den Dateien dort.
 
 ### 3. README.md
@@ -126,13 +126,13 @@ auf Richards Rechner möglich sind, weil dort die unveränderten Originale
 liegen:
 
 1. Die Pascal-Dateien neu einchecken (`git add --renormalize .`).
-2. `docs/pruefsummen.txt` aus den Dateien auf seinem Laufwerk erzeugen.
+2. `docs/stufe-0/pruefsummen.txt` aus den Dateien auf seinem Laufwerk erzeugen.
 
 ## Abnahme
 
 - [x] Die Ordnerstruktur im Repo entspricht Abschnitt 1.
 - [x] Die Prüfsummen der 11 Originaldateien im Repo stimmen mit
-      `docs/pruefsummen.txt` überein (also mit Richards Laufwerk).
+      `docs/stufe-0/pruefsummen.txt` überein (also mit Richards Laufwerk).
 - [x] Ein frischer Klon unter Windows und einer unter macOS liefern
       dieselben Prüfsummen.
 - [x] Jemand liest mit der Formatbeschreibung im README eine `.DAT`-Datei
@@ -146,7 +146,7 @@ Abnahmevermerk: Die sieben Abnahmekriterien sind erfüllt. Die manuellen
 Prüfungen (Prüfsummenvergleich mit den Originalen, frische Klone unter
 Windows und macOS sowie das Einlesen einer `.DAT`-Datei anhand des README)
 wurden bestätigt. Einzelheiten und Beteiligte sind in
-`docs/abnahme-stufe-0.md` dokumentiert.
+`docs/stufe-0/abnahme-stufe-0.md` dokumentiert.
 
 ## Ergebnis für die nächste Stufe
 

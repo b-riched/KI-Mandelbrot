@@ -230,7 +230,7 @@ Die Optionen der neuen Form und die historische Form dürfen nicht gemischt werd
 
 Bei sehr kleinen Bildbreiten kann die Gleitkommarechnung benachbarte Bildpunkte nicht mehr unterscheiden:
 
-- Unterhalb einer Bildbreite von 10⁻¹² wird eine Warnung ausgegeben; die Berechnung läuft trotzdem.
+- Unterhalb einer Bildbreite von 10⁻¹² oder bei einem Punktabstand unter dem Vierfachen der numerischen Feinheit gemäß R15 wird eine Warnung ausgegeben; die Berechnung läuft weiter, sofern keine benachbarten Koordinaten zusammenfallen.
 - Liegen benachbarte Spalten oder Zeilen auf derselben berechneten Koordinate, wird die Berechnung mit einem Eingabefehler abgewiesen.
 - Eine Warnung ist kein Fehler. Sie wird auf der Fehlerausgabe angezeigt; der Befehl kann trotzdem erfolgreich enden.
 

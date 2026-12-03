@@ -171,8 +171,8 @@ Abbruchwerte wie Stufe 1.
 Thorsten hat am 16.11.2026 alle fünf Vorschläge übernommen. So ist Stufe 2a
 gebaut. Richard hat sie am 18.11.2026 nach seinen Tests freigegeben. Am selben
 Tag hat er das tiefe Bild angesehen (B5) und die Rechenzeiten gemessen (B8).
-Seine Nachweise liegen in `docs/abnahme-stufe-2a--tiefenbild.txt` und
-`docs/abnahme-stufe-2a--rechenzeiten.txt`.
+Seine Nachweise liegen in `docs/stufe-2a/abnahme-stufe-2a--tiefenbild.txt` und
+`docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt`.
 
 Zu B5 hat Richard einen Vorbehalt festgehalten: Im Bild sind keine Klötzchen
 zu sehen. Der Rand um die Menge ist mit Palette 1 aber gelb zugelaufen, dort
