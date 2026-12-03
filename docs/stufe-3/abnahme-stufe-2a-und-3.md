@@ -101,7 +101,7 @@ Die Implementierung der nächsten Stufe wird freigegeben.
 
 ## Nachtrag zur Zuordnung der Kriterien (03.12.2026)
 
-Die historischen Nummern und Ergebnisse oben bleiben als damalige Befunde erhalten. Die Zuordnung folgt dem Wortlaut der [aktuellen fachlichen Spezifikation](../specs/stufe-3-fachlich.md).
+Die historischen Nummern und Ergebnisse oben bleiben als damalige Befunde erhalten. Die Zuordnung folgt dem Wortlaut der [aktuellen fachlichen Spezifikation](../../specs/stufe-3-fachlich.md).
 
 | Historisches Kriterium | Aktueller Bezug und Reichweite |
 | --- | --- |

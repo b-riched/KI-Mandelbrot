@@ -24,7 +24,7 @@ Der geprüfte Softwarestand ist 186704011f04ca3069c6bdbe2ccef0a68e0e09e0. Das an
 
 ## Konsistenz und Datenschutz
 
-- Die [Abnahmematrix](abschlussbericht-stufe-3.md#2-abnahmematrix-gemäß-aktueller-fachlicher-spec) enthält C1–C11 entsprechend der [fachlichen Spezifikation](../specs/stufe-3-fachlich.md). T7 und T8 wurden gegen die [technische Spezifikation](../specs/stufe-3-technisch.md) abgeglichen. Abnahmeentscheidungen, zurückgestellte Betriebsprüfungen und offene Punkte stimmen mit dem README und der Folgeaufgabenliste überein.
+- Die [Abnahmematrix](abschlussbericht-stufe-3.md#2-abnahmematrix-gemäß-aktueller-fachlicher-spec) enthält C1–C11 entsprechend der [fachlichen Spezifikation](../../specs/stufe-3-fachlich.md). T7 und T8 wurden gegen die [technische Spezifikation](../../specs/stufe-3-technisch.md) abgeglichen. Abnahmeentscheidungen, zurückgestellte Betriebsprüfungen und offene Punkte stimmen mit dem README und der Folgeaufgabenliste überein.
 - Die neu ergänzten und geänderten relativen Verweise wurden auf vorhandene Ziele geprüft (53 relative Verweise einschließlich Abschnittsanker). Die 14 SHA-256-Einträge wurden sowohl am ZIP-Inhalt als auch an den zur Veröffentlichung versionierten Git-Blobs nachgerechnet. Das ZIP aus dem Ausgangscommit blieb bytegleich. Die Git-Whitespace-Prüfung markiert ausschließlich archivierte CRLF-Zeilen und abschließende TSV-Feldtrenner in K12-Protokollen. Diese Bytes bleiben für die verifizierten Archiv-Prüfsummen erhalten.
 - Textprotokolle, Markdown, PowerShell-Skripte, XML-Attribute und Protokolladressen wurden auf private Pfade, Namen, UNC-Angaben, Mail- und Netzwerkadressen geprüft. Die veröffentlichten Protokolle sind gemeinsam in der Nachweisübersicht als Veröffentlichungskopien gekennzeichnet. Die JUnit-Rechnerkennung ist anonymisiert. Adressen in den K12-Nachweisen sind Loopback-Adressen. Die PNG enthält ausschließlich IHDR, IDAT und IEND mit gültigen CRCs und keine Metadatenblöcke.
 - Die bereits eingecheckte ZIP-Fassung enthält in Claudes historischem Bericht noch eine konkrete Laufwerksangabe. In der neu versionierten Lesefassung wurde diese Angabe durch einen Platzhalter ersetzt. Die Änderung ist dort gekennzeichnet. Das bereits veröffentlichte ZIP, Originalnachweise und historische Git-Objekte wurden für 3C-09 nicht verändert. Eine Bewertung der Altbestände gehört zum gesonderten Datenschutzauftrag.
@@ -42,7 +42,7 @@ Der geprüfte Softwarestand ist 186704011f04ca3069c6bdbe2ccef0a68e0e09e0. Das an
 
 Geändert:
 
-- [README.md](../README.md)
+- [README.md](../../README.md)
 - [abschlussbericht-stufe-3.md](abschlussbericht-stufe-3.md)
 - [folgeaufgaben-stufe-3.md](folgeaufgaben-stufe-3.md)
 - [vv-bericht-stufe-3-teil-c.md](vv-bericht-stufe-3-teil-c.md)
@@ -54,21 +54,21 @@ Neu:
 
 Neue Dateien unter docs/testnachweise/stufe-3-rc1/:
 
-- [bild.png](testnachweise/stufe-3-rc1/B5/bild.png)
-- [pruefprotokoll.md](testnachweise/stufe-3-rc1/B5/pruefprotokoll.md)
-- [BL-1-v2.ps1](testnachweise/stufe-3-rc1/BL-1/BL-1-v2.ps1)
-- [BL-1.txt](testnachweise/stufe-3-rc1/BL-1/BL-1.txt)
-- [BL-1.xml](testnachweise/stufe-3-rc1/BL-1/BL-1.xml)
-- [pruefprotokoll.md](testnachweise/stufe-3-rc1/C4/pruefprotokoll.md)
-- [2026-12-03.log](testnachweise/stufe-3-rc1/K12/2026-12-03.log)
-- [arbeiter.stderr.txt](testnachweise/stufe-3-rc1/K12/arbeiter.stderr.txt)
-- [arbeiter.stdout.txt](testnachweise/stufe-3-rc1/K12/arbeiter.stdout.txt)
-- [K12.txt](testnachweise/stufe-3-rc1/K12/K12.txt)
-- [start.stderr.txt](testnachweise/stufe-3-rc1/K12/start.stderr.txt)
-- [start.stdout.txt](testnachweise/stufe-3-rc1/K12/start.stdout.txt)
-- [test-k12-v2.ps1](testnachweise/stufe-3-rc1/K12/test-k12-v2.ps1)
-- [README.md](testnachweise/stufe-3-rc1/README.md)
-- [SHA256SUMS.txt](testnachweise/stufe-3-rc1/SHA256SUMS.txt)
+- [bild.png](testnachweise/rc1-B5-bild.png)
+- [pruefprotokoll.md](testnachweise/rc1-B5-pruefprotokoll.md)
+- [BL-1-v2.ps1](testnachweise/rc1-BL-1-v2.ps1)
+- [BL-1.txt](testnachweise/rc1-BL-1.txt)
+- [BL-1.xml](testnachweise/rc1-BL-1.xml)
+- [pruefprotokoll.md](testnachweise/rc1-C4-pruefprotokoll.md)
+- [2026-12-03.log](testnachweise/rc1-K12-2026-12-03.log)
+- [arbeiter.stderr.txt](testnachweise/rc1-K12-arbeiter.stderr.txt)
+- [arbeiter.stdout.txt](testnachweise/rc1-K12-arbeiter.stdout.txt)
+- [K12.txt](testnachweise/rc1-K12.txt)
+- [start.stderr.txt](testnachweise/rc1-K12-start.stderr.txt)
+- [start.stdout.txt](testnachweise/rc1-K12-start.stdout.txt)
+- [test-k12-v2.ps1](testnachweise/rc1-K12-test-k12-v2.ps1)
+- [README.md](testnachweise/rc1-testnachweise.md)
+- [SHA256SUMS.txt](testnachweise/rc1-SHA256SUMS.txt)
 
 ## Empfehlung zur Vollabnahme
 
