@@ -210,15 +210,14 @@ python -m mandelbrot berechne --mitte-x=-0.743643887037151 --mitte-y=0.131825904
 
 - **Stufe 0** (Fundament) wurde am 16.11.2026 abgenommen. Siehe [Abnahmeprotokoll](docs/abnahme-stufe-0.md).
 - **Stufe 1** (Python-Portierung) ist abgenommen. Siehe [Abnahmeprotokoll vom 18.11.2026](docs/abnahme-stufe-1.md).
-- **Stufe 2a** erfüllt B1–B8, B5 mit dem dokumentierten Vorbehalt zur Farbzuordnung. B9 ist im [historischen Protokoll](docs/abnahme-stufe-2a-und-3.md) offen. Die Marke `stufe-2a` ist vorhanden; eine abschließende formale Abnahme mit Datum ist in den vorliegenden Belegen nicht ausgewiesen.
-- **Stufe 2b** ist noch offen.
-- **Stufe 3** A/B ist teilabgenommen. Die Marke `stufe-3` vom 27.11.2026 bezeichnet diese Teilabnahme. Die Vollabnahme von Teil C steht aus. Siehe [historisches Protokoll](docs/abnahme-stufe-2a-und-3.md) und [V&V-Bericht](docs/vv-bericht-stufe-3-teil-c.md).
+- **Stufe 2a** wurde am 03.12.2026 ausdrücklich abgenommen. Siehe [Abnahmenachtrag](docs/abnahme-stufe-2a-und-3.md).
+- **Stufe 2b** bleibt offen.
+- **Stufe 3 A/B** ist teilabgenommen. Das annotierte Tag stufe-3 bezeichnet die Teilabnahme. Siehe [Abnahmeprotokoll](docs/abnahme-stufe-2a-und-3.md).
+- **Stufe 3 Teil C**: Implementierung, unabhängige V&V und ergänzende Prüfungen sind abgeschlossen. Geprüfter Softwarestand ist das annotierte Tag stufe-3-rc1. Die Vollabnahme durch die Projektleitung steht aus. Siehe [Abschlussbericht](docs/abschlussbericht-stufe-3.md) und [Folgeaufgaben](docs/folgeaufgaben-stufe-3.md).
 
-### Funktionsstand
+Die praktische Autostart- und Netzlaufwerksprüfung (C7/T8) sowie die Windows-Firewall-Erstfreigabe (T7) sind zurückgestellt. Der manuelle Start von Arbeiter und Server ist positiv geprüft und wird in späteren Stufen erneut geprüft. Die produktive Migration (F07) gehört zu einer gesonderten Betriebsübernahme.
 
-Stufe 3 Teil C ergänzt den Stand `geplant`, die explizite Freigabe und
-die Prüfung des Seitenverhältnisses. Auf Richards PC stehen die manuellen
-Betriebsprüfungen aus. Die Spezifikationen liegen in [specs/](specs/).
+Die Spezifikationen liegen unter [specs/](specs/).
 
 ## Lizenz
 

@@ -155,3 +155,14 @@ Teil C erfüllt die geprüften Kriterien. Die Abnahme von Teil C wird empfohlen,
 - `docs/implementierungsplan_stufe-3-teil-c.md`, `docs/implementierungsnachweis-stufe-3-teil-c.md`
 - `docs/bedienungsanleitung-stufe-2a-2b-3.md`, `docs/referenztestlauf-b5.md`
 - Testlauf vom 01.12.2026 (Abschnitt 5.2), Protokolle und Rückmeldungen von Richard vom 01. und 02.12.2026
+
+## Nachtrag von Codex zur Abschlussdokumentation, 03.12.2026
+
+Die vorstehenden unabhängigen Feststellungen und Bewertungen bleiben im historischen Wortlaut erhalten. Dieser Nachtrag folgt der [Freigabe 3C-08](freigabe-3c-08.md), dem [Korrekturnachweis](korrekturnachweis-3c-08.md) und den Entscheidungen der Projektleitung.
+
+- K11: Die Zusammenfassung nennt drei MINOR. Die Befundtabelle enthält fünf (V-03, V-06, V-07, V-08 und V-15). Diese Zählung betrifft den ursprünglichen Bericht. Der Nachprüfungsbericht weist für seine neuen Befunde separat drei MINOR aus.
+- F05/V-15: Die Windows-Namensgrenzen wurden untersucht. Eine Vertragsänderung wurde mangels damaliger Vertragsentscheidung bewusst zurückgestellt. K08 setzt die später freigegebene Änderung um. Die Restgrenze N-01 bleibt dokumentiert.
+- E1 wurde ausdrücklich freigegeben. Die Projektleitung bestätigte E2–E6 und den Implementierungsplan Rev. 02 am 02.12.2026 nachträglich. P-01 erklärte K03 und K04 verbindlich und sah die Nachführung des V&V-Berichts vor.
+- N-03: Das Schließen des Shell-Fensters wurde praktisch geprüft. Die Projektleitung akzeptierte das Herunterfahren als gleichwertig. Ein gesonderter praktischer Test des Herunterfahrens liegt nicht vor.
+
+Der [V&V-Nachprüfungsbericht 3C-08](vv-bericht-stufe-3-teil-c-3c-08.md) enthält einen separaten datierten Nachtrag zu den inzwischen vorliegenden Abschlussnachweisen.

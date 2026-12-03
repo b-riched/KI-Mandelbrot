@@ -1,0 +1,6 @@
+Arbeiter läuft. Warteschlange: <K12-TESTABBILD>\_JOBS\neu
+Beenden mit Strg+C. Ein laufender Job wird beim nächsten Start neu gerechnet.
+Rechne k12-kollision ...
+  fertig: k12-kollision
+Rechne k12-wartend ...
+  fertig: k12-wartend

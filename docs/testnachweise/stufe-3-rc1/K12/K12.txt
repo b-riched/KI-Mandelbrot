@@ -1,0 +1,17 @@
+Pruefstand: RC1, 19 Quellhashes abgeglichen; Port 60435
+K12.1/2 Server und Arbeiter aktiv: BESTANDEN
+k12-normal angelegt: BESTANDEN
+k12-normal freigegeben: BESTANDEN
+K12.3 erster Job fertig: BESTANDEN
+Arbeiter im Leerlauf: BESTANDEN
+K12.4/5/8 Halt und Diagnose: BESTANDEN
+Kollisionsdateien unveraendert: BESTANDEN
+K12.6 Ereignis Arbeiter beendet (Konfliktdiagnose in stderr): BESTANDEN
+K12.7 Server weiterhin erreichbar: BESTANDEN
+k12-wartend angelegt: BESTANDEN
+k12-wartend freigegeben: BESTANDEN
+K12.9 Folgejob wartet bei Arbeiterhalt: BESTANDEN
+K12.10 Konfliktdatei gesichert, kein Datenverlust: BESTANDEN
+K12.11 Kollisionsjob und Folgejob fertig: BESTANDEN
+K12.12 Server und neu gestarteter Arbeiter aktiv: BESTANDEN
+K12: BESTANDEN; automatische technische Pruefung, Sichtkontrolle der Logs durch Projektleitung offen
