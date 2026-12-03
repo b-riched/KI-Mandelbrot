@@ -1,7 +1,7 @@
 # Abschlussbericht und Abnahmevorlage – Stufe 3
 
 **Stand:** 03.12.2026  
-**Status:** Zur Prüfung durch die Projektleitung; Vollabnahme noch nicht erklärt.  
+**Status:** Vollabnahme durch die Projektleitung am 03.12.2026 erklärt; Repository-Konsolidierung und C9 ausstehend.  
 **Prüfstand:** `stufe-3-rc1`, Commit `186704011f04ca3069c6bdbe2ccef0a68e0e09e0`, annotiertes Tag-Objekt `a2ba6565cfc24e0b9b08b2c17dba7a1ba4bb768f`.
 
 ## 1. Grundlagen und Prüfgrenzen
@@ -22,7 +22,7 @@ Die unabhängige Nachprüfung 3C-08 meldete keine CRITICAL/MAJOR-Befunde, drei M
 | C6 | Bestanden | V&V §§ 4.3 und 4.6 und Regression belegen die Ereignisse. Serverjobs protokollieren Anlegen, Start und Ende oder Fehler. Bei handabgelegten Dateien wird das Entdecken protokolliert (akzeptierter V-12). |
 | C7 | Zurückgestellt | Autostart bleibt implementiert; praktische Prüfung mit T8 ausdrücklich vertagt. |
 | C8 | Bestanden | 826 Tests im BL-1-Wiederholungslauf; frühere Tests laut Korrekturnachweis unverändert. |
-| C9 | Offen bis Vollabnahme und Aktualisierung des finalen Tags | Bestehendes annotiertes Tag stufe-3 verweist weiterhin auf Teilabnahme A/B (d0c7394). RC1 ist gesondert markiert. |
+| C9 | Offen bis Aktualisierung des finalen Tags | Bestehendes annotiertes Tag stufe-3 verweist weiterhin auf Teilabnahme A/B (d0c7394). RC1 ist gesondert markiert. |
 | C10 | Bestanden | Neue Serverjobs bleiben auch bei aktivem Arbeiter und nach Neustart in geplant. Fehlgeschlagene Freigabe lässt sie dort. Erfolgreich freigegebene Jobs gelangen nach Freigabezeitpunkt in neu und werden automatisch gerechnet. Manuelle Freigabe bleibt möglich. V&V und Regression, ergänzt durch den iPad-Lauf. |
 | C11 | Bestanden | Abweichendes Seitenverhältnis wird mit beiden Bildgrößen in der Meldung abgewiesen. Gleiches Seitenverhältnis (hd unter fullhd) wird akzeptiert. Siehe K03 und Regression. |
 
@@ -59,4 +59,12 @@ C7 und T8 sind gemeinsam zurückgestellt. Der Autostart bleibt implementiert. T7
 
 Empfehlung: Vollabnahme Stufe 3 mit ausdrücklich dokumentierten zurückgestellten Betriebsprüfungen, gesonderter F07-Betriebsübernahme und nachvollziehbaren Folgeaufgaben. Die Projektleitung prüft die Abschlussunterlagen und erklärt die Vollabnahme separat. Danach Merge über PR, Prüfung des finalen Stands und ausdrücklich freigegebene Aktualisierung des annotierten Tags stufe-3. Das RC1-Tag bleibt erhalten.
 
-**Vollabnahme Stufe 3: ausstehend.** Keine Freigabe für Merge, Tag-Änderung, Branch-Löschung oder produktive Migration aus diesem Bericht ableiten.
+**Historischer Stand vor Abnahme:** Vollabnahme ausstehend.
+
+## 6. Verbindliche Abnahmeerklärung der Projektleitung (03.12.2026)
+
+> Hiermit erkläre ich die Stufe 3 des Projekts KI-Mandelbrot auf Grundlage des geprüften Release Candidate `stufe-3-rc1` und der Abschlussdokumentation 3C-09 sowie unter Berücksichtigung der dokumentierten Folgeaufträge als vollständig abgenommen.
+>
+> Die dokumentierten Prüfgrenzen, zurückgestellten Betriebsprüfungen und Folgeaufgaben werden akzeptiert. Die produktive Betriebsübernahme einschließlich F07 bleibt eine gesonderte Tätigkeit.
+
+Bezugsstand der Abschlussdokumentation: `2edcc8fda484ec72a1319e00062c03d9ad6f13cd`. Die Erklärung wurde im Projektchat erteilt und hier wortgetreu nachgetragen. C7/T8 und T7 bleiben zurückgestellt, C9 bleibt bis zur Aktualisierung der endgültigen Marke offen. Keine separate Merge-, Tag-Änderungs-, Lösch- oder Migrationsfreigabe aus der Abnahme ableiten. RC1 bleibt unverändert.
