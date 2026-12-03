@@ -1,62 +1,22 @@
 """Identische K08-API-Fälle auf freigegebenen Windows-Testdatenträgern."""
 
-import ctypes
 import hashlib
 import logging
 import os
-import shutil
 import stat
-import tempfile
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
-from mandelbrot import jobs, server, warteschlange
+import mandelbrot
+from mandelbrot import arbeiter, jobs, kommandozeile, server, warteschlange
+from nb02_pfade import Laufordner, ausfuehrung, pruefe
 from stufe3 import KLEIN, projekt
 
 LOG = logging.getLogger(__name__)
 RESERVIERT = ("CoN", "pRn.txt", "aux.dat.txt", "NUL",
               "COM1", "com9.json", "LPT1", "lpt9.a.b")
-LOKALE_WURZEL = Path(r"C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test")
-SMB_WURZEL = Path(r"X:\_Test")
-SMB_ALIAS = Path(r"\\FNSERVER001\fn-data\_Test")
-
-
-def _ohne_umleitung(pfad):
-    for teil in (*reversed(pfad.parents), pfad):
-        status = teil.lstat()
-        if stat.S_ISLNK(status.st_mode) or (
-            getattr(status, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-        ):
-            raise ValueError(f"Reparse Point im Prüfpfad: {teil}")
-
-
-def _pruefwurzel():
-    medium = os.environ.get("KI_MANDEL_K08_MEDIUM", "lokal")
-    wert = os.environ.get("KI_MANDEL_K08_TESTWURZEL")
-    if not wert or medium not in {"lokal", "smb"}:
-        raise ValueError("Gültiges Prüfmedium und freigegebene Testwurzel angeben.")
-    wurzel = Path(wert)
-    if not wurzel.is_absolute() or ".." in wurzel.parts:
-        raise ValueError("Testwurzel muss ein absoluter Pfad ohne Umwege sein.")
-    if medium == "lokal":
-        if wurzel != LOKALE_WURZEL or ctypes.windll.kernel32.GetDriveTypeW(wurzel.anchor) != 3:
-            raise ValueError("Die lokale Testwurzel muss freigegeben und lokal sein.")
-    else:
-        if wurzel not in {SMB_WURZEL, SMB_ALIAS}:
-            raise ValueError("Für SMB ausschließlich die freigegebene Testwurzel verwenden.")
-        if ctypes.windll.kernel32.GetDriveTypeW(SMB_WURZEL.anchor) != 4:
-            raise ValueError("X: ist kein Netzlaufwerk.")
-        _ohne_umleitung(SMB_WURZEL)
-        _ohne_umleitung(SMB_ALIAS)
-        if not SMB_WURZEL.samefile(SMB_ALIAS):
-            raise ValueError("X: und UNC-Alias bezeichnen verschiedene Testwurzeln.")
-    _ohne_umleitung(wurzel)
-    if not wurzel.is_dir():
-        raise ValueError("Testwurzel ist kein Verzeichnis.")
-    return medium, wurzel
 
 
 def _bestandsdaten(ordner):
@@ -76,30 +36,22 @@ def _bestandsdaten(ordner):
 
 
 @pytest.fixture(scope="module")
-def laufordner():
+def laufordner(pytestconfig):
     if os.name != "nt":
         pytest.skip("Datenträgernachweis auf Windows")
-    medium, wurzel = _pruefwurzel()
-    aufgeloest = wurzel.resolve(strict=True)
-    wurzel_id = wurzel.stat()
-    ordner = Path(tempfile.mkdtemp(prefix="k08-", dir=wurzel))
-    status = ordner.stat()
-    LOG.info("K08 Medium=%s Wurzel=%s aufgelöst=%s", medium, wurzel, aufgeloest)
     try:
-        yield ordner
-    finally:
-        _ohne_umleitung(ordner)
-        if (wurzel.resolve(strict=True) != aufgeloest or not os.path.samestat(wurzel_id, wurzel.stat())
-                or ordner.resolve(strict=True).parent != aufgeloest
-                or not os.path.samestat(status, ordner.stat())):
-            pytest.fail(f"Pfadgrenzen oder Identität geändert. Bereinigung unterbleibt: {ordner}")
-        _bestandsdaten(ordner)
-        shutil.rmtree(ordner)
+        installation, wurzel, alias = pruefe(lambda name: pytestconfig.getoption("--k08-" + name))
+        ausfuehrung(installation, pytestconfig.rootpath,
+                    (mandelbrot, arbeiter, jobs, kommandozeile, server, warteschlange))
+        with Laufordner(wurzel, alias).nutze() as lauf:
+            yield lauf
+    except (OSError, ValueError) as fehler:
+        pytest.fail(f"K08-Pfadprüfung oder Bereinigung abgebrochen: {fehler}", pytrace=False)
 
 
 @pytest.fixture
 def umgebung(laufordner, monkeypatch):
-    ordner = Path(tempfile.mkdtemp(prefix="fall-", dir=laufordner))
+    ordner = laufordner.fall()
     monkeypatch.chdir(ordner)
     monkeypatch.setenv("APPDATA", str(ordner / "appdata"))
     with TestClient(server.erzeuge_app(projekt(ordner))) as client:
