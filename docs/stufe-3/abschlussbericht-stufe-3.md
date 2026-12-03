@@ -6,7 +6,7 @@
 
 ## 1. Grundlagen und Prüfgrenzen
 
-Maßgeblich sind die [Entwicklungsanweisungen](../AGENTS.md), das [Stufenkonzept](../specs/stufenkonzept.md), die [fachliche Spec](../specs/stufe-3-fachlich.md), die [technische Spec](../specs/stufe-3-technisch.md), [Korrekturspezifikation](../specs/stufe-3-teil-c-korrektur.md), [Freigabe 3C-08](freigabe-3c-08.md), [Korrekturnachweis](korrekturnachweis-3c-08.md), [archivierte Implementierungsnachweise](testnachweise/3c-08/README.md) und der [ursprüngliche unabhängige V&V-Bericht](vv-bericht-stufe-3-teil-c.md). Die historische Teilabnahme ist im [Abnahmeprotokoll](abnahme-stufe-2a-und-3.md) erhalten. Stufe 2a wurde am 03.12.2026 ausdrücklich abgenommen; Stufe 2b bleibt offen.
+Maßgeblich sind die [Entwicklungsanweisungen](../../AGENTS.md), das [Stufenkonzept](../../specs/stufenkonzept.md), die [fachliche Spec](../../specs/stufe-3-fachlich.md), die [technische Spec](../../specs/stufe-3-technisch.md), [Korrekturspezifikation](../../specs/stufe-3-teil-c-korrektur.md), [Freigabe 3C-08](freigabe-3c-08.md), [Korrekturnachweis](korrekturnachweis-3c-08.md), [archivierte Implementierungsnachweise](testnachweise/3c-08-testnachweise.md) und der [ursprüngliche unabhängige V&V-Bericht](vv-bericht-stufe-3-teil-c.md). Die historische Teilabnahme ist im [Abnahmeprotokoll](abnahme-stufe-2a-und-3.md) erhalten. Stufe 2a wurde am 03.12.2026 ausdrücklich abgenommen; Stufe 2b bleibt offen.
 
 Die unabhängige Nachprüfung 3C-08 meldete keine CRITICAL/MAJOR-Befunde, drei MINOR (NB-01 bis NB-03) und weitere Hinweise. Claude führte selbst keinen neuen Testlauf aus. Die folgenden nachträglichen Betriebsnachweise ergänzen den Bericht; sie sind keine neue unabhängige V&V. Der [V&V-Nachprüfungsbericht 3C-08](vv-bericht-stufe-3-teil-c-3c-08.md) und der datierte K11-Nachtrag im ursprünglichen Bericht sind versioniert.
 
@@ -38,12 +38,12 @@ Die unabhängige Nachprüfung 3C-08 meldete keine CRITICAL/MAJOR-Befunde, drei M
 | NB-01 | Erledigt: Remote-Ausgabe bestätigt annotiertes RC1-Tag und exakten Zielcommit. |
 | Manueller Betrieb | Arbeiter, Server und iPad-Client erfolgreich betrieben und am Ende laut Projektleitung beendet. Kein separater Nachweis sämtlicher Prozess-Exitcodes. |
 
-Die [Übersicht der anonymisierten Veröffentlichungskopien](testnachweise/stufe-3-rc1/README.md) beschreibt Herkunft und Grenzen der Nachweise. Die [SHA-256-Liste](testnachweise/stufe-3-rc1/SHA256SUMS.txt) bezieht sich auf diese Veröffentlichungskopien.
+Die [Übersicht der anonymisierten Veröffentlichungskopien](testnachweise/rc1-testnachweise.md) beschreibt Herkunft und Grenzen der Nachweise. Die [SHA-256-Liste](testnachweise/rc1-SHA256SUMS.txt) bezieht sich auf diese Veröffentlichungskopien.
 
-- BL-1: [Textprotokoll](testnachweise/stufe-3-rc1/BL-1/BL-1.txt), [JUnit-XML](testnachweise/stufe-3-rc1/BL-1/BL-1.xml), [Prüfskript](testnachweise/stufe-3-rc1/BL-1/BL-1-v2.ps1).
-- K12: [Prüfprotokoll](testnachweise/stufe-3-rc1/K12/K12.txt), [Prüfskript](testnachweise/stufe-3-rc1/K12/test-k12-v2.ps1), [Ereignisprotokoll](testnachweise/stufe-3-rc1/K12/2026-12-03.log), Start [stdout](testnachweise/stufe-3-rc1/K12/start.stdout.txt) und [stderr](testnachweise/stufe-3-rc1/K12/start.stderr.txt), Arbeiter [stdout](testnachweise/stufe-3-rc1/K12/arbeiter.stdout.txt) und [stderr](testnachweise/stufe-3-rc1/K12/arbeiter.stderr.txt).
-- C4: [Bestätigung der Projektleitung](testnachweise/stufe-3-rc1/C4/pruefprotokoll.md). Der Lauf verwendete eine Kopie des K12-Quellabbilds mit geprüfter Modulherkunft. Eine erneute vollständige Hashprüfung und ein HTTP-Rohprotokoll liegen nicht vor.
-- B5: [Bestätigung und visuelle Beurteilung](testnachweise/stufe-3-rc1/B5/pruefprotokoll.md), [veröffentlichte PNG-Datei](testnachweise/stufe-3-rc1/B5/bild.png).
+- BL-1: [Textprotokoll](testnachweise/rc1-BL-1.txt), [JUnit-XML](testnachweise/rc1-BL-1.xml), [Prüfskript](testnachweise/rc1-BL-1-v2.ps1).
+- K12: [Prüfprotokoll](testnachweise/rc1-K12.txt), [Prüfskript](testnachweise/rc1-K12-test-k12-v2.ps1), [Ereignisprotokoll](testnachweise/rc1-K12-2026-12-03.log), Start [stdout](testnachweise/rc1-K12-start.stdout.txt) und [stderr](testnachweise/rc1-K12-start.stderr.txt), Arbeiter [stdout](testnachweise/rc1-K12-arbeiter.stdout.txt) und [stderr](testnachweise/rc1-K12-arbeiter.stderr.txt).
+- C4: [Bestätigung der Projektleitung](testnachweise/rc1-C4-pruefprotokoll.md). Der Lauf verwendete eine Kopie des K12-Quellabbilds mit geprüfter Modulherkunft. Eine erneute vollständige Hashprüfung und ein HTTP-Rohprotokoll liegen nicht vor.
+- B5: [Bestätigung und visuelle Beurteilung](testnachweise/rc1-B5-pruefprotokoll.md), [veröffentlichte PNG-Datei](testnachweise/rc1-B5-bild.png).
 
 Der [Abschlussnachweis 3C-09](abschlussnachweis-3c-09.md) dokumentiert die Übernahme und die Konsistenzprüfung.
 

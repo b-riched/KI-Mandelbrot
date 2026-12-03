@@ -260,7 +260,7 @@ Gemessen auf dem Prozessor mit der Ansicht der ganzen Menge (Mittelpunkt
 −0,75 / 0, Bildbreite 3,5) und Abbruchgrenze 1005. Die Spalte „beim Bauen"
 stammt aus der Bauumgebung am 16.11.2026. Die Spalte „Richards PC" hat
 Richard am 18.11.2026 gemessen
-(`docs/abnahme-stufe-2a--rechenzeiten.txt`). Der Test `test_abnahme_2a` misst
+(`docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt`). Der Test `test_abnahme_2a` misst
 die Zeiten bei jedem Lauf neu und schreibt sie nach
 `ausgabe/abnahme-b1/rechenzeiten.txt`.
 

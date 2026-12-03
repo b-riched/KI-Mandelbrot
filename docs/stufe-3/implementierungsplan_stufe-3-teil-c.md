@@ -163,6 +163,6 @@ Diese Revision wurde auf Grundlage von Rev. 01, dem statischen Review durch Chat
 
 ## Nachtrag zur Freigabe und zu B5-F04 (03.12.2026)
 
-E1 wurde ausdrücklich im Projektchat freigegeben. Die damalige Freigabe im Projektchat und die spätere Dokumentation sind getrennte Ereignisse. E2–E6 und Plan Rev. 02 wurden am 02.12.2026 nachträglich in GitHub bestätigt bzw. nachdokumentiert. Siehe [V&V-Bericht §4](vv-bericht-stufe-3-teil-c.md) und [Korrekturspezifikation Rev. 02 §1](../specs/stufe-3-teil-c-korrektur.md).
+E1 wurde ausdrücklich im Projektchat freigegeben. Die damalige Freigabe im Projektchat und die spätere Dokumentation sind getrennte Ereignisse. E2–E6 und Plan Rev. 02 wurden am 02.12.2026 nachträglich in GitHub bestätigt bzw. nachdokumentiert. Siehe [V&V-Bericht §4](vv-bericht-stufe-3-teil-c.md) und [Korrekturspezifikation Rev. 02 §1](../../specs/stufe-3-teil-c-korrektur.md).
 
 Die Projektleitung hat B5-F04 nach der Wiederholung geschlossen. Der Lauf ergab 732 erfolgreiche Tests, 0 Fehler, 0 Skips, Exitcode 0, eine bekannte Warnung und fünf korrekte Importpfade (65,22 s). Der [Implementierungsnachweis](implementierungsnachweis-stufe-3-teil-c.md) dokumentiert den Paketstand der Wiederholung mit `typing-inspection 0.4.5`. Der [ältere Freeze](referenztestlauf-b5-pip-freeze.txt) weist 0.4.2 aus.

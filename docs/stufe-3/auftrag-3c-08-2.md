@@ -6,7 +6,7 @@
 
 ## 1. Auftrag und Referenzen
 
-Erstelle einen konkreten, reviewfähigen Implementierungsplan zur Befundbehebung 3C-08. Verwende den aktuellen Branch stufe-3-teil-c des Repositories b-riched/KI-Mandelbrot. Die freigegebene technische Spezifikation Rev. 02 ist in [specs/stufe-3-teil-c-korrektur.md](../specs/stufe-3-teil-c-korrektur.md) abgelegt; der geprüfte Stand ist 1ad9d1c, ergänzt durch den verbindlichen [Freigabe- und Auflagennachweis](freigabe-3c-08.md). Beachte AGENTS.md, die fachliche und technische Spec Stufe 3, E1–E6, den ursprünglichen Implementierungsplan Rev. 02, den Implementierungsnachweis und den V&V-Bericht. Der unveränderte produktive Code entspricht aa2c544; Ausgangsstand mit V&V-Bericht ist 0fa4e8f.
+Erstelle einen konkreten, reviewfähigen Implementierungsplan zur Befundbehebung 3C-08. Verwende den aktuellen Branch stufe-3-teil-c des Repositories b-riched/KI-Mandelbrot. Die freigegebene technische Spezifikation Rev. 02 ist in [specs/stufe-3-teil-c-korrektur.md](../../specs/stufe-3-teil-c-korrektur.md) abgelegt; der geprüfte Stand ist 1ad9d1c, ergänzt durch den verbindlichen [Freigabe- und Auflagennachweis](freigabe-3c-08.md). Beachte AGENTS.md, die fachliche und technische Spec Stufe 3, E1–E6, den ursprünglichen Implementierungsplan Rev. 02, den Implementierungsnachweis und den V&V-Bericht. Der unveränderte produktive Code entspricht aa2c544; Ausgangsstand mit V&V-Bericht ist 0fa4e8f.
 
 ## 2. Planungsergebnis
 

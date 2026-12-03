@@ -320,7 +320,7 @@ Die Bildlage entspricht dem historischen Programm: Spalte 1 liegt links, Zeile 1
 
 ## 14. Zugehörige Projektdokumente
 
-- [README](../README.md)
-- [Fachliche Spezifikation Stufe 1](../specs/stufe-1-fachlich.md)
-- [Technische Spezifikation Stufe 1](../specs/stufe-1-technisch.md)
-- [Stufenkonzept](../specs/stufenkonzept.md)
+- [README](../../README.md)
+- [Fachliche Spezifikation Stufe 1](../../specs/stufe-1-fachlich.md)
+- [Technische Spezifikation Stufe 1](../../specs/stufe-1-technisch.md)
+- [Stufenkonzept](../../specs/stufenkonzept.md)

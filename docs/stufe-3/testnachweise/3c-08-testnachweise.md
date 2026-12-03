@@ -10,7 +10,7 @@ Der vollständige Diff gegen HEAD einschließlich der neuen Dateien wurde gegen 
 
 Der erste Whitespace-Check für neue Dateien meldete einen Markdown-Zeilenumbruch mit zwei Leerzeichen im regulären Plan. Er wurde durch eine Leerzeile ersetzt. Die Freigabeentscheidung und das unversionierte Original blieben erhalten. `git diff --check` und der separate Whitespace-Check für neue Dateien sind ohne Befund.
 
-Alle 44 Quell- und Testdateien stimmen bytegleich mit [hashes-schlussstand.sha256](hashes-schlussstand.sha256) des SMB- und Windows-Schlusslaufs überein. Das umfasst sämtliche neun zur Versionierung vorgesehenen Quell- und Testdateien. Gegenüber dem früheren gezielten und lokalen Abbild unterscheidet sich im Quell- und Testbestand ausschließlich die von der Projektleitung bestätigte SMB-Aliasänderung in `tests/test_k08_datentraeger.py`. Der Windows-Schlusslauf schloss die lokalen K08-Fälle mit dieser Änderung ein. Die 20 Fall-IDs entsprechen den 20 SMB-Fall-IDs. Dokumentationsänderungen nach dem Test sind von diesem Quell- und Testhashvergleich ausgenommen.
+Alle 44 Quell- und Testdateien stimmen bytegleich mit [hashes-schlussstand.sha256](3c-08-hashes-schlussstand.sha256) des SMB- und Windows-Schlusslaufs überein. Das umfasst sämtliche neun zur Versionierung vorgesehenen Quell- und Testdateien. Gegenüber dem früheren gezielten und lokalen Abbild unterscheidet sich im Quell- und Testbestand ausschließlich die von der Projektleitung bestätigte SMB-Aliasänderung in `tests/test_k08_datentraeger.py`. Der Windows-Schlusslauf schloss die lokalen K08-Fälle mit dieser Änderung ein. Die 20 Fall-IDs entsprechen den 20 SMB-Fall-IDs. Dokumentationsänderungen nach dem Test sind von diesem Quell- und Testhashvergleich ausgenommen.
 
 ## Zur Versionierung vorgesehene Dateien
 
@@ -27,19 +27,19 @@ Ausgeschlossene Dateien und Verzeichnisse sind das unversionierte Original `docs
 
 | Prüfschritt | Dauerhafte Ablage in diesem Ordner | Bezug zum Quellstand |
 | --- | --- | --- |
-| Windows-Referenz, 772 bestanden | [01-referenz.txt](01-referenz.txt) | Unveränderter Code bei `173d1fc`, [hashes-referenz.sha256](hashes-referenz.sha256) |
-| Gezielte Tests, 250 bestanden | [02-gezielt.txt](02-gezielt.txt) | Korrektur vor SMB-Aliasänderung, [hashes-gezielt-lokal.sha256](hashes-gezielt-lokal.sha256) |
-| FIFO-Gegenprobe, erwarteter Fehlschlag | [03-fifo-gegenprobe.txt](03-fifo-gegenprobe.txt) | Separates Abbild, [Hashliste vor Mutation](hashes-gegenprobe-vor-mutation.sha256) und [Hash nach Mutation](hash-mutation.txt). Nur `warteschlange.aeltester` wurde für diesen Lauf auf mtime-Sortierung umgestellt. |
-| FIFO-Nachprobe, 1 bestanden | [04-fifo-nachprobe.txt](04-fifo-nachprobe.txt) | Abbild des gezielten Laufs ohne Mutation |
-| Abschlussregression, 826 bestanden | [05-regression-final.txt](05-regression-final.txt) | [basis.txt](basis.txt) und [hashes-schlussstand.sha256](hashes-schlussstand.sha256) |
-| K08 lokal, 20 bestanden | [06-k08-lokal.txt](06-k08-lokal.txt), [06-k08-lokal.xml](06-k08-lokal.xml) | Separater lokaler Lauf vor Aliasänderung, Hashliste des gezielten Laufs. Alle 20 Fälle liefen erneut in der Abschlussregression. |
-| K08 SMB, 20 bestanden | [07-k08-smb.txt](07-k08-smb.txt), [07-k08-smb.xml](07-k08-smb.xml), [smb-zuordnung.txt](smb-zuordnung.txt) | Schlussstand und bestätigte Zuordnung `X:\_Test` zu `\\FNSERVER001\fn-data\_Test` |
+| Windows-Referenz, 772 bestanden | [01-referenz.txt](3c-08-01-referenz.txt) | Unveränderter Code bei `173d1fc`, [hashes-referenz.sha256](3c-08-hashes-referenz.sha256) |
+| Gezielte Tests, 250 bestanden | [02-gezielt.txt](3c-08-02-gezielt.txt) | Korrektur vor SMB-Aliasänderung, [hashes-gezielt-lokal.sha256](3c-08-hashes-gezielt-lokal.sha256) |
+| FIFO-Gegenprobe, erwarteter Fehlschlag | [03-fifo-gegenprobe.txt](3c-08-03-fifo-gegenprobe.txt) | Separates Abbild, [Hashliste vor Mutation](3c-08-hashes-gegenprobe-vor-mutation.sha256) und [Hash nach Mutation](3c-08-hash-mutation.txt). Nur `warteschlange.aeltester` wurde für diesen Lauf auf mtime-Sortierung umgestellt. |
+| FIFO-Nachprobe, 1 bestanden | [04-fifo-nachprobe.txt](3c-08-04-fifo-nachprobe.txt) | Abbild des gezielten Laufs ohne Mutation |
+| Abschlussregression, 826 bestanden | [05-regression-final.txt](3c-08-05-regression-final.txt) | [basis.txt](3c-08-basis.txt) und [hashes-schlussstand.sha256](3c-08-hashes-schlussstand.sha256) |
+| K08 lokal, 20 bestanden | [06-k08-lokal.txt](3c-08-06-k08-lokal.txt), [06-k08-lokal.xml](3c-08-06-k08-lokal.xml) | Separater lokaler Lauf vor Aliasänderung, Hashliste des gezielten Laufs. Alle 20 Fälle liefen erneut in der Abschlussregression. |
+| K08 SMB, 20 bestanden | [07-k08-smb.txt](3c-08-07-k08-smb.txt), [07-k08-smb.xml](3c-08-07-k08-smb.xml), [smb-zuordnung.txt](3c-08-smb-zuordnung.txt) | Schlussstand und bestätigte Zuordnung `X:\_Test` zu `\\FNSERVER001\fn-data\_Test` |
 | Modulherkunft | AP7-Zeilen in den jeweiligen TXT-Laufprotokollen | Modulpfade im selben pytest-Prozess vor Sammlung und nach Lauf |
-| Interpreter und Pakete | [paketstand.txt](paketstand.txt) | AP7-Konsolenausgabe: Python 3.14.10 (AMD64), Build `b703b2c`, MSC v.1944. Der Paketstand stammt aus der kopierten Projekt-`.venv`. |
-| CLI-Hilfe | [cli-hilfe.txt](cli-hilfe.txt) | Isolierter Korrekturstand des gezielten Laufs, Exitcode 0. Die Windows-Konsolenerfassung enthält drei Ersatzzeichen. Der geprüfte Solltext ist im Plan und Korrekturnachweis dokumentiert. |
-| Integrität der Protokolle | [protokoll-hashes.csv](protokoll-hashes.csv) | SHA-256 des jeweiligen Originals und der Archivkopie |
+| Interpreter und Pakete | [paketstand.txt](3c-08-paketstand.txt) | AP7-Konsolenausgabe: Python 3.14.10 (AMD64), Build `b703b2c`, MSC v.1944. Der Paketstand stammt aus der kopierten Projekt-`.venv`. |
+| CLI-Hilfe | [cli-hilfe.txt](3c-08-cli-hilfe.txt) | Isolierter Korrekturstand des gezielten Laufs, Exitcode 0. Die Windows-Konsolenerfassung enthält drei Ersatzzeichen. Der geprüfte Solltext ist im Plan und Korrekturnachweis dokumentiert. |
+| Integrität der Protokolle | [protokoll-hashes.csv](3c-08-protokoll-hashes.csv) | SHA-256 des jeweiligen Originals und der Archivkopie |
 
-Alle Originalprotokolle verbleiben unverändert in den vier im [Korrekturnachweis](../../korrekturnachweis-3c-08.md) genannten Testabbildern. Die ausgewählten Kopien wurden in UTF-8 und LF überführt. Nachlaufender Whitespace wurde entfernt und der Windows-Profilname in absoluten Logpfaden durch `PROFIL` ersetzt. Der Prüflaufbezug und die Dateinamen blieben erhalten. Die Sichtprüfung und die Suche nach typischen Zugangsdaten, E-Mail-Adressen und IP-Adressen ergaben in den vorgesehenen Protokollen keine Hinweise auf Zugangsdaten oder nicht erforderliche personenbezogene Daten nach der Bereinigung. Der bestätigte technische UNC-Pfad bleibt als verlangter Nachweis erhalten. Die FIFO-Gegenprobe enthält die synthetische Standard-Bindeadresse des Testprojekts. Beide XML-Kopien sind weiterhin parsebar.
+Alle Originalprotokolle verbleiben unverändert in den vier im [Korrekturnachweis](../korrekturnachweis-3c-08.md) genannten Testabbildern. Die ausgewählten Kopien wurden in UTF-8 und LF überführt. Nachlaufender Whitespace wurde entfernt und der Windows-Profilname in absoluten Logpfaden durch `PROFIL` ersetzt. Der Prüflaufbezug und die Dateinamen blieben erhalten. Die Sichtprüfung und die Suche nach typischen Zugangsdaten, E-Mail-Adressen und IP-Adressen ergaben in den vorgesehenen Protokollen keine Hinweise auf Zugangsdaten oder nicht erforderliche personenbezogene Daten nach der Bereinigung. Der bestätigte technische UNC-Pfad bleibt als verlangter Nachweis erhalten. Die FIFO-Gegenprobe enthält die synthetische Standard-Bindeadresse des Testprojekts. Beide XML-Kopien sind weiterhin parsebar.
 
 ## Reviewfeststellungen
 

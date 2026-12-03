@@ -6,8 +6,8 @@ Ziel: Übergabe des bestehenden Entwicklungsstands an ChatGPT. Claude (ohne Code
 
 ## Ausgangslage (bereits ermittelt)
 
-- Die Verzeichnisbäume von main und stufe-3-jobs enthalten identische Python-Quellen und Tests. Das neuere [Stufenkonzept](../specs/stufenkonzept.md) liegt in main.
-- Stufen 0 und 1 sind dokumentiert abgenommen; 2a ist fachlich weitgehend abgenommen (B5 mit Vorbehalt), Stufe 3 teilabgenommen. Die nächste Implementierung ist laut [Abnahmebericht](abnahme-stufe-2a-und-3.md) freigegeben.
+- Die Verzeichnisbäume von main und stufe-3-jobs enthalten identische Python-Quellen und Tests. Das neuere [Stufenkonzept](../../specs/stufenkonzept.md) liegt in main.
+- Stufen 0 und 1 sind dokumentiert abgenommen; 2a ist fachlich weitgehend abgenommen (B5 mit Vorbehalt), Stufe 3 teilabgenommen. Die nächste Implementierung ist laut [Abnahmebericht](../stufe-3/abnahme-stufe-2a-und-3.md) freigegeben.
 - Die Tags stufe-0, stufe-1, stufe-2a und stufe-3 existieren. stufe-3 bezeichnet ausdrücklich die Teilabnahme und zeigt auf den untersuchten Stand d0c739442226f750edeb1848104e2e1f3fccbd8a. Keine neue Abnahme wird hieraus abgeleitet.
 - Der Abnahmebericht dokumentiert 547 bestandene Tests unter Windows. PR #6 dokumentiert F-01 als korrigiert und ebenfalls 547 bestandene Tests unter Linux. Ein erneuter Testlauf im Rahmen dieser Übergabe steht noch aus.
 - Einrichtung und Abhängigkeiten sind in README, pyproject.toml und requirements.txt dokumentiert. Testzuordnungen stehen in den technischen Specs. Keine separate Testkonzeptdatei ist im aktuellen Verzeichnisbaum erkennbar.
@@ -82,6 +82,6 @@ Antwort (thojank, 28.11.2026): Keine Vorarbeiten außerhalb des Repos, weder Cod
 
 ## Quellen und Umfang
 
-[README](../README.md), [Stufenkonzept](../specs/stufenkonzept.md), [fachliche Spec 2a](../specs/stufe-2a-fachlich.md), [technische Spec 2a](../specs/stufe-2a-technisch.md), [fachliche Spec 3](../specs/stufe-3-fachlich.md), [technische Spec 3](../specs/stufe-3-technisch.md), [Abnahme 0](abnahme-stufe-0.md), [Abnahme 1](abnahme-stufe-1.md), [Abnahme 2a/3](abnahme-stufe-2a-und-3.md), [PR #6](https://github.com/b-riched/KI-Mandelbrot/pull/6), [PR #8](https://github.com/b-riched/KI-Mandelbrot/pull/8), [PR #9](https://github.com/b-riched/KI-Mandelbrot/pull/9).
+[README](../../README.md), [Stufenkonzept](../../specs/stufenkonzept.md), [fachliche Spec 2a](../../specs/stufe-2a-fachlich.md), [technische Spec 2a](../../specs/stufe-2a-technisch.md), [fachliche Spec 3](../../specs/stufe-3-fachlich.md), [technische Spec 3](../../specs/stufe-3-technisch.md), [Abnahme 0](abnahme-stufe-0.md), [Abnahme 1](../stufe-1/abnahme-stufe-1.md), [Abnahme 2a/3](../stufe-3/abnahme-stufe-2a-und-3.md), [PR #6](https://github.com/b-riched/KI-Mandelbrot/pull/6), [PR #8](https://github.com/b-riched/KI-Mandelbrot/pull/8), [PR #9](https://github.com/b-riched/KI-Mandelbrot/pull/9).
 
 Dies ist ein erster Fragenkatalog auf Basis der Verzeichnisinventur, zentraler Dokumente und ausgewählter Code-/Testdateien, keine vollständige Codeprüfung oder neue Abnahme. Weitere Fragen können nach vertiefter Analyse entstehen.

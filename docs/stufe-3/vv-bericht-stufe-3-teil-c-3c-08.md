@@ -274,8 +274,8 @@ Keine Implementierung, keine Quellcodeänderung, keine Änderung oder Abschwäch
 Abschnitte 1–13 geben den historischen Befundstand von Claude wieder. Für diese Veröffentlichungskopie wurde eine verbliebene konkrete Laufwerksangabe durch einen Platzhalter ersetzt. Die nachfolgenden Ergänzungen beruhen auf den archivierten Nachweisen und den Entscheidungen der Projektleitung.
 
 - NB-01: Das annotierte Tag stufe-3-rc1 existiert auf GitHub. Tag-Objekt a2ba6565cfc24e0b9b08b2c17dba7a1ba4bb768f, Zielcommit 186704011f04ca3069c6bdbe2ccef0a68e0e09e0.
-- NB-03: Der [BL-1-Bestätigungslauf](testnachweise/stufe-3-rc1/BL-1/BL-1.txt) dokumentiert 826 bestandene Tests und die Modulherkunft. Die Ergänzung adressiert NB-03 für die aktuelle Abnahme ausreichend. Die Standardisierung bleibt [Folgeaufgabe](folgeaufgaben-stufe-3.md).
-- K12: Der [kombinierte Betriebslauf](testnachweise/stufe-3-rc1/K12/K12.txt) wurde erfolgreich durchgeführt. Die im Laufprotokoll noch offene Sichtprüfung wurde am 03.12.2026 ausgewertet. Die Projektleitung hat K12 ausdrücklich abgenommen.
-- C4: Die Projektleitung bestätigte die erfolgreiche [Wiederholung des iPad-Laufs](testnachweise/stufe-3-rc1/C4/pruefprotokoll.md) am 03.12.2026.
+- NB-03: Der [BL-1-Bestätigungslauf](testnachweise/rc1-BL-1.txt) dokumentiert 826 bestandene Tests und die Modulherkunft. Die Ergänzung adressiert NB-03 für die aktuelle Abnahme ausreichend. Die Standardisierung bleibt [Folgeaufgabe](folgeaufgaben-stufe-3.md).
+- K12: Der [kombinierte Betriebslauf](testnachweise/rc1-K12.txt) wurde erfolgreich durchgeführt. Die im Laufprotokoll noch offene Sichtprüfung wurde am 03.12.2026 ausgewertet. Die Projektleitung hat K12 ausdrücklich abgenommen.
+- C4: Die Projektleitung bestätigte die erfolgreiche [Wiederholung des iPad-Laufs](testnachweise/rc1-C4-pruefprotokoll.md) am 03.12.2026.
 - Die Projektleitung hat C7/T8 gemeinsam und T7 gesondert zurückgestellt. Die aktuelle Abnahmematrix und der Status der Vollabnahme stehen im [Abschlussbericht](abschlussbericht-stufe-3.md).
 - Die Nachdokumentation zu K11, F05/V-15, E1–E6, P-01 und N-03 steht im [ursprünglichen V&V-Bericht](vv-bericht-stufe-3-teil-c.md).
