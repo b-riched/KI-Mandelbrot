@@ -8,7 +8,7 @@
 
 **Paket:** `ki-mandelbrot`
 
-Diese Anleitung beschreibt die Bedienung des im Branch `stufe-3-teil-c` tatsächlich vorhandenen Programmstands. Sie baut auf der [Bedienungsanleitung für Stufe 1](bedienungsanleitung-stufe-1.md) auf. Die Befehle werden in PowerShell bzw. einem Terminal **im Hauptverzeichnis des Repositorys** ausgeführt – nicht im Unterverzeichnis `src/mandelbrot`.
+Diese Anleitung beschreibt die Bedienung des im Branch `stufe-3-teil-c` tatsächlich vorhandenen Programmstands. Sie baut auf der [Bedienungsanleitung für Stufe 1](../stufe-1/bedienungsanleitung-stufe-1.md) auf. Die Befehle werden in PowerShell bzw. einem Terminal **im Hauptverzeichnis des Repositorys** ausgeführt – nicht im Unterverzeichnis `src/mandelbrot`.
 
 Stufe 2a berechnet Bilder auf dem Prozessor. Stufe 2b sieht einen GPU-Rechenkern für eine spätere Stufe vor. Die Teile A bis C von Stufe 3 umfassen Job-Dateien, Warteschlange, Arbeiter, Job-Server, Protokoll und Windows-Autostart. Neue Jobs werden geplant und anschließend ausdrücklich freigegeben.
 
@@ -244,7 +244,7 @@ das Bild über `GET /api/ergebnisse/gesamt` und
 müssen die neue Freigabe und den zusätzlichen Stand berücksichtigen.
 
 `mitte_x`, `mitte_y` und `breite` sind Dezimaltexte. Die zulässigen
-Jobfelder und Standardwerte stehen in der [fachlichen Spezifikation](../specs/stufe-3-fachlich.md).
+Jobfelder und Standardwerte stehen in der [fachlichen Spezifikation](../../specs/stufe-3-fachlich.md).
 Ohne `groesse` übernimmt ein Job das Raster seines vorhandenen Elternbilds.
 Unter einem Elternbild mit `fullhd` passt `hd`, während `ipad` mit einer
 Meldung zu beiden Rastergrößen abgewiesen wird.
@@ -366,7 +366,7 @@ Am iPad `/docs` öffnen, planen, freigeben und das PNG abrufen.
 Windows-Autostart und Laufwerk X: durch Ab- und Anmeldung prüfen.
 Die manuellen Betriebsprüfungen durch Richard stehen aus.
 
-Die [technische Spezifikation](../specs/stufe-3-technisch.md)
+Die [technische Spezifikation](../../specs/stufe-3-technisch.md)
 und der [Implementierungsnachweis](implementierungsnachweis-stufe-3-teil-c.md)
 beschreiben Testzuordnung, bekannte Grenzen und offene Nachweise.
 
