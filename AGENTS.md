@@ -70,6 +70,15 @@ Keine Änderungen an Originaldaten oder Originalquellen ohne ausdrückliche Frei
 Keine Entwicklungs- oder Testaktivitäten in produktiven Job- und Ergebnisverzeichnissen.
 Tests sind in isolierten, temporären Arbeitsverzeichnissen durchzuführen, sofern sie Daten oder Artefakte erzeugen.
 
+### Verzeichniswahl für Entwicklungs- und Testaufträge
+
+- Benötigte Arbeits-, Installations-, Test- und Nachweisverzeichnisse bei der Projektleitung erfragen, sofern nicht bereits ausdrücklich für den jeweiligen Auftrag freigegeben. Keine eigenmächtige Pfadwahl.
+- Bei einer lokalen isolierten Installation das zugehörige Testverzeichnis als Geschwisterverzeichnis durch Suffix _test ableiten und vor Verwendung benennen. Andere benötigte Verzeichnisse gesondert erfragen.
+- Vor Schreibzugriffen Plausibilität, vorhandenen Bestand, Verzeichnisidentität, Überschneidungen mit bekannten produktiven/geschützten Bereichen sowie Links und Umleitungen prüfen. Bei Unklarheit oder vorhandenen fremden Daten stoppen und nachfragen; bei verbotener Kollision Ziel ablehnen.
+- Nutzungsfreigabe ist keine Freigabe zur Löschung oder Überschreibung vorhandener Daten. Nur selbst erzeugte temporäre Artefakte innerhalb freigegebener Grenzen nach erneuter Identitätsprüfung bereinigen.
+- Bereits ausdrücklich freigegebene unveränderte Pfade innerhalb desselben Auftrags wiederverwenden; technische Prüfung vor Verwendung wiederholen.
+- Individuelle Pfade, Laufwerkszuordnungen, UNC-Angaben und Benutzer-/Rechner-/Servernamen nicht veröffentlichen; auch Nachweise vor Veröffentlichung prüfen und Platzhalter verwenden. Repository-relative Verweise sind zulässig.
+
 ## 7. Testanforderungen
 
 - Vor Beginn einer Implementierungsstufe ist der Ausgangsstand durch einen Referenztestlauf nachzuweisen.

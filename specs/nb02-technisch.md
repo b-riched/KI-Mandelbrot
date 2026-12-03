@@ -1,80 +1,77 @@
-# NB02 – Technische Spezifikation: portable Testkonfiguration
+# NB02 – Technische Spezifikation: portable Testpfade
 
-Stand: 03.12.2026 · Entwurf Rev. 01 zur unabhängigen V&V. Grundlage: [fachliche Spezifikation](nb02-fachlich.md), [3C-08](stufe-3-teil-c-korrektur.md), Ausgangscommit `9ad1dd9c65ef7a05f8067470f58bf928be5222bf`.
+Stand: 03.12.2026 · Rev. 02 zur unabhängigen Nachprüfung. Grundlage: [fachliche Spezifikation](nb02-fachlich.md), [3C-08](stufe-3-teil-c-korrektur.md), Ausgangscommit 9ad1dd9c65ef7a05f8067470f58bf928be5222bf.
 
-## 1. Bestandsaufnahme und Lieferumfang
+## 1. Umfang
 
-Statische musterbasierte Untersuchung der 44 Python-Dateien unter src/ und tests/: die real verwendeten festen Testwurzeln liegen in tests/test_k08_datentraeger.py; tests/test_autostart.py enthält einen privaten, lediglich simulierten Projektpfad. tests/test_server.py verwendet eine simulierte Netzadresse, deren Datenschutzbewertung NB07 vorbehalten bleibt. Keine entsprechenden privaten Dateipfade im Produktivcode gefunden. Dies ist keine umfassende Datenschutzprüfung.
+Nur testseitige Hilfsfunktionen, pytest-Schnittstelle, notwendige Anpassungen der K08-Fixture und des synthetischen Autostart-Testwerts, neue Tests, Anleitung und Nachweise. Keine Produktivcodeänderung. Die statische Bestandsaufnahme der 44 Python-Dateien aus Rev. 01 bleibt gültig für den damaligen Stand; keine vollständige Datenschutzprüfung behauptet.
 
-Vorgesehene Änderungen: K08-Testkonfiguration und zugehörige testseitige Hilfsfunktionen, neue Sicherheits-/Konfigurationstests, neutraler Beispielpfad im Autostart-Test ohne Änderung der Prüfaussagen, .gitignore, testkonfiguration.beispiel.toml, zentrale Bedienungsanleitung sowie Nachweis und Statusdokumentation. Keine Änderungen unter src/ oder an Original-/Betriebsdaten. Abweichungen vom Lieferumfang vor Umsetzung freigeben lassen.
+## 2. Einfacher Ablauf und Schnittstelle
 
-## 2. Konfigurationsschnittstelle (T01, T02, T09, T10)
+1. Vor dem Auftrag fragt Codex nach benötigten Installations-, Test- und gegebenenfalls Nachweisverzeichnissen, soweit nicht bereits ausdrücklich für diesen Auftrag freigegeben. Die Projektleitung benennt auch die tatsächliche Produktivumgebung, soweit für die Kollisionsprüfung erforderlich. Fehlende Informationen nicht raten.
+2. Lokales Installationsverzeichnis prüfen; lokales Testverzeichnis als Geschwisterverzeichnis mit Suffix _test ableiten. Beide der Projektleitung vor Verwendung nennen. Die Zustimmung zum lokalen Installationspfad umfasst die erläuterte Ableitung, sofern keine Auffälligkeit besteht.
+3. SMB-Testwurzel und UNC-Zuordnung gesondert bestätigen lassen. Die Identität beider Pfade ist erwünscht; keine andere Doppelnutzung.
+4. Vor Anlage oder Nutzung lesend prüfen. Bei vorhandenen nichtleeren Zielverzeichnissen Bestand übersichtlich lokal anzeigen und ausdrückliche Nutzungsentscheidung einholen. Keine bestehende Datei überschreiben oder löschen. Bei Kollision mit produktiven/geschützten Daten oder nicht sicher auflösbarer Umleitung Ziel ablehnen und anderen Pfad erfragen.
+5. Tests mit expliziten Parametern starten. Keine erneute Benutzerfrage bei unverändertem, bereits für den Auftrag freigegebenem Pfad; technische Vorprüfung wiederholen.
 
-Die nicht versionierte Datei testkonfiguration.toml liegt standardmäßig im Wurzelverzeichnis des tatsächlich importierten Testprojekts, ermittelt unabhängig vom aktuellen Arbeitsverzeichnis. TOML über die Standardbibliothek tomllib, nur lesend. Die neutrale versionierte Vorlage enthält ausschließlich Platzhalter und Erläuterungen:
+Vorgeschlagene verbindliche pytest-Optionen für K08:
 
-```toml
-[k08]
-medium = "lokal"
-
-[k08.lokal]
-testwurzel = "<absoluter lokaler Testpfad>"
-
-[k08.smb]
-testwurzel = "<absoluter Netzlaufwerkspfad>"
-unc_pfad = "<zugehöriger UNC-Pfad>"
-```
-
-Die Vorlage ist nicht als ausführbare Konfiguration zu behandeln. Für reale Windows-Pfade TOML-Literalstrings oder korrekt maskierte Backslashes verwenden. Die individuelle Konfiguration und weitere private Konfigurationskopien bleiben außerhalb der Veröffentlichung; die Standarddatei wird in .gitignore aufgenommen. Kein automatisches Anlegen oder Überschreiben der individuellen Datei.
-
-| Umgebungsvariable | Wirkung |
+| Option | Bedeutung |
 |---|---|
-| KI_MANDEL_TESTKONFIGURATION | Optionaler expliziter absoluter Pfad zu einer individuellen Konfigurationsdatei, auch außerhalb des isolierten Prüfabbilds. |
-| KI_MANDEL_K08_MEDIUM | Auswahl lokal oder smb. |
-| KI_MANDEL_K08_TESTWURZEL | Aktive Testwurzel für das gewählte Medium. |
-| KI_MANDEL_K08_UNC_PFAD | UNC-Zuordnung für SMB. |
+| --k08-medium | lokal oder smb, explizit erforderlich |
+| --k08-installation | freigegebener lokaler Installationspfad des isolierten Prüfprojekts |
+| --k08-smb-wurzel | bestätigter gemappter SMB-Testpfad, nur bei smb erforderlich |
+| --k08-unc | bestätigter zugehöriger UNC-Pfad, nur bei smb erforderlich |
+| --k08-pfadtyp | laufwerk (Standard bei smb) oder unc, nur bei smb |
+| --k08-produktiv | tatsächlicher produktiver Projektpfad, zur Kollisionsprüfung |
+| --k08-geschuetzt | wiederholbar; zusätzliche tatsächliche geschützte Betriebs-/Originalpfade, insbesondere abweichend konfigurierte Betriebsordner |
 
-Vorrang: explizite Umgebungsvariablen vor TOML, Standardmedium lokal nur wenn nicht anders angegeben. Keine Standardwerte für reale Pfade. Explizit benannte, aber fehlende/unlesbare Datei ist ein Fehler. Fehlende Standarddatei darf nur durch vollständige explizite Umgebungsparameter für das gewählte Medium ersetzt werden. Unbekannte Schlüssel, falsche Typen, leere Werte, Platzhalter und ungültige Medien werden zurückgewiesen. Eine SMB-UNC-Variable bei lokalem Medium ist widersprüchlich und zurückzuweisen; ein inaktiver TOML-SMB-Abschnitt ist dagegen zulässig.
+Alle Pfadwerte sind auftragsbezogene Laufzeitargumente, keine technische Autorisierung. Die Produktivpfade werden von der Projektleitung angegeben bzw. mit ihr durch lesende Bestandsaufnahme festgestellt; die standardmäßigen und tatsächlich abweichenden Betriebsordner müssen berücksichtigt werden. Kein umfassendes Inventar persönlicher Daten erforderlich. Die Software kann nur bekannte Schutzgrenzen prüfen; die Auswahlverantwortung bleibt beim Menschen. Keine TOML-Testdatei, keine Umgebungsvariablen, keine automatische Freigabe. Legacy-K08-Variablen werden nicht gelesen. Keine interaktive Eingabe innerhalb von pytest: Fehlende Angaben melden, aufrufende Person/Agent erfragt sie vor erneutem Start. Gewöhnliche Tests ohne K08 benötigen keine K08-Optionen; vollständiger Windows-Lauf mit K08 benötigt sie. Nicht-Windows-Skip der realen Datenträgerfälle bleibt.
 
-**Freigabegrenze:** Ein gültiger Pfadwert ist nicht allein durch seine Existenz freigegeben. Der Bediener bzw. ausdrücklich autorisierte Testauftrag legt die isolierten Wurzeln vorab fest. Die lokale TOML-Datei ist diese explizite Freigabeliste. Bei vorhandener TOML-Freigabe darf eine Umgebungsvariable die Auswahl steuern, jedoch keinen davon abweichenden realen Pfad stillschweigend autorisieren: Abweichung zurückweisen; für eine andere Wurzel zuerst die Freigabe aktualisieren oder eine ausdrücklich freigegebene alternative Konfigurationsdatei wählen. Ein reiner Umgebungsbetrieb ohne Datei erfordert die vollständigen ausdrücklich gesetzten Pfadparameter als Freigabe für genau diesen Lauf. Kein automatischer Rückgriff auf das aktuelle Arbeitsverzeichnis oder beliebige temporäre Pfade. Kein interaktiver Dialog innerhalb von pytest.
+## 3. Plausibilitätsprüfung vor Schreibzugriffen
 
-Die aktive SMB-Wurzel ist ein gemapptes Laufwerk mit absolutem Unterverzeichnis; der zugehörige UNC-Pfad ist separat anzugeben. Als Ausführungspfad darf auch der identische UNC-Alias gewählt werden, sofern die konfigurierte gemappte Wurzel zusätzlich eindeutig feststeht. Für reinen Umgebungsbetrieb bezeichnet TESTWURZEL die gemappte Wurzel; optionaler Aliasbetrieb über die TOML-Freigabe. Die Auswahl darf nicht zum Austausch eines einzelnen Mitglieds des geprüften Pfadpaares führen.
+Die aufrufende Instanz prüft vor Installation auch den Installationspfad; die K08-Fixture prüft vor mkdtemp erneut die für sie relevanten Grenzen. Die Prüfung umfasst:
 
-## 3. Validierung und Schutz (T02–T09)
+- Absolute eindeutige Pfade, keine laufwerksrelativen Angaben, ..-Segmente, Gerätepfade, Laufwerks-/Freigabewurzeln oder implizite Expansion. Rohpfad vor Normalisierung prüfen. Bei fehlendem Elternverzeichnis nachfragen.
+- Vorhandene Vorfahren, Links, Junctions, Reparse Points und weitere erkennbare Umleitungen einschließlich SUBST prüfen; unklare Identität ablehnen. Bei noch nicht vorhandenem Ziel dessen bestehende Elternkette und den vorgesehenen letzten Namensbestandteil prüfen; nach Anlage Identität und Grenzen nochmals prüfen.
+- Installation und Testwurzel dürfen sich nicht überschneiden; ebenso keine Überschneidung mit Produktivprojekt, Originaldaten/-quellen, tatsächlichen produktiven Job-, Ergebnis-, Ereignis- und Ausgabeordnern. Prüfung in beide Richtungen mit aufgelösten Pfaden und Identitäten existierender Vorfahren, auch Laufwerks-/UNC-Aliase, Groß-/Kleinschreibung und Kurzpfade berücksichtigen. Keine reine Zeichenkettenpräfixprüfung. Lokale Testwurzel und SMB-Testwurzel dürfen nicht doppelt genutzt werden. Die beabsichtigte Identität der zwei SMB-Aliase ist ausgenommen.
+- Lokale Wurzel auf DRIVE_FIXED (3), gemappte SMB-Wurzel auf DRIVE_REMOTE (4), beide SMB-Pfadketten und samefile prüfen. Tatsächlich entfernten Server nachweisen; Loopback allein ist kein SMB-Abnahmenachweis. Bei nicht ermittelbarer Identität stoppen.
+- Bestehende Zielinhalte lesend erfassen, keine rekursive Untersuchung fremder persönlicher Daten. Nichtleeres Ziel nur nach ausdrücklicher Nutzungsentscheidung; die Testsoftware benutzt darin ausschließlich eigene neue eindeutige Unterordner. Die Nutzungsentscheidung ist im lokalen Auftragsprotokoll zu vermerken, keine dauerhafte Freigabedatei.
+- Rechte soweit lesend feststellbar prüfen; notwendige Anlageversuche ausschließlich nach bestandener Vorprüfung in freigegebenen Grenzen, bei Fehler stoppen. Keine Sicherheitsmechanismen deaktivieren.
 
-Alle Prüfungen vor mkdtemp in der gewählten Testwurzel. Fehler mit eindeutiger deutscher Diagnose; keine automatische Reparatur, Erstellung oder Löschung der Wurzel. Unter Windows fehlende Konfiguration als Fehler, nicht als Skip. Der bestehende begründete Nicht-Windows-Skip der realen Datenträgerfälle bleibt; er ersetzt keinen Windows-Abnahmenachweis. pytest darf eigene isolierte Cache-/Temporärdaten erzeugen; das Schreibverbot betrifft ungeprüfte Zielwurzeln und geschützte Daten.
+Fehlende/unklare Angaben, unerwartete Inhalte und nicht zuverlässig prüfbare Grenzen führen zum Stopp und Rückfrage; verbotene Kollisionen können nicht einfach bestätigt werden. Keine automatische Löschung, Reparatur oder Ausweichpfadwahl.
 
-- Nur absolute, vorhandene Verzeichnisse; relative und laufwerksrelative Pfade, Laufwerks-/Freigabewurzeln, ..-Segmente, Gerätepfade und nicht eindeutig auflösbare Pfade ablehnen. Rohpfad vor Normalisierung prüfen. Keine implizite Expansion.
-- GetDriveTypeW: lokal nur DRIVE_FIXED (3), SMB gemappter Pfad nur DRIVE_REMOTE (4). UNC-Form und Paarzuordnung prüfen; samefile muss Identität bestätigen. Bei nicht ermittelbarer Identität oder fehlenden Rechten abbrechen. Beide Pfadketten einschließlich Vorfahren auf symbolische Links/Reparse Points prüfen.
-- Geschützte Bereiche: Originaldaten/-quellen und produktive Job-, Ergebnis-, Ereignis- sowie direkte Ausgabeordner, tatsächliches produktives Repository einschließlich Git-Metadaten und Testquellabbild. Testwurzeln dürfen weder darin liegen noch diese enthalten; Laufwerks-/UNC-Aliase berücksichtigen. Keine Tests im Checkout. Für abweichend konfigurierte produktive Verzeichnisse muss der Auftrag die tatsächlichen Betriebswurzeln vorab lesend feststellen und als Schutzgrenzen in der lokalen Testkonfiguration bzw. im autorisierten Testlauf bereitstellen. Wenn sie nicht verlässlich bestimmt werden können, kein realer Datenträgerlauf. Die konkrete Zusatzschnittstelle für diese Schutzgrenzen ist vor Implementierung im Plan festzulegen und zur Freigabe vorzulegen; keine Annahme, dass die Standardordner sämtliche Betriebsdaten abdecken.
-- Nur neu erzeugte eindeutige k08- und fall-Unterordner benutzen; vorhandene fremde Inhalte der freigegebenen Wurzel nicht verändern oder löschen. APPDATA, Jobs, Ergebnisse, Events und Ausgaben isolieren. Bestehende Namens-Schutzwächter unverändert.
-- Vor Bereinigung erneut Pfadketten, aufgelöste Elternbeziehung, Identität der Wurzel und des erzeugten Unterordners sowie SMB-Zuordnung kontrollieren. Bestand auf Umleitungen prüfen. Nur den selbst erzeugten Laufordner löschen. Bei Abweichung, fehlender Identität oder Fehler keine Löschung; kontrolliert melden. Keine rekursive Bereinigung der Wurzel. Konkurrenzänderungen und verbleibende Zeitfenster zwischen Prüfung und Operation als Prüfgrenze dokumentieren; keine absolute Race-Freiheit behaupten.
+## 4. Testdurchführung und Bereinigung
 
-## 4. Teststrategie und Nachweise (T11, T12)
+Vor und unmittelbar nach Anlage eines eigenen Laufordners Identität, Elternbeziehung, Pfadgrenzen und Umleitungen prüfen; vor weiteren Fallordnern Gültigkeit des Laufordners prüfen. APPDATA, Jobs, Ergebnisse, Events und Ausgaben isolieren. Bestehende API-Schutzwächter und Prüfaussagen bleiben unverändert. Vor Löschung erneut Wurzel-/Laufordneridentität, SMB-Zuordnung, Elternbeziehung und Reparse-Freiheit des eigenen Bestands prüfen. Nur den selbst erzeugten Laufordner löschen, nie die Wurzel oder fremde Inhalte. Bei Abweichung keine Löschung, verständliche Meldung. Fremden Bestand anhand unmittelbarer Namen und Identitäten vor/nach Lauf vergleichen, nicht rekursiv hashen; unerwartete Änderungen melden, nicht eigenmächtig bereinigen.
 
-Vor Implementierung isolierten Windows-Referenzlauf des unveränderten Ausgangsstands mit gültiger bisheriger K08-Konfiguration durchführen. Die 826 bisherigen Fälle sind Ausgangsreferenz; tatsächlich gemessene Zahl und Abweichungen dokumentieren. Keine Änderung des Ausgangsstands zur Herstellung eines positiven Referenzlaufs. Modulherkunft und Hashes des Prüfabbilds vor/nach Lauf belegen; projektbezogene .venv, keine globale Installation. SMB-Test ausschließlich in separat freigegebenem isoliertem Bereich. Sandbox aktiv; etwaige notwendige Ausnahme separat genehmigen lassen.
+Dies ist eine Plausibilitätsprüfung gegen Bedien- und Programmfehler, keine Sandbox oder Zugriffskontrolle für beliebigen Code. Verbleibende Race-Fenster und die begrenzte Kenntnis fremder Daten sind dokumentierte Grenzen. Sandbox-Regeln gemäß AGENTS bleiben unverändert.
 
-| Prüfgruppe | Mindestnachweis |
+## 5. Tests und Nachweise
+
+- Unveränderten Ausgangsstand vor Implementierung als isolierten Windows-Referenzlauf prüfen. Die alte Suite verlangt ihre bisherigen festen Pfade und Legacy-Variablen: nur für diesen historischen Referenzprozess nach gesonderter Pfadfreigabe prozesslokal setzen, keine dauerhafte Einstellung und keine Übernahme in die neue Suite; falls alte Wurzeln nicht mehr sicher nutzbar sind, stoppen und Projektleitung entscheiden lassen. Historische 826 Fälle sind Vergleichsgröße, kein neuer Laufnachweis.
+- Neue Tests: fehlende/fehlerhafte Parameter, Ableitung des Geschwisterpfads, falscher Laufwerkstyp, Umleitungen, Aliasabweichungen, beidseitige Überschneidungen einschließlich abweichender Betriebsordner, nichtleere Ziele und fehlende Bestätigung im Arbeitsablauf, unveränderter fremder Bestand, Identitätswechsel verhindert Löschung. Negative Fälle mit sicheren Surrogaten/Testdoppeln; Windows-Funktionen injizierbar und plattformunabhängig importierbar. Keine gefährlichen realen Pfade oder Geräte öffnen.
+- Identische 20 K08-Collect-only-Fall-IDs vor/nach Änderung vergleichen; Diff der K08-Fälle und Schutzwächter prüfen. Auf realem lokalen Windows-Datenträger und realem entferntem SMB je 20 Fälle ausführen. Vollständige Windows-Regression mit expliziten lokalen Laufzeitparametern, null Fehler/Skips, Exitcode 0; bekannte Warnung dokumentieren. Importherkunft und Hashes des isolierten Prüfabbilds nachweisen.
+- Autostart-Testwert synthetisch zur Laufzeit bilden, gleiche Windows-Pfadsemantik, Leerzeichen, repräsentative Länge und unveränderte Assertions; kein tatsächlicher Privatpfad.
+- Veröffentlichungsnachweise mit abstrakten Platzhaltern statt individueller Pfadangaben, auch in Befehlen, Tracebacks, XML, Modulherkunft und ggf. Archiven. Automatische Mustersuche und Sichtprüfung; private Originale nur lokal in freigegebenem Bereich. Keine Veröffentlichung ungeprüfter Rohprotokolle. Repository-relative Verweise bleiben zulässig.
+- Keine Produktivcodeänderung anhand Diff belegen. Keine Änderungen an geschützten Referenzen/Daten. Testplan enthält konkrete Fälle und Nachweisorte.
+
+## 6. Bedienungsanleitung
+
+R10 bleibt unverändert. Vollständige Funktionsmatrix Funktion/Code bzw. Spec/Anleitungsabschnitt/Ergebnis/Korrektur. Alle CLI-Befehle und Parameter, API-Routen, Installation, Bildberechnung, Originaldaten, Paletten, Ablage, Jobs, Betrieb, Autostart, Migration, Konfiguration, Diagnose, Wiederanlauf und Tests erfassen. Ist-Verhalten korrekt beschreiben; Spezifikationsabweichungen gesondert vorlegen und durch Projektleitung entscheiden lassen. Insbesondere Palettennummerierung und K08-Abschnitt prüfen. Keine Produktivcodekorrektur im NB02-Auftrag. FA-21 ist laut Projektleitung abgeschlossen; zentralen Status aktualisieren, NB02 erst nach Abnahme abschließen.
+
+## 7. Behandlung der V&V-Befunde aus Rev. 01
+
+| Befund | Behandlung Rev. 02 |
 |---|---|
-| Konfiguration | gültige TOML, vollständige Umgebungssteuerung ohne Datei, Priorität und Freigabegrenze, abweichende/fehlende Datei, unvollständige Werte, ungültige Typen/Medien/Schlüssel, getrennte Produktionskonfiguration |
-| Pfadgrenzen | relative Pfade, .., falsche Laufwerkstypen, Wurzelpfade, fehlende Verzeichnisse, Reparse Points, falscher UNC-Alias, geschützte/überlappende Pfade, abweichende Betriebsordner, nicht ermittelbare Identitäten |
-| Schreib-/Löschschutz | negative Fälle nachweislich vor Erzeugung eines Laufordners; sichere Surrogate und injizierte Fehler; fremde Testwurzelinhalte unverändert; geänderte Identität vor Bereinigung verhindert rmtree |
-| K08 lokal und SMB | jeweils alle 20 unveränderten Fall-IDs und Prüfaussagen auf realem Windows-Medium, gleiche API-Fälle; keine Öffnung reservierter Geräte |
-| Autostart | nur neutraler synthetischer Projektpfad, gleiche Assertions und isoliertes APPDATA |
-| Regression | vollständige Windows-Suite mit lokaler freigegebener Konfiguration, 0 Fehler/Skips, Exitcode 0; neue Fallzahl nachvollziehbar |
-| Veröffentlichung | exakte Aufrufe, Fall-IDs, Commit, Modulherkunft, Ergebnisse, Laufwerkstyp und Identitätsnachweis; private Pfade/Hostnamen durch konsistente Platzhalter ersetzen; Originale separat geschützt aufbewahren |
+| S-01 | Feste Allowlist bewusst ersetzt; menschliche Pfadfreigabe, konkrete Kollisionsprüfung, Grenzen offen benannt. |
+| S-02 | Keine TOML-/Umgebungsvorranglogik; explizite Laufzeitargumente und SMB-Aliaswahl. |
+| S-03 | TOML-Schema entfällt; eindeutige Parameterprüfung. |
+| S-04 | Entfernter SMB-Server nachweisen. |
+| S-05 | Fehlende K08-Angaben unter Windows kontrolliert melden; plattformunabhängige Testdoppel. |
+| S-06 | Fremdbestand und Identität vor/nach Lauf sowie unmittelbar nach Anlage prüfen. |
+| S-07 | 20 Fall-IDs und Diff der Prüfaussagen nachweisen. |
+| S-08 | A14/A15 und Veröffentlichungskontrolle. |
+| S-09 | FA-21 abgeschlossen, Ist-Funktionsmatrix und gesonderte Entscheidung bei Abweichungen. |
 
-Konfigurations-/Schutzprüfungen sollen soweit möglich ohne echte private Pfade durch kontrollierte Testdoppel und sichere temporäre Surrogate ausführbar sein. Diese Tests sind kein Ersatz für die realen Medienläufe. Bei negativen Schutzprüfungen keine gefährlichen echten Pfade benutzen oder Geräte öffnen. Keine Abschwächung bestehender Tests. Bekannte Starlette-Warnung dokumentieren, neue Warnungen klären.
-
-## 5. Bedienungsanleitung – vollständiger Funktionsabgleich (R10/A12)
-
-Die zentrale Anleitung gegen den tatsächlich vorhandenen Produktivcode und freigegebene Specs prüfen. Nachweis als Matrix Funktion/Quelle/Anleitungsabschnitt/Ergebnis/Korrektur. Mindestens: Installation/Aktualisierung, Abhängigkeiten und Modulherkunft; sämtliche CLI-Befehle und Parameter; Bildgrößen, Koordinaten, Genauigkeit, Originaldaten und Vergleich; Paletten, Einfärbung, Dateiformate und Ablage; Jobplanung/Freigabe, Status, Elternbild, sämtliche API-Routen und relevante Antworten; Server, Arbeiter, Autostart, Konfiguration; Migration, Sicherung und Wiederherstellung; Diagnose, Wiederanlauf, Sicherheit; Testkonfiguration, vollständige Regression, manuelle und reale Medienprüfungen; bekannte Grenzen und zurückgestellte Funktionen. CLI-Hilfe und API-Schema im isolierten Prüfprojekt abgleichen. Keine produktiven Testjobs, keine Änderung der produktiven Autostart-Einstellung. Unstimmigkeiten zwischen Code und Spec melden, nicht eigenmächtig durch Codeänderung beheben.
-
-## 6. Implementierungsplanung und Freigabepunkte
-
-Codex erstellt nach unabhängiger Spezifikations-V&V und Freigabe einen konkreten Plan mit Dateiliste, Schutzgrenzen-Schnittstelle, Testmatrix, Referenzlauf und Nachweisablage. Bestehende Teständerungen sind nur im hier beschriebenen Umfang nach Freigabe zulässig. Die Projektleitung gibt Plan und tatsächliche Testwurzeln vor Schreibzugriff frei. Anschließend Implementierung im separaten Branch, automatisierte Tests, unabhängige V&V durch Claude, Behandlung der Befunde und formelle Abnahme. Keine direkten main-Commits, keine Tag-Änderungen.
-
-Historische Berichte und Nachweise bleiben erhalten. Zentralen Status von FA-21 nach bestätigtem Merge aktualisieren; NB02 erst nach Abnahme als erledigt kennzeichnen. NB07 bleibt gesondert.
-
-## 7. Offene Prüfpunkte für die Spezifikations-V&V
-
-Insbesondere Freigabegrenze bei Umgebungsvariablen, vollständige Erfassung tatsächlich konfigurierter Betriebsverzeichnisse, Windows-/UNC-Aliasprüfung, sichere Bereinigung bei Konkurrenzänderungen, unveränderte Prüfaussagen, Verhalten ohne Konfiguration und vollständiger Funktionsabgleich der Bedienungsanleitung prüfen. Die vorgeschlagenen technischen Details sind noch nicht formell freigegeben. Keine Implementierung auf Grundlage dieses Entwurfs allein.
+Nach unabhängiger Nachprüfung und Freigabe erstellt Codex den konkreten Implementierungs- und Testplan. Keine Implementierung vor Freigabe. Keine direkten main-Commits oder Tag-Änderungen.

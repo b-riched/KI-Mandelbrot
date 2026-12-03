@@ -1,54 +1,54 @@
-# NB02 – Fachliche Spezifikation: portable Testkonfiguration
+# NB02 – Fachliche Spezifikation: portable Testpfade
 
-Stand: 03.12.2026 · Entwurf Rev. 01 zur unabhängigen V&V, noch keine Implementierungsfreigabe.
+Stand: 03.12.2026 · Rev. 02 zur unabhängigen Nachprüfung. Keine Implementierungsfreigabe.
 
-## 1. Ausgangslage und Ziel
+## 1. Ziel und Entscheidung
 
-NB-02 aus dem [V&V-Nachprüfungsbericht](../docs/stufe-3/vv-bericht-stufe-3-teil-c-3c-08.md) entspricht FA-04 der [Folgeaufgaben](../docs/folgeaufgaben.md). Die abgenommene Windows-K08-Prüfung benötigt derzeit fest im Testmodul eingetragene lokale und SMB-Pfade. Die Projektleitung hat eine separate, nicht versionierte TOML-Testkonfiguration mit Unterstützung von Umgebungsvariablen gewählt. Die produktive Konfiguration bleibt getrennt.
-
-Die Prüfung muss auf anderen Windows-Rechnern ohne Änderung des versionierten Codes ausführbar sein. Die K08-Prüfaussagen, Schutzwächter, Freigabegrenzen und sichere Bereinigung bleiben erhalten. NB02 ist vor Stufe 4 abzunehmen.
+NB02 (FA-04) beseitigt die Rechnerbindung der K08-Datenträgertests. Nach der V&V von Rev. 01 hat die Projektleitung ein vereinfachtes, menschengeführtes Verfahren beschlossen: Benötigte Verzeichnisse werden bei der Projektleitung erfragt und vor Verwendung auf erkennbare Fehler geprüft. Keine dauerhafte Testkonfiguration, keine Umgebungsvariablen, keine Freigabedateien, keine zusätzlichen Benutzerkonten oder virtuellen Maschinen. Die feste Pfad-Allowlist aus 3C-08 wird bewusst durch auftragsbezogene menschliche Freigabe und technische Plausibilitätsprüfung ersetzt. Dies ist keine gleichwertige technische Zugriffssperre gegen beliebigen Code mit denselben Benutzerrechten.
 
 ## 2. Anforderungen
 
 | ID | Anforderung |
 |---|---|
-| NB02-R01 | Keine fest hinterlegten rechnerabhängigen Pfade im Testcode. Synthetische, nicht personenbezogene Beispielwerte sind zulässig. |
-| NB02-R02 | Lokale Testwurzel frei konfigurierbar, ausschließlich ausdrücklich freigegebene isolierte Testverzeichnisse verwenden. |
-| NB02-R03 | SMB-Testwurzel frei konfigurierbar. |
-| NB02-R04 | Zugehöriger UNC-Pfad frei konfigurierbar. |
-| NB02-R05 | Individuelle Testkonfiguration nicht im Git-Repository versionieren; neutrale Vorlage bereitstellen. |
-| NB02-R06 | Automatisierte Testläufe können über Umgebungsvariablen gesteuert werden. |
-| NB02-R07 | Alle bestehenden Schutz- und Identitätsprüfungen bleiben wirksam. |
-| NB02-R08 | Fehlende oder widersprüchliche für den gewählten Lauf notwendige Konfiguration führt zu einem kontrollierten Abbruch vor Schreibzugriffen auf die Testwurzel; keine stille Ersatzwurzel und kein stilles Überspringen unter Windows. |
-| NB02-R09 | Produktive Daten und Originaldaten bleiben unangetastet; Testdaten bleiben isoliert. |
+| NB02-R01 | Keine individuellen rechnerabhängigen Pfade im veröffentlichten Testcode. |
+| NB02-R02 | Die Projektleitung bestimmt das lokale Installationsverzeichnis; das danebenliegende Testverzeichnis wird durch Anhängen von _test an dessen letzten Namensbestandteil abgeleitet und vor Verwendung geprüft. |
+| NB02-R03 | SMB-Testverzeichnis bei Bedarf gesondert erfragen und freigeben lassen. |
+| NB02-R04 | Zugehörige UNC-Zuordnung erfragen bzw. lesend feststellen und eindeutig bestätigen. |
+| NB02-R05 | Pfadangaben gelten für den jeweiligen Auftrag; keine dauerhafte Testkonfigurationsdatei oder Freigabedatei. |
+| NB02-R06 | Auftragsbezogen freigegebene Angaben zur Laufzeit übergeben; keine Umgebungsvariablen für Testpfade oder Medienwahl. Fehlende Angaben beim Menschen erfragen, nicht eigenmächtig ergänzen. |
+| NB02-R07 | Bestehende Laufwerkstyp-, Identitäts-, Umleitungs-, Namensschutz- und Bereinigungsprüfungen erhalten; feste Pfad-Allowlist bewusst durch menschliche Freigabe und Plausibilitätsprüfung ersetzen. |
+| NB02-R08 | Vor Schreibzugriffen Pfade, vorhandenen Bestand und Kollisionen prüfen. Bei Unklarheit stoppen und nachfragen; bei sicherheitsrelevanten Kollisionen Ziel ablehnen. |
+| NB02-R09 | Keine Entwicklungs- oder Testaktivitäten in produktiven Verzeichnissen; Originaldaten und vorhandene fremde Daten unangetastet lassen. Freigabe zur Nutzung ist keine Lösch- oder Überschreibfreigabe. |
 | NB02-R10 | Die aktuelle Bedienungsanleitung beschreibt den gesamten produktiven Funktionsumfang sowie Einrichtung, Konfiguration und Testdurchführung. |
 | NB02-R11 | Die 20 bestehenden K08-Testfälle bleiben hinsichtlich ihrer Prüfaussagen unverändert. |
-| NB02-R12 | Rechnerabhängige Angaben dürfen nicht unbeabsichtigt in veröffentlichte Testnachweise gelangen. |
+| NB02-R12 | Keine individuellen absoluten Pfade, Laufwerkszuordnungen, UNC-Angaben, Benutzer-/Rechner-/Servernamen oder unbereinigten Nachweise veröffentlichen. Repository-relative Verweise und abstrakte Platzhalter sind zulässig. |
+| NB02-R13 | NB02 betrifft ausschließlich Entwicklung und Tests; keine Abhängigkeit der Produktivsoftware von Testpfaden oder Testfreigaben. |
+| NB02-R14 | Bereits ausdrücklich für einen Auftrag freigegebene, unveränderte Pfade dürfen innerhalb dieses Auftrags wiederverwendet werden; technische Prüfung vor jedem einschlägigen Lauf. |
 
 ## 3. Abgrenzung
 
-Keine Änderung des produktiven Rechenkerns, Jobverhaltens, API, Autostarts oder der produktiven Konfiguration. Der private, lediglich simulierte Projektpfad im Autostart-Test darf durch einen neutralen Beispielpfad mit denselben relevanten Eigenschaften ersetzt werden. Keine Abschwächung von Assertions, Schutzwächtern oder bisherigen Abnahmekriterien. Weitere Datenschutzbereinigung historischer Dokumente, Testarchive und Git-Historie bleibt NB07 vorbehalten; keine eigenmächtige Umschreibung der Historie.
-
-Die vollständige Bedienungsanleitung ist gegen den tatsächlich vorhandenen Programmstand zu prüfen, nicht lediglich um die NB02-Konfiguration zu ergänzen. Unklarheiten oder Abweichungen zwischen Spezifikation und Implementierung sind offenzulegen; keine stillschweigende fachliche Umdeutung oder Produktivcodekorrektur.
+Keine Änderung unter src/, keine Änderung produktiver Einstellungen, keine Änderung von Abnahme-Tags. Der private simulierte Autostart-Testpfad wird durch einen synthetisch zur Laufzeit gebildeten Testwert mit gleicher Prüfaussage ersetzt. Historische Veröffentlichungen und Git-Historie bleiben Gegenstand NB07. Abweichungen zwischen Ist-Verhalten und Spezifikation bei der Anleitung offenlegen, nicht eigenmächtig Produktivcode ändern.
 
 ## 4. Abnahmekriterien
 
 | ID | Kriterium |
 |---|---|
-| NB02-A01 | Keine privaten, rechnerabhängigen Pfade mehr im versionierten Testcode. |
-| NB02-A02 | Alle 20 bisherigen K08-Fälle auf einem realen lokalen Windows-Datenträger bestanden. |
-| NB02-A03 | Dieselben 20 K08-Fälle auf einem realen SMB-Netzlaufwerk bestanden; UNC-Identität belegt. |
-| NB02-A04 | Fehlende bzw. fehlerhafte Testkonfiguration korrekt erkannt; keine Schreibzugriffe auf ungeprüfte Wurzeln. |
+| NB02-A01 | Keine individuellen Pfadangaben im versionierten Testcode. |
+| NB02-A02 | Alle 20 bisherigen K08-Fälle auf realem lokalem Windows-Datenträger bestanden. |
+| NB02-A03 | Dieselben 20 Fälle auf tatsächlich entferntem SMB-Server bestanden; UNC-Identität belegt. |
+| NB02-A04 | Fehlende, mehrdeutige oder unzulässige Pfadangaben führen vor Zielschreibzugriff zum Abbruch. |
 | NB02-A05 | Falscher Laufwerkstyp zurückgewiesen. |
 | NB02-A06 | Abweichende SMB-/UNC-Identität zurückgewiesen. |
-| NB02-A07 | Pfadumleitungen zurückgewiesen. |
-| NB02-A08 | Unsichere Bereinigungsoperationen verhindert; geschützte und überlappende Pfade ausgeschlossen; vorhandener fremder Bestand unverändert. |
-| NB02-A09 | Steuerung über Umgebungsvariablen einschließlich Vorrang und Widerspruchsfällen nachgewiesen. |
-| NB02-A10 | Individuelle Konfigurationsdatei nicht versioniert; neutrale Vorlage und Ignore-Regel geprüft. |
-| NB02-A11 | Vollständige Windows-Regression erfolgreich, keine Fehler/Skips, keine neuen ungeklärten Warnungen; Referenz und neue Fälle nachvollziehbar. |
-| NB02-A12 | Die zentrale Bedienungsanleitung `docs/bedienungsanleitung.md` ist vollständig, aktuell und hinsichtlich des gesamten produktiven Funktionsumfangs, der Einrichtung, Konfiguration und Testdurchführung geprüft. |
-| NB02-A13 | Unabhängige V&V der Implementierung durch Claude durchgeführt; Befunde vor Abnahme behandelt bzw. ausdrücklich akzeptiert. |
+| NB02-A07 | Unzulässige Umleitungen zurückgewiesen. |
+| NB02-A08 | Kollisions-, Bestands- und Bereinigungsprüfungen nachgewiesen; fremde Daten bleiben unverändert. |
+| NB02-A09 | Explizite Laufzeitparameter und Ableitung des lokalen Testpfads nachgewiesen; keine implizite Pfadwahl. |
+| NB02-A10 | Keine dauerhafte Testkonfiguration oder Umgebungssteuerung; fehlende Parameter werden kontrolliert gemeldet. |
+| NB02-A11 | Vollständige Windows-Regression erfolgreich, keine Fehler/Skips, keine neuen ungeklärten Warnungen; Referenz und zusätzliche Fälle nachvollziehbar. |
+| NB02-A12 | Zentrale Bedienungsanleitung vollständig anhand Funktionsmatrix gegen Ist-Code geprüft; Abweichungen transparent dokumentiert und der Projektleitung zur Entscheidung vorgelegt. |
+| NB02-A13 | Unabhängige V&V der Implementierung durchgeführt. |
+| NB02-A14 | Neue/geänderte Veröffentlichungskopien einschließlich Protokollen, Tracebacks, XML und ggf. Archiven auf individuelle Pfadangaben geprüft und bereinigt; Originale geschützt lokal. |
+| NB02-A15 | Kein Diff unter src/; geschützte Daten, main und Abnahme-Tags während der Entwicklung unverändert. |
 
 ## 5. Freigabe
 
-Fachliche Grundentscheidungen einschließlich der erweiterten R10 sind durch die Projektleitung abgestimmt. Diese ausformulierte Fassung und die [technische Spezifikation](nb02-technisch.md) bedürfen der unabhängigen Spezifikationsprüfung und formellen Freigabe vor Implementierung. Die Abnahme erfolgt ausschließlich durch die Projektleitung gemäß [AGENTS.md](../AGENTS.md).
+Rev. 02 ersetzt Rev. 01. Unabhängige Nachprüfung und formelle Freigabe bleiben erforderlich. Siehe [technische Spezifikation](nb02-technisch.md) und [AGENTS.md](../AGENTS.md).
