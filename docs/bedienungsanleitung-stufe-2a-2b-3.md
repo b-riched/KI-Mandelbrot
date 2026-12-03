@@ -1,13 +1,16 @@
 # Bedienungsanleitung – KI-Mandelbrot, Entwicklungsstufen 2a und 3
 
-**Version:** 0.2.0  
-**Stand:** 18.11.2026  
-**Quellstand:** Branch `stufe-3-jobs`  
+**Programmversion:** 0.3.0
+
+**Stand:** Stufe 3 Teil C
+
+**Quellstand:** Branch `stufe-3-teil-c`
+
 **Paket:** `ki-mandelbrot`
 
-Diese Anleitung beschreibt die Bedienung des im Branch `stufe-3-jobs` tatsächlich vorhandenen Programmstands. Sie baut auf der [Bedienungsanleitung für Stufe 1](bedienungsanleitung-stufe-1.md) auf. Die Befehle werden in PowerShell bzw. einem Terminal **im Hauptverzeichnis des Repositorys** ausgeführt – nicht im Unterverzeichnis `src/mandelbrot`.
+Diese Anleitung beschreibt die Bedienung des im Branch `stufe-3-teil-c` tatsächlich vorhandenen Programmstands. Sie baut auf der [Bedienungsanleitung für Stufe 1](bedienungsanleitung-stufe-1.md) auf. Die Befehle werden in PowerShell bzw. einem Terminal **im Hauptverzeichnis des Repositorys** ausgeführt – nicht im Unterverzeichnis `src/mandelbrot`.
 
-Wichtig zum Umfang dieses Branches: Stufe 2a ist implementiert. Die inhaltliche Spezifikation beschreibt Stufe 2b als GPU-Rechenkern, der in diesem Branch jedoch weder als eigene Spezifikation noch als implementierter CUDA-Rechenkern enthalten ist. Der vorhandene Rechenkern rechnet auf dem Prozessor. Von Stufe 3 ist laut technischer Spec Teil A vorhanden (Einstellungen, Job-Dateien, Warteschlange, Arbeiter, Protokoll und Windows-Autostart). Teil B – Job-Server sowie die Befehle `server` und `start` – steht aus. Diese Funktionen werden deshalb nicht als verfügbar beschrieben.
+Stufe 2a berechnet Bilder auf dem Prozessor. Stufe 2b sieht einen GPU-Rechenkern für eine spätere Stufe vor. Die Teile A bis C von Stufe 3 umfassen Job-Dateien, Warteschlange, Arbeiter, Job-Server, Protokoll und Windows-Autostart. Neue Jobs werden geplant und anschließend ausdrücklich freigegeben.
 
 ## 1. Funktionsumfang
 
@@ -15,17 +18,17 @@ Wichtig zum Umfang dieses Branches: Stufe 2a ist implementiert. Die inhaltliche 
 | --- | --- |
 | Stufe 2a | Bildgröße frei wählen, Ausschnitt durch Mittelpunkt und Bildbreite beschreiben, Abbruchgrenze einstellen, gebrochene Abbruchwerte speichern. |
 | Stufe 2b | GPU-Berechnung ist für diesen Branch nicht verfügbar. Die Berechnung erfolgt auf dem Prozessor. |
-| Stufe 3 – Teil A | Jobs als JSON-Dateien in einer Warteschlange ablegen und vom Arbeiter nacheinander berechnen lassen. |
-| Stufe 3 – Teil A | Jobstatus über Ordner, Fehlertexte und tägliches Ereignisprotokoll nachvollziehen. |
-| Stufe 3 – Teil A | Arbeiter beim Anmelden unter Windows über den Autostart-Ordner starten lassen. |
+| Stufe 3 – Teile A–C | Jobs als JSON-Datei oder über die API planen, freigeben und berechnen lassen. |
+| Stufe 3 – Teile A–C | Jobstatus über Ordner, Fehlertexte und tägliches Ereignisprotokoll nachvollziehen. |
+| Stufe 3 – Teile A–C | Arbeiter und Server beim Anmelden über den Windows-Autostart starten lassen. |
 
-Die vier Befehle aus Stufe 1 – `original`, `berechne`, `faerbe` und `vergleiche` – bleiben erhalten. Hinzu kommen `arbeiter` und `autostart`.
+Die vier Befehle aus Stufe 1 – `original`, `berechne`, `faerbe` und `vergleiche` – bleiben erhalten. Stufe 3 ergänzt `arbeiter`, `server`, `start`, `autostart` und `migriere-jobs`.
 
 ## 2. Voraussetzungen und Installation
 
 - Python **3.12 oder neuer**
-- Pakete aus `requirements.txt`: NumPy, Pillow und pytest
-- Git-Repository `b-riched/KI-Mandelbrot`, Branch `stufe-3-jobs`
+- Abhängigkeiten gemäß `requirements.txt`, einschließlich FastAPI, Uvicorn und HTTPX
+- Git-Repository `b-riched/KI-Mandelbrot`, Branch `stufe-3-teil-c`
 - Für `original` und `vergleiche`: die historischen Dateien im Verzeichnis `Org_Daten/`
 
 ### Installation unter Windows
@@ -34,7 +37,7 @@ PowerShell öffnen und in das Hauptverzeichnis des Repositorys wechseln:
 
 ```powershell
 cd "X:\privat Richard\eigene Programme\Fraktales\KI-Mandel"
-git switch stufe-3-jobs
+git switch stufe-3-teil-c
 ```
 
 Virtuelle Umgebung anlegen und Abhängigkeiten installieren:
@@ -50,7 +53,7 @@ Falls das Repository noch nicht lokal vorhanden ist:
 ```powershell
 git clone https://github.com/b-riched/KI-Mandelbrot.git
 cd KI-Mandelbrot
-git switch stufe-3-jobs
+git switch stufe-3-teil-c
 ```
 
 Unter macOS/Linux:
@@ -202,222 +205,197 @@ Der Ausgangslauf bleibt unverändert. Bei einem Lauf aus einer historischen Orig
 
 Das Stufenkonzept sieht für Stufe 2b vor, den Rechenkern auf der Grafikkarte (vorgesehen: RTX 3080 Ti) mit Numba-CUDA und doppelter Genauigkeit auszuführen. Der Prozessor soll als Ausweichweg erhalten bleiben.
 
-**Dieser GPU-Rechenkern ist im hier dokumentierten Branch `stufe-3-jobs` nicht vorhanden.** Die technische Spezifikation von Stufe 2a nennt Numba/CUDA ausdrücklich als nicht Bestandteil von Stufe 2a. Auch die Stufe-3-Spezifikation behandelt die Grafikkartenrechnung als spätere Austauschbarkeit des Rechenkerns. Es gibt in diesem Branch daher keinen dokumentierten Benutzerparameter zum Auswählen der GPU und keine GPU-Installation, die hier beschrieben werden könnte. Die Befehle aus Abschnitt 4 rechnen auf dem Prozessor.
+**Dieser GPU-Rechenkern ist im hier dokumentierten Branch `stufe-3-teil-c` nicht vorhanden.** Die technische Spezifikation von Stufe 2a nennt Numba/CUDA ausdrücklich als nicht Bestandteil von Stufe 2a. Auch die Stufe-3-Spezifikation behandelt die Grafikkartenrechnung als spätere Austauschbarkeit des Rechenkerns. Es gibt in diesem Branch daher keinen dokumentierten Benutzerparameter zum Auswählen der GPU und keine GPU-Installation, die hier beschrieben werden könnte. Die Befehle aus Abschnitt 4 rechnen auf dem Prozessor.
 
-## 8. Stufe 3 – Jobs und Warteschlange (Teil A)
+## 8. Jobs planen und freigeben
 
-Ein Job ist ein JSON-Auftrag für eine Bildberechnung. Der Dateiname ohne Endung ist der Jobname. Der Arbeiter nimmt Jobs aus der Warteschlange, rechnet sie nacheinander und legt die Ergebnisse ab.
+Der Dateiname ohne `.json` ist der eindeutige Jobname. Die konfigurierten
+Jobordner enthalten `geplant`, `neu`, `laeuft`, `fertig` und `fehler`.
+Server und Arbeiter legen fehlende Ordner an. Nur freigegebene Jobs warten
+in `neu` auf den Arbeiter. Das vollständige Ergebnis liegt unter
+`_ERGEBNISSE/<Jobname>/`, der Fehlergrund unter
+`_JOBS/fehler/<Jobname>.fehler.txt`.
 
-### 8.1 Ordnerstruktur
+### 8.1 Job über die Testseite oder API planen
 
-Beim Start des Arbeiters werden die benötigten Ordner angelegt, falls sie noch fehlen:
-
-| Ordner | Inhalt |
-| --- | --- |
-| `_JOBS/neu` | Neue Jobs, die auf die Berechnung warten. |
-| `_JOBS/laeuft` | Job, der gerade bearbeitet wird. |
-| `_JOBS/fertig` | Erfolgreich bearbeitete Jobs. |
-| `_JOBS/fehler` | Gescheiterte Jobs und zugehörige Fehlertexte. |
-| `_ERGEBNISSE/<Jobname>/` | Vollständiges Ergebnis des Jobs. |
-| `_EVENTS/` | Tägliche Ereignisprotokolle. |
-
-Diese Ordner werden nicht ins Git-Repository eingecheckt. Die Standardnamen und Speicherorte können über `mandelbrot.toml` geändert werden (siehe Abschnitt 10).
-
-### 8.2 Eine Job-Datei anlegen
-
-Lege im Ordner `_JOBS/neu` eine UTF-8-Datei mit der Endung `.json` ab. Der Dateiname wird zum Jobnamen, zum Beispiel `gesamt.json`.
-
-Beispiel für `_JOBS/neu/gesamt.json`:
+Starte `.venv\Scripts\python.exe -m mandelbrot start` im Projektordner.
+Öffne die angezeigte Adresse mit `/docs`. Swagger UI benötigt eine
+Internetverbindung. Die direkten HTTP-Aufrufe funktionieren im Heimnetz
+auch ohne Internet. Öffne `POST /api/jobs` und verwende **Try it out**
+und **Execute** mit einem JSON-Objekt wie diesem.
 
 ```json
-{
-  "mitte_x": "-0.75",
-  "mitte_y": "0",
-  "breite": "3.5",
-  "groesse": "fullhd"
-}
+{"name":"gesamt","mitte_x":"-0.75","mitte_y":"0","breite":"3.5","groesse":"fullhd"}
 ```
 
-**Wichtig:** `mitte_x`, `mitte_y` und `breite` müssen Zeichenketten in Anführungszeichen sein. So bleiben die Dezimalstellen erhalten. Eine JSON-Zahl ohne Anführungszeichen wird als Fehler abgewiesen.
+Erwartet sind HTTP 201 und `stand: geplant`. Die Namen `geplant`,
+`angelegt` und `freigegeben` sind als Anfragedaten unzulässig. Erst
+`POST /api/jobs/gesamt/freigeben` liefert HTTP 200 mit `stand: neu`.
+Ein ungültiger geplanter Job bleibt bei HTTP 400 geplant. HTTP 404
+meldet einen unbekannten Namen, HTTP 409 einen anderen Stand
+oder einen Namenskonflikt. Bei einer unklaren Antwort zuerst
+`GET /api/jobs/gesamt` abfragen. Auch bei einem Protokollausfall
+nach dem Wechsel bleibt die Freigabe wirksam.
 
-Mögliche Angaben:
+`GET /api/jobs?stand=geplant` listet geplante Jobs. `GET /api/zustand`
+zählt alle fünf Stände. Nach `fertig` lassen sich `lauf.json` und
+das Bild über `GET /api/ergebnisse/gesamt` und
+`GET /api/ergebnisse/gesamt/bild.png` abrufen. Bestehende API-Aufrufer
+müssen die neue Freigabe und den zusätzlichen Stand berücksichtigen.
 
-| Feld | Pflicht | Bedeutung | Standard bzw. Regel |
-| --- | --- | --- | --- |
-| `mitte_x` | ja | x-Koordinate des Mittelpunkts | Dezimaltext |
-| `mitte_y` | ja | y-Koordinate des Mittelpunkts | Dezimaltext |
-| `breite` | ja | Bildbreite in der Zahlenebene | Dezimaltext größer 0 |
-| `groesse` | bedingt | Bildgröße, z. B. `fullhd` oder `800x600` | Ohne Angabe nur mit vorhandenem Elternbild; dann dessen Rastergröße |
-| `abbruchgrenze` | nein | Iterationsgrenze | 1005; zulässig 10 bis 1.000.000 |
-| `palette` | nein | Farbpalette | 1; zulässig 0 bis 3 |
-| `schwelle` | nein | Statistikschwelle | `"auto"` oder ganze Zahl ab 0 |
-| `max_bereiche` | nein | Höchstzahl der Statistikbereiche | 255; zulässig 1 bis 256 |
-| `elternbild` | nein | Name eines bereits vorhandenen Ergebnisordners | Das Ergebnis muss existieren |
-| `serie` | nein | Freier Name zur Gruppierung zusammengehöriger Jobs | Kein Standard |
-| `notiz` | nein | Freier Text | Leer |
+`mitte_x`, `mitte_y` und `breite` sind Dezimaltexte. Die zulässigen
+Jobfelder und Standardwerte stehen in der [fachlichen Spezifikation](../specs/stufe-3-fachlich.md).
+Ohne `groesse` übernimmt ein Job das Raster seines vorhandenen Elternbilds.
+Unter einem Elternbild mit `fullhd` passt `hd`, während `ipad` mit einer
+Meldung zu beiden Rastergrößen abgewiesen wird.
 
-Unbekannte Felder sind ein Fehler. Der Jobname wird ausschließlich aus dem Dateinamen abgeleitet; ein Feld `name` gehört nicht in die Job-Datei.
+### 8.2 Manuell planen und freigeben
 
-Wenn `groesse` fehlt, muss `elternbild` auf ein bereits vorhandenes Ergebnis verweisen. Die Größe des Elternbildes wird dann übernommen. Fehlen beide Angaben, ist der Job fehlerhaft.
+Speichere eine vollständige UTF-8-JSON-Datei ohne `name` und ohne
+`freigegeben` in `geplant`. Verwende dieselben fachlichen Angaben
+wie im API-Beispiel. Vermeide unter Windows reservierte Gerätenamen,
+abschließende Punkte und Steuerzeichen. Namen, die sich nur in der
+Großschreibung unterscheiden, können dieselbe Datei bezeichnen.
 
-### 8.3 Wann wird ein Job aufgegriffen?
-
-- Der Arbeiter prüft den Ordner `_JOBS/neu` regelmäßig.
-- Eine neu angelegte Datei bleibt mindestens zwei Sekunden liegen, damit sie vollständig geschrieben werden kann.
-- Danach wird der älteste Job bearbeitet. Maßgeblich ist der Wert `angelegt` in der Job-Datei, falls vorhanden, sonst das Änderungsdatum der Datei.
-- Es wird immer nur ein Job gleichzeitig bearbeitet.
-
-### 8.4 Arbeiter starten
-
-Alle wartenden Jobs einmalig abarbeiten und anschließend beenden:
+Verschiebe sie erst bei der gewünschten Freigabe. Nutze im
+Projektordner die konfigurierten Pfade der beiden Stände. Das
+folgende Beispiel verwendet die Standardpfade.
 
 ```powershell
-.venv\Scripts\python -m mandelbrot arbeiter --einmal
+$datei = (Get-Item -LiteralPath '_JOBS/geplant/gesamt.json').FullName
+$ziel = Join-Path (Get-Item -LiteralPath '_JOBS/neu').FullName 'gesamt.json'
+(Get-Item -LiteralPath $datei).LastWriteTimeUtc = [DateTime]::UtcNow
+[IO.File]::Move($datei, $ziel)
 ```
 
-Den Arbeiter dauerhaft laufen lassen:
+Quelle und Ziel müssen auf demselben Laufwerk liegen. `File.Move`
+scheitert bei bestehendem Ziel. Nach einem abgebrochenen API-Versuch
+kann die geplante Datei bereits `freigegeben` enthalten. Entferne
+das Feld vor einer manuellen Freigabe. Greife nicht gleichzeitig
+manuell und über die API auf denselben Jobnamen zu. Zum Verwerfen
+eines geplanten Jobs kann die Datei in `geplant` von Hand gelöscht werden.
+
+Der Arbeiter sortiert nach Freigabezeit, bei Gleichstand nach Name.
+Bei einer manuellen Freigabe übernimmt er den Änderungszeitpunkt.
+Der älteste Job muss zwei Sekunden unverändert sein und kann nicht
+überholt werden. Auch `arbeiter --einmal` wartet diese Restfrist ab.
+Bei manueller Freigabe erscheint kein Ereignis `freigegeben` im Log.
+
+## 9. Migration eines Bestands aus Teil A/B
+
+Die produktive Umstellung erfordert eine gesonderte Freigabe. Halte
+Server und Arbeiter an und verhindere Autostart während des Vorgangs.
+Führe beide Schritte aus dem Projektordner mit derselben Konfiguration
+wie im späteren Betrieb aus. Der Sicherungsordner muss neu und außerhalb
+der Job-, Ergebnis- und Protokollordner liegen.
 
 ```powershell
-.venv\Scripts\python -m mandelbrot arbeiter
+.venv\Scripts\python.exe -m mandelbrot migriere-jobs --pruefen
+.venv\Scripts\python.exe -m mandelbrot migriere-jobs --sicherung '<neuer Sicherungsordner>'
 ```
 
-Der Arbeiter wartet bei leerer Warteschlange standardmäßig zwei Sekunden zwischen den Prüfungen. Beenden mit **Strg+C**. Wird ein laufender Job dabei unterbrochen, bleibt er im Ordner `laeuft`; beim nächsten Start wird er nach `neu` zurückgestellt und vollständig neu gerechnet.
+Die Vorprüfung schreibt keine Dateien. Sie listet die alten
+Warteschlangeneinträge und meldet doppelte Namen, ungültige Zeitwerte
+und unlesbare Dateien. Bei ungeklärten Konflikten bleibt der Betrieb
+angehalten. Der zweite Aufruf sichert die Dateien aus `neu` und `laeuft`
+einschließlich Änderungszeiten, verifiziert die Sicherung, ergänzt
+fehlende Freigabezeiten und prüft anschließend Bestand, Zeiten und
+Reihenfolge. Bewahre die Sicherung mit ihrer Ordnerstruktur auf.
+Zur Wiederherstellung bei angehaltenen Prozessen die exakten Dateien
+mit ihren Änderungszeiten in ihre ursprünglichen Stände zurückkopieren.
+Nach einer Unterbrechung zuerst erneut vorprüfen und einen neuen
+Sicherungsordner für den erneuten Aufruf wählen. Bereits gesetzte
+Freigabezeiten bleiben erhalten. Vergleiche die Bestandsmeldung und
+starte erst nach erfolgreicher Prüfung wieder.
 
-Der Arbeiter prüft die Jobangaben vor der Rechnung. Bei einem Fehler verschiebt er den Job nach `_JOBS/fehler`, legt daneben eine Datei `<Jobname>.fehler.txt` mit einer deutschsprachigen Fehlermeldung ab und fährt mit dem nächsten Job fort. Vorhandene Ergebnisse werden nicht überschrieben.
+## 10. Konfiguration, Betrieb und Diagnose
 
-### 8.5 Ergebnis und Status eines Jobs
+Ohne `mandelbrot.toml` gelten `_JOBS`, `_ERGEBNISSE` und `_EVENTS`,
+die Serveradresse `0.0.0.0`, Port 8000 und zwei Sekunden Abfragepause.
+Die Vorlage `mandelbrot.beispiel.toml` dokumentiert die Abschnitte
+`[ordner]`, `[server]` und `[arbeiter]`. Relative Pfade beziehen sich
+auf den Projektordner. Für rein lokalen Zugriff ist `127.0.0.1`
+einstellbar. Beim iPad-Test die Windows-Firewall für private Netze prüfen.
 
-Nach erfolgreicher Berechnung:
+`arbeiter` rechnet dauerhaft, `arbeiter --einmal` arbeitet die
+Warteschlange ab und `server` startet nur die API. `start` startet beide
+Prozesse. `autostart an` und `autostart aus` schalten den Windows-Autostart
+beim Anmelden um. Die Autostart-Datei wartet auf das Projektverzeichnis.
+Der Start mit Laufwerk X: ist auf Richards PC zu prüfen.
 
-- liegt der Ergebnisordner unter `_ERGEBNISSE/<Jobname>/`,
-- enthält er die Laufdaten und das PNG,
-- wird die Jobdatei nach `_JOBS/fertig` verschoben.
+Das Tagesprotokoll in `_EVENTS` enthält Zeit, Jobname, Ereignis und Text.
+Ein Serverjob erhält `angelegt` und bei erfolgreicher Protokollierung
+`freigegeben`. Der Arbeiter protokolliert Start, Ende und Fehler und
+schreibt sein Lebenszeichen nach `_JOBS/arbeiter.json`. R15-Warnungen
+erscheinen im Protokoll und in `lauf.json`.
 
-Bei einem Fehler liegt die Jobdatei in `_JOBS/fehler`; der Fehlertext steht in der gleichnamigen Datei mit der Endung `.fehler.txt`.
+Nach einem Abbruch während der Berechnung stellt der Arbeiter den
+Job mit seiner bisherigen Einreihungszeit zurück. Ist das vollständige
+Ergebnis bereits veröffentlicht und liegt der Job noch in `laeuft`,
+führt die erneute Aufnahme wegen des vorhandenen Ergebnisses zu
+`fehler`. Das vollständige Ergebnis bleibt erhalten. Bei einem
+Dateisystemkonflikt mit belegtem Job-Ziel beide Dateien prüfen und den
+Konflikt klären. Der Arbeiter meldet den Abbruch mit Exitcode 1.
+Nach hartem Prozessende kann das letzte Lebenszeichen bis zum Neustart
+einen laufenden Arbeiter anzeigen.
 
-Die Job-Metadaten werden in `lauf.json` im Abschnitt `job` ergänzt. Dort stehen unter anderem Jobname, Elternbild, Serie, Notiz, Anlegezeit, Startzeit, Fertigzeit, Rechenzeit und Warnungen.
+## 11. Installation, Aktualisierung und Prüfungen
 
-## 9. Ereignisprotokoll und Arbeiter-Lebenszeichen
+Python ab 3.12 verwenden. Die Installation in die bestehende virtuelle
+Umgebung und die Prüfung des Interpreters erfolgen wie in Abschnitt 2.
+Bei einer neuen Einrichtung `.venv` anlegen und aus dem Projektordner
+`.venv\Scripts\python.exe -m pip install -r requirements.txt` ausführen.
+Bei der Aktualisierung den für die Umgebung freigegebenen Paketstand
+beachten. Teil C benötigt keine zusätzlichen Pakete.
 
-Unter `_EVENTS` wird pro Kalendertag eine Datei `JJJJ-MM-TT.log` angelegt. Jede Zeile enthält, durch Tabulatoren getrennt:
+Die vollständige Suite mit `.venv\Scripts\python.exe -m pytest`
+in einer isolierten Kopie des Quellstands starten. Ausgaben,
+`APPDATA` und temporäre Jobordner auf den Testbereich begrenzen.
+Vor und nach dem Lauf die Modulpfade von `mandelbrot`, `jobs`,
+`warteschlange`, `arbeiter` und `server` aus der Testkopie belegen.
+Erwartet sind Exitcode 0, keine fehlgeschlagenen oder übersprungenen
+Tests und keine neuen ungeklärten Warnungen.
 
-1. Zeitpunkt mit Zeitzone,
-2. Jobname oder `-`,
-3. Ereignis,
-4. kurzen Text.
+Für manuelle Betriebsprüfungen separate Testordner konfigurieren.
+Einen API-Job beim laufenden Arbeiter planen und nach einem Neustart
+weiterhin in `geplant` vorfinden. Anschließend freigeben, die
+Statuswechsel und das Ergebnis prüfen. Einen zweiten Job manuell
+freigeben und auf den erwarteten Protokollverlauf prüfen. Eine
+Berechnung mit Strg+C unterbrechen und nach Neustart fertigstellen.
+Am iPad `/docs` öffnen, planen, freigeben und das PNG abrufen.
+Windows-Autostart und Laufwerk X: durch Ab- und Anmeldung prüfen.
+Die manuellen Betriebsprüfungen durch Richard stehen aus.
 
-Protokolliert werden unter anderem Job entdeckt/angelegt, gestartet, fertig, fehlerhaft, nach Neustart zurückgestellt sowie Start und Ende des Arbeiters. Warnungen zur Rechengenauigkeit werden ebenfalls festgehalten.
+Die [technische Spezifikation](../specs/stufe-3-technisch.md)
+und der [Implementierungsnachweis](implementierungsnachweis-stufe-3-teil-c.md)
+beschreiben Testzuordnung, bekannte Grenzen und offene Nachweise.
 
-Zusätzlich schreibt der Arbeiter `_JOBS/arbeiter.json` als Lebenszeichen. Darin stehen Zeitpunkt, aktueller Job (oder `null`) und ob der Arbeiter ordentlich beendet wurde.
+## Ergänzungen für 3C-08
 
-## 10. Einstellungen über mandelbrot.toml
+### Einen Job aus einer Vorlage manuell freigeben
 
-Die Einstellungen sind freiwillig. Ohne Datei gelten die eingebauten Standardwerte. Eine Vorlage liegt im Repository als `mandelbrot.beispiel.toml`.
+Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jobnamen ablegen. Alte Angaben `freigegeben` und bei einem neuen Job auch `angelegt` aus dem JSON entfernen. Ein übernommenes `freigegeben` würde den neuen Job nach dem alten Zeitpunkt einreihen. Unmittelbar vor dem sicheren Verschieben von `geplant` nach `neu` den Änderungszeitpunkt auf jetzt setzen. Dabei eine vorhandene Zieldatei unbedingt erhalten. Der Arbeiter übernimmt diesen Zeitpunkt in `freigegeben`. Bei der Kontrolle muss der Job gegenüber bereits früher freigegebenen Jobs später starten. Bestehende Jobs werden nicht automatisch umgeschrieben.
 
-Unter Windows im Hauptverzeichnis des Repositorys:
+### Arbeiterhalt und sichere Wiederaufnahme
+
+Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
+
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben; dann Konsole bzw. Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Die vorhandene Rückstellung bringt unterbrochene reguläre Jobs aus `laeuft` nach `neu`; beim nächsten Durchlauf werden sie erneut geprüft.
+
+### Lokale und SMB-Prüfung für K08
+
+Windows, die freigegebene Projekt-`.venv` und die Abhängigkeiten aus `requirements.txt` gemäß Einrichtung verwenden. Bei einer Aktualisierung nur die projektbezogene Umgebung nach freigegebenem Paketstand aktualisieren. Die Prüfungen aus dem isolierten AP7-Abbild starten. Testwurzel, Rechte, Laufwerkstyp und UNC-Zuordnung vorher prüfen. Für diesen Auftrag ist lokal `C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test` freigegeben. SMB verwendet die im [Plan](implementierungsplan-3c-08.md) freigegebene Wurzel `X:\_Test` mit verifizierter UNC-Zuordnung `\\FNSERVER001\fn-data\_Test`. Bei einer Abweichung die SMB-Prüfung vor Schreibzugriff abbrechen. Die Prüfungen öffnen keine reservierten Geräte.
 
 ```powershell
-Copy-Item mandelbrot.beispiel.toml mandelbrot.toml
+$env:KI_MANDEL_K08_MEDIUM = 'lokal'
+$env:KI_MANDEL_K08_TESTWURZEL = 'C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test'
+& $python -m pytest tests/test_k08_datentraeger.py --log-level=INFO -o junit_logging=all --junitxml "$nachweise\k08-lokal.xml" 2>&1 | Tee-Object "$nachweise\k08-lokal.txt"
+
+$env:KI_MANDEL_K08_MEDIUM = 'smb'
+$env:KI_MANDEL_K08_TESTWURZEL = 'X:\_Test'
+& $python -m pytest tests/test_k08_datentraeger.py --log-level=INFO -o junit_logging=all --junitxml "$nachweise\k08-smb.xml" 2>&1 | Tee-Object "$nachweise\k08-smb.txt"
 ```
 
-Die Vorlage enthält:
+`$python` bezeichnet den vollständigen Pfad zum freigegebenen `.venv\Scripts\python.exe`; `$nachweise` einen eigenen vorhandenen Unterordner im isolierten Nachweisbereich. Für beide Läufe bleiben Konfiguration, APPDATA, Ausgabe, Jobs, Ergebnisse und Events vom Betriebsbestand getrennt. Erwartet sind identische Fall-IDs und Exitcode 0. Reservierte Namen ergeben HTTP 400 mit deutscher Meldung und unverändertem Bestand. Zulässige Kontrolljobs ergeben HTTP 201 in `geplant` und HTTP 200 beim Wechsel nach `neu`. Die Gegenprobe mit einem sicheren Surrogat muss am Schutzwächter vor der Dateioperation stoppen. Die XML-Berichte enthalten Anfrage, Antwort und Dateibestand je Fall. SMB-Zuordnung und Dialekt soweit verfügbar sowie Commit und Hashliste des Prüfabbilds beim Nachweis ablegen.
 
-```toml
-[ordner]
-jobs = "_JOBS"
-ergebnisse = "_ERGEBNISSE"
-ereignisse = "_EVENTS"
-
-[server]
-adresse = "0.0.0.0"
-port = 8000
-
-[arbeiter]
-pause_sekunden = 2
-```
-
-Für den derzeit implementierten Teil A sind vor allem die drei Ordnerangaben und `pause_sekunden` relevant. Die Serverwerte sind für den vorgesehenen Job-Server reserviert; ein Job-Server ist in diesem Branch noch nicht enthalten.
-
-Pfade ohne Laufwerksangabe beziehen sich auf das Hauptverzeichnis, aus dem das Programm gestartet wird. Ein Pfad mit Laufwerk wird unverändert verwendet. Unbekannte Abschnitte oder Schlüssel führen zu einer Fehlermeldung.
-
-## 11. Windows-Autostart
-
-Der Autostart legt eine Datei `KI-Mandelbrot.cmd` im Autostart-Ordner des angemeldeten Windows-Benutzers an. Beim Anmelden startet diese Datei den Befehl `python -m mandelbrot start` im Projektverzeichnis.
-
-**Achtung:** Der Befehl `start` und der Job-Server sind im dokumentierten Branch noch nicht implementiert (Teil B steht aus). Der Autostart ist deshalb zwar als Funktion vorhanden, kann den vollständigen Betrieb von Arbeiter und Server in diesem Branch aber noch nicht herstellen. Für den aktuellen Teil A den Arbeiter direkt mit `arbeiter` starten.
-
-Status anzeigen:
-
-```powershell
-.venv\Scripts\python -m mandelbrot autostart
-```
-
-Autostart einschalten:
-
-```powershell
-.venv\Scripts\python -m mandelbrot autostart an
-```
-
-Autostart ausschalten:
-
-```powershell
-.venv\Scripts\python -m mandelbrot autostart aus
-```
-
-Die Funktion steht nur unter Windows zur Verfügung. Die Autostart-Datei wartet, bis das Projektverzeichnis erreichbar ist. Sie startet beim Anmelden des Benutzers, nicht als Windows-Dienst beim Hochfahren des PCs.
-
-## 12. Noch nicht verfügbare Funktionen aus Stufe 3
-
-Die fachliche Spec sieht einen Job-Server vor, über den Jobs aus dem Heimnetz angelegt, Status abgefragt sowie Ergebnislisten, Beschreibungen und Bilder abgerufen werden können. Die technische Spec kennzeichnet diesen Teil jedoch ausdrücklich als Teil B, der noch aussteht.
-
-Im Branch `stufe-3-jobs` fehlen daher derzeit:
-
-- `src/mandelbrot/server.py`,
-- die Befehle `server` und `start`,
-- die Server-Abhängigkeiten `fastapi`, `uvicorn` und `httpx`,
-- die Browser-Testseite des Job-Servers,
-- der Zugriff vom iPad bzw. einem anderen Gerät über das Heimnetz.
-
-Es gibt deshalb in diesem Stand noch keine HTTP-Adresse, über die Jobs angelegt oder Ergebnisse abgerufen werden können. Die in der Einstellungsdatei enthaltene Serveradresse und Portnummer allein stellen keinen Server bereit.
-
-## 13. Tests ausführen
-
-Die automatisierten Tests werden aus dem Hauptverzeichnis gestartet:
-
-```powershell
-.venv\Scripts\python -m pytest
-```
-
-Damit werden die Tests der vorhandenen Stufen ausgeführt. Die technische Spec von Stufe 3 nennt für Teil A unter anderem Tests zu Einstellungen, Jobprüfung, Warteschlange, Protokoll, Arbeiter und Autostart. Die Server-Tests und der vollständige Abnahmetest von Teil B stehen noch aus.
-
-## 14. Fehler und wichtige Hinweise
-
-- **Job wird nicht aufgegriffen:** Prüfen, ob die Datei unter `_JOBS/neu` liegt, auf `.json` endet und mindestens zwei Sekunden unverändert ist.
-- **Job landet in `fehler`:** Die Ursache steht in `_JOBS/fehler/<Jobname>.fehler.txt`.
-- **Job-Datei wird abgewiesen:** Mittelpunkt und Bildbreite müssen JSON-Zeichenketten sein, also in Anführungszeichen stehen. Unbekannte Felder sind unzulässig.
-- **Bildgröße fehlt:** Ohne `groesse` muss ein gültiges, bereits vorhandenes `elternbild` angegeben sein.
-- **Ergebnisname bereits vergeben:** Ein Jobname darf weder in einem der vier Jobstatusordner noch als Ergebnisordner vorhanden sein. Ein vorhandenes Ergebnis wird nicht überschrieben.
-- **Warnung zur Rechengenauigkeit:** Das Bild wird gerechnet; die Warnung erscheint im Protokoll und in den Laufmetadaten.
-- **Autostart auf Nicht-Windows:** Nicht verfügbar.
-- **Autostart startet nicht vollständig:** Im vorliegenden Branch fehlt der Befehl `start`; siehe Abschnitt 11.
-
-Eingabefehler werden auf Deutsch ausgegeben. Der Rückgabewert ist 2. Ein erfolgreich ausgeführter Befehl liefert 0.
-
-## 15. Grenzen des dokumentierten Entwicklungsstands
-
-- Stufe 2b (GPU/CUDA) ist in diesem Branch nicht implementiert; gerechnet wird auf dem Prozessor.
-- Stufe 3 liegt nur als Teil A vor. Der Job-Server und der gemeinsame Start von Arbeiter und Server fehlen.
-- Keine Web-App, Galerie oder grafische Ausschnittwahl; diese gehören zu Stufe 4.
-- Keine parallele Bearbeitung durch mehrere Arbeiter.
-- Keine Anmeldung und kein Zugriff außerhalb des Heimnetzes.
-- Keine Jobs zum nachträglichen Neueinfärben oder für Zoom-Serien.
-
-## 16. Zugehörige Projektdokumente
-
-- [README](../README.md)
-- [Stufenkonzept](../specs/stufenkonzept.md)
-- [Fachliche Spezifikation Stufe 2a](../specs/stufe-2a-fachlich.md)
-- [Technische Spezifikation Stufe 2a](../specs/stufe-2a-technisch.md)
-- [Fachliche Spezifikation Stufe 3](../specs/stufe-3-fachlich.md)
-- [Technische Spezifikation Stufe 3](../specs/stufe-3-technisch.md)
-- [Bedienungsanleitung Stufe 1](bedienungsanleitung-stufe-1.md)
+Für den vollständigen Windows-Regressionslauf die lokale Konfiguration beibehalten, AP7-Modulpfade im pytest-Prozess prüfen und die vollständige Suite mit isolierter pytest-Testwurzel ausführen. Für einen manuellen Kontrolllauf nur in einem isolierten Prüfprojekt die Kopie in `geplant` anlegen, wie oben freigeben und die Reihenfolge im Ereignisprotokoll prüfen. Einen Arbeiterhalt nur in einem isolierten Test mit sicher simulierter Ablagestörung auslösen. Soll sind der beschriebene Exitcode, die Diagnose, wartende Jobs und Verarbeitung nach Wiederaufnahme. Den tatsächlich ausgeführten Prüfumfang weist der [Korrekturnachweis](korrekturnachweis-3c-08.md) aus.

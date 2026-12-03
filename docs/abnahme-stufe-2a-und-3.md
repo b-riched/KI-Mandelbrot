@@ -98,3 +98,31 @@ Die Implementierung der nächsten Stufe wird freigegeben.
 - `docs/abnahme-stufe-2a--tiefenbild.txt`
 - `docs/abnahme-stufe-2a_und_3-ergebnisse.txt`
 - `README`
+
+## Nachtrag zur Zuordnung der Kriterien (03.12.2026)
+
+Die historischen Nummern und Ergebnisse oben bleiben als damalige Befunde erhalten. Die Zuordnung folgt dem Wortlaut der [aktuellen fachlichen Spezifikation](../specs/stufe-3-fachlich.md).
+
+| Historisches Kriterium | Aktueller Bezug und Reichweite |
+| --- | --- |
+| C1 Gültiger Job | C1. Das heutige Kriterium fordert zusätzlich sichere manuelle Freigabe aus `geplant`. |
+| C2 Fehlerbehandlung | C2. Lesbare Fehlermeldung und Verarbeitung des Folgejobs sind der gemeinsame Prüfgegenstand. |
+| C3 Wiederanlauf | C3. Der historische Nachweis war offen. |
+| C4 Job-Server, C5 iPad/Browser | Beide berühren C4. Die historische iPad-Prüfung deckt den heutigen Vertrag mit expliziter Freigabe, Status und Ergebnisabruf nur teilweise ab. |
+| C6 Elternbild | C5. Beide prüfen die Größenvererbung. Der historische Nachweis war offen. |
+| C7 Ereignisprotokoll | C6. Geprüft wurde ein Serienlauf; die vollständige Zuordnung der Einzelereignisse zum heutigen Soll ist aus dem historischen Protokoll nicht nachweisbar. |
+| C8 Frühere Tests | C8. Die 547 Tests sind der historische Stand. |
+| C9 Git-Marke | C9. Das spätere Tag vom 27.11.2026 belegt A/B. C9 für die Vollabnahme bleibt offen. |
+| Keine eindeutige historische Entsprechung | C7 Autostart sowie die später ergänzten C10 und C11. |
+
+Die inzwischen vorhandene Marke `stufe-2a` ergänzt den historischen Stand zu B9. Der damalige Vorbehalt zu B5 und die historische Abnahmeformulierung gelten als dokumentierte Befunde.
+
+## Nachtrag – verbindliche Abnahme Stufe 2a (03.12.2026)
+
+Die Projektleitung erklärt Stufe 2a am 03.12.2026 ausdrücklich als abgenommen. Die historischen Befunde bleiben unverändert dokumentiert.
+
+- B5: Wiederholung am RC1-Stand `186704011f04ca3069c6bdbe2ccef0a68e0e09e0` mit den Parametern aus Abschnitt 2.2. Die Projektleitung bestätigt WQHD (2560 × 1440), keine Klötzchen, Streifen oder künstlichen Wiederholungsmuster. Die Sichtprüfung durch ChatGPT bestätigt keine auffälligen Artefakte; die übermittelte Darstellung ist kein unabhängiger Nachweis der Originalauflösung. Der bisherige Vorbehalt ist für diese Abnahme aufgehoben; kein numerischer Genauigkeitsnachweis.
+- B9: Die vorhandene Marke `stufe-2a` (Ziel `85f9d1e`) wurde durch die Projektleitung bestätigt. Keine Änderung der Marke.
+- B1–B4 und B6–B8: Historische positive Nachweise gelten fort.
+
+**Stufe 2a: abgenommen.** Stufe 2b bleibt offen. Die Vollabnahme von Stufe 3 ist eine separate Entscheidung; siehe [Abschlussbericht Stufe 3](abschlussbericht-stufe-3.md).

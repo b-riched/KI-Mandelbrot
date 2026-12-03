@@ -40,6 +40,9 @@ def ablauf(tmp_path_factory):
     os.chdir(ordner)
     try:
         antworten["gesamt"] = seite.post("/api/jobs", json={**GESAMT, "name": "gesamt"})
+        assert main(["arbeiter", "--einmal"]) == 0
+        assert seite.get("/api/jobs/gesamt").json()["stand"] == "geplant"
+        assert seite.post("/api/jobs/gesamt/freigeben").status_code == 200
         # Fehlerhaft: keine Bildgröße und kein Elternbild (R19).
         antworten["abgewiesen"] = seite.post(
             "/api/jobs", json={"mitte_x": "-0.75", "mitte_y": "0", "breite": "1", "name": "ohne"}
@@ -53,6 +56,12 @@ def ablauf(tmp_path_factory):
 
         # Das Elternbild muss als Ergebnis da sein, bevor der Ausschnitt angelegt wird.
         antworten["ausschnitt"] = seite.post("/api/jobs", json={**AUSSCHNITT, "name": "ausschnitt"})
+        assert main(["arbeiter", "--einmal"]) == 0
+        assert seite.get("/api/jobs/ausschnitt").json()["stand"] == "geplant"
+        assert seite.post("/api/jobs/ausschnitt/freigeben").status_code == 200
+        assert seite.post("/api/jobs", json={
+            **AUSSCHNITT, "name": "unpassend", "groesse": "64x48",
+        }).status_code == 400
         _lasse_altern(werte)
         antworten["lauf_2"] = main(["arbeiter", "--einmal"])
     finally:
@@ -81,7 +90,7 @@ def test_c1_stand_der_jobs(ablauf):
     staende = {job["name"]: job["stand"] for job in seite.get("/api/jobs").json()}
     assert staende == {"gesamt": "fertig", "ausschnitt": "fertig", "von-hand": "fehler"}
     zustand = seite.get("/api/zustand").json()
-    assert zustand["jobs"] == {"neu": 0, "laeuft": 0, "fertig": 2, "fehler": 1}
+    assert zustand["jobs"] == {"geplant": 0, "neu": 0, "laeuft": 0, "fertig": 2, "fehler": 1}
     assert zustand["ergebnisse"] == 2 and zustand["arbeiter_aktiv"] is False
 
 
@@ -127,10 +136,10 @@ def test_ergebnisse_und_bild(ablauf):
 
 def test_c6_protokoll(ablauf):
     werte, seite, antworten = ablauf
-    assert ereignisse(werte, "gesamt") == ["angelegt", "gestartet", "fertig"]
-    assert ereignisse(werte, "ausschnitt") == ["angelegt", "gestartet", "fertig"]
+    assert ereignisse(werte, "gesamt") == ["angelegt", "freigegeben", "gestartet", "fertig"]
+    assert ereignisse(werte, "ausschnitt") == ["angelegt", "freigegeben", "gestartet", "fertig"]
     assert ereignisse(werte, "von-hand") == ["entdeckt", "gestartet", "fehler"]
-    assert ereignisse(werte, "-") == ["arbeiter gestartet", "arbeiter beendet"] * 2
+    assert ereignisse(werte, "-") == ["arbeiter gestartet", "arbeiter beendet"] * 4
     for zeile in protokollzeilen(werte):
         assert len(zeile) == 4
     # Die Zeiten in der Beschreibung des Laufs passen zum Protokoll.
@@ -138,3 +147,18 @@ def test_c6_protokoll(ablauf):
     angelegt = [z[0] for z in protokollzeilen(werte) if z[1:3] == ["gesamt", "angelegt"]]
     assert angelegt == [job["angelegt"]]
     assert job["angelegt"] <= job["gestartet"] <= job["fertig"]
+
+
+def test_c10_freigabereihenfolge(tmp_path):
+    from mandelbrot import arbeiter
+
+    werte = projekt(tmp_path)
+    seite = TestClient(server.erzeuge_app(werte))
+    for name in ("a", "b"):
+        assert seite.post("/api/jobs", json={**GESAMT, "name": name}).status_code == 201
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 0
+    assert len(seite.get("/api/jobs?stand=geplant").json()) == 2
+    for name in ("b", "a"):
+        assert seite.post(f"/api/jobs/{name}/freigeben").status_code == 200
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 2
+    assert [z[1] for z in protokollzeilen(werte) if z[2] == "gestartet"] == ["b", "a"]

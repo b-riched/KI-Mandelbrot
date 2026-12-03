@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import protokoll
+from . import jobs, protokoll
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 
 ENDUNG = ".json"
@@ -54,19 +54,46 @@ def jobs_im_stand(einstellungen: Einstellungen, stand: str) -> list[Path]:
     return sorted(p for p in ordner.iterdir() if p.is_file() and p.suffix == ENDUNG)
 
 
+def eingereiht_am(job_datei: Path) -> float:
+    try:
+        return jobs.zeitpunkt(jobs.lies(job_datei)["freigegeben"]).timestamp()
+    except (ValueError, KeyError, TypeError, OverflowError):
+        return job_datei.stat().st_mtime
+
+
+def aeltester(einstellungen: Einstellungen) -> Path | None:
+    return min(jobs_im_stand(einstellungen, "neu"),
+               key=lambda p: (eingereiht_am(p), p.name), default=None)
+
+
+def restfrist(job_datei: Path, mindestalter: float = MINDESTALTER) -> float:
+    return max(0.0, job_datei.stat().st_mtime + mindestalter - time.time())
+
+
 def naechster(einstellungen: Einstellungen, mindestalter: float = MINDESTALTER) -> Path | None:
-    """Der älteste Job aus 'neu', oder None, wenn keiner wartet (R20)."""
-    grenze = time.time() - mindestalter
-    wartend = [p for p in jobs_im_stand(einstellungen, "neu") if p.stat().st_mtime <= grenze]
-    if not wartend:
-        return None
-    return min(wartend, key=lambda p: (angelegt_am(p), p.name))
+    job = aeltester(einstellungen)
+    return job if job is not None and restfrist(job, mindestalter) == 0 else None
+
+
+def ohne_ueberschreiben(quelle: Path, ziel: Path) -> None:
+    """Auf Windows atomar umbenennen. Auf POSIX das Ziel exklusiv verlinken."""
+    if os.name == "nt":
+        try:
+            os.rename(quelle, ziel)
+        except PermissionError as fehler:
+            # SMB kann bei einem belegten Ziel WinError 5 statt 183 liefern.
+            if ziel.exists():
+                raise FileExistsError(f"Zieldatei bereits vorhanden: {ziel}") from fehler
+            raise
+    else:
+        os.link(quelle, ziel)
+        quelle.unlink()
 
 
 def verschiebe(einstellungen: Einstellungen, name: str, von: str, nach: str) -> Path:
     ziel = datei(einstellungen, nach, name)
     ziel.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(datei(einstellungen, von, name), ziel)
+    ohne_ueberschreiben(datei(einstellungen, von, name), ziel)
     return ziel
 
 

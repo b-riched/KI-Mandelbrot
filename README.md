@@ -129,8 +129,8 @@ Repo eingecheckt. Was die Befehle genau tun, steht in
 
 ### Jobs und Job-Server (Stufe 3)
 
-Ein Job ist eine Datei im Ordner `_JOBS/neu`. Der Dateiname ohne `.json` ist
-der Name des Jobs. Ein Beispiel für `_JOBS/neu/gesamt.json`:
+Ein neuer Job liegt als Datei in `_JOBS/geplant`. Erst die explizite Freigabe reiht ihn in `_JOBS/neu` ein. Der Dateiname ohne `.json` ist
+der Name des Jobs. Ein Beispiel für `_JOBS/geplant/gesamt.json`:
 
 ```json
 {
@@ -140,6 +140,12 @@ der Name des Jobs. Ein Beispiel für `_JOBS/neu/gesamt.json`:
   "groesse": "fullhd"
 }
 ```
+
+Bei manueller Freigabe die fertige Datei unmittelbar vor dem Verschieben
+mit `(Get-Item -LiteralPath $datei).LastWriteTimeUtc = [DateTime]::UtcNow`
+auf die aktuelle Zeit setzen und innerhalb desselben Laufwerks ohne
+Überschreiben nach `neu` verschieben. `freigegeben` muss dabei fehlen.
+Der Arbeiter wartet die Zwei-Sekunden-Frist des ältesten Jobs ab.
 
 Mittelpunkt und Bildbreite stehen in Anführungszeichen, damit keine
 Nachkommastelle verloren geht. Weitere Angaben wie `abbruchgrenze`,
@@ -162,14 +168,16 @@ Ordnernamen lassen sich ändern: `mandelbrot.beispiel.toml` nach
 Der Job-Server ist im Heimnetz ohne Anmeldung erreichbar, zum Beispiel vom
 iPad. `start` und `server` geben die Adresse aus, etwa
 `http://192.168.178.20:8000/docs`. Dort liegt eine Testseite, auf der sich
-alle Aufrufe ausprobieren lassen: Job anlegen, Stand abfragen, Ergebnisse
+alle Aufrufe ausprobieren lassen. Job anlegen, separat freigeben, Stand abfragen, Ergebnisse
 und Bilder abrufen. Sie ersetzt bis Stufe 4 die Bedienoberfläche. Das
 Gerät, das die Testseite öffnet, braucht dafür eine Internetverbindung.
 
 | Aufruf | Zweck |
 | --- | --- |
 | `GET /api/zustand` | Zahl der Jobs je Stand, Zahl der Ergebnisse, läuft der Arbeiter |
-| `POST /api/jobs` | Job anlegen, mit den Angaben wie in der Job-Datei und freiwillig `name` |
+| `POST /api/jobs` | Job planen, mit den Angaben wie in der Job-Datei und freiwillig `name` |
+| `POST /api/jobs/{name}/freigeben` | Geplanten Job explizit in die Warteschlange einreihen |
+| `GET /api/jobs?stand=geplant` | Geplante Jobs anzeigen |
 | `GET /api/jobs`, `GET /api/jobs/{name}` | Jobs mit Stand, bei gescheiterten mit dem Grund |
 | `GET /api/ergebnisse`, `GET /api/ergebnisse/{name}` | Ergebnisse und ihre Beschreibung |
 | `GET /api/ergebnisse/{name}/bild.png` | das Bild |
@@ -178,8 +186,15 @@ Beim ersten Start fragt die Windows-Firewall vermutlich, ob Python im Netz
 erreichbar sein darf. Für private Netze erlauben, sonst kommt das iPad
 nicht durch. Die Portnummer 8000 lässt sich in `mandelbrot.toml` ändern.
 
-Nach einem `git pull` auf diesen Stand einmal die neuen Pakete
-installieren: `python -m pip install -r requirements.txt`.
+Bei einem Wechsel von Teil A/B auf Teil C müssen alte Warteschlangendateien
+in `neu` und `laeuft` vor dem Start bei angehaltenem Server und Arbeiter
+über `migriere-jobs` geprüft, gesichert und umgestellt werden. API-Aufrufer
+brauchen nach dem Anlegen den separaten Freigabeaufruf und müssen den Stand
+`geplant` verarbeiten. Ein Kindbild darf ein anderes Raster mit demselben
+Seitenverhältnis wie sein Elternbild haben.
+
+Die [Bedienungsanweisung](docs/bedienungsanleitung-stufe-2a-2b-3.md)
+beschreibt Installation, Aktualisierung, Migration und Prüfschritte.
 
 ### Ein tiefes Bild zur Abnahme von Stufe 2a
 
@@ -193,12 +208,15 @@ python -m mandelbrot berechne --mitte-x=-0.743643887037151 --mitte-y=0.131825904
 
 ## Stand
 
-Stufe 0 (Fundament) ist abgenommen. Stufe 1 (Portierung der Pipeline nach
-Python) und Stufe 2a (Bildgrößen und freier Ausschnitt) sind gebaut und
-warten auf die Abnahme. Stufe 3 (Jobs und Server) ist gebaut: Jobs,
-Warteschlange, Arbeiter, Protokoll, Autostart und Job-Server. Auf Richards
-PC stehen noch der Zugriff vom iPad und der Autostart zur Prüfung aus. Die
-Specs liegen in [specs/](specs/).
+- **Stufe 0** (Fundament) wurde am 16.11.2026 abgenommen. Siehe [Abnahmeprotokoll](docs/abnahme-stufe-0.md).
+- **Stufe 1** (Python-Portierung) ist abgenommen. Siehe [Abnahmeprotokoll vom 18.11.2026](docs/abnahme-stufe-1.md).
+- **Stufe 2a** wurde am 03.12.2026 ausdrücklich abgenommen. Siehe [Abnahmenachtrag](docs/abnahme-stufe-2a-und-3.md).
+- **Stufe 2b** bleibt offen.
+- **Stufe 3 (Teile A, B und C)** wurde am 03.12.2026 durch die Projektleitung vollständig abgenommen. Der geprüfte Softwarestand ist durch das annotierte Tag `stufe-3-rc1` gesichert. Die frühere Teilabnahme A/B bleibt im [historischen Abnahmeprotokoll](docs/abnahme-stufe-2a-und-3.md) dokumentiert. Die endgültige Marke `stufe-3` wird nach der Repository-Konsolidierung gesondert aktualisiert. Siehe [Abschlussbericht mit Abnahmeerklärung](docs/abschlussbericht-stufe-3.md), [Abschlussnachweis 3C-09](docs/abschlussnachweis-3c-09.md) und [Folgeaufgaben](docs/folgeaufgaben-stufe-3.md).
+
+Die praktische Autostart- und Netzlaufwerksprüfung (C7/T8) sowie die Windows-Firewall-Erstfreigabe (T7) sind zurückgestellt. Der manuelle Start von Arbeiter und Server ist positiv geprüft und wird in späteren Stufen erneut geprüft. Die produktive Migration (F07) gehört zu einer gesonderten Betriebsübernahme.
+
+Die Spezifikationen liegen unter [specs/](specs/).
 
 ## Lizenz
 

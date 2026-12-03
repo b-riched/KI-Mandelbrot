@@ -1,0 +1,16 @@
+2026-12-03T10:15:42+01:00	-	arbeiter gestartet	
+2026-12-03T10:15:45+01:00	-	server gestartet	Port 60435
+2026-12-03T10:15:46+01:00	k12-normal	angelegt	über den Job-Server, geplant
+2026-12-03T10:15:46+01:00	k12-normal	freigegeben	
+2026-12-03T10:15:48+01:00	k12-normal	gestartet	
+2026-12-03T10:15:48+01:00	k12-normal	fertig	0.0 s, 48 x 32, Abbruchgrenze 1005
+2026-12-03T10:15:50+01:00	-	arbeiter beendet	
+2026-12-03T10:15:50+01:00	k12-wartend	angelegt	über den Job-Server, geplant
+2026-12-03T10:15:50+01:00	k12-wartend	freigegeben	
+2026-12-03T10:15:55+01:00	-	arbeiter gestartet	
+2026-12-03T10:15:55+01:00	k12-kollision	entdeckt	als Datei abgelegt
+2026-12-03T10:15:55+01:00	k12-kollision	gestartet	
+2026-12-03T10:15:55+01:00	k12-kollision	fertig	0.0 s, 48 x 32, Abbruchgrenze 1005
+2026-12-03T10:15:55+01:00	k12-wartend	gestartet	
+2026-12-03T10:15:55+01:00	k12-wartend	fertig	0.0 s, 48 x 32, Abbruchgrenze 1005
+2026-12-03T10:15:56+01:00	-	server beendet	

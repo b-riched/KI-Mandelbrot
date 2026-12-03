@@ -1,13 +1,15 @@
 """R21, R22, R23: der Arbeiter, vom Job bis zum Ergebnis."""
 
 import json
+import os
+from datetime import datetime, timezone
 import time
 
 import numpy as np
 import pytest
 from PIL import Image
 
-from mandelbrot import arbeiter, berechnen, warteschlange
+from mandelbrot import arbeiter, berechnen, einstellungen, jobs, protokoll, warteschlange
 from mandelbrot.kommandozeile import main
 from stufe3 import KLEIN, ereignisse, lege_ergebnis, lege_job, projekt, protokollzeilen
 
@@ -200,9 +202,9 @@ def test_ergebnis_erscheint_erst_wenn_es_vollstaendig_ist(werte, monkeypatch):
 
 def test_junge_datei_wird_erst_spaeter_gerechnet(werte):
     lege_job(werte, "frisch", alter=0)
-    assert arbeiter.arbeite(werte, einmal=True) == 0
-    assert warteschlange.stand_von(werte, "frisch") == "neu"
-    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
+    assert warteschlange.naechster(werte) is None
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "frisch") == "fertig"
 
 
 def test_schleife_wartet_und_endet_auf_wunsch(werte, monkeypatch):
@@ -268,3 +270,237 @@ def test_befehl_arbeiter_mit_fehlerhaften_einstellungen(tmp_path, monkeypatch, c
     (tmp_path / "mandelbrot.toml").write_text("[server]\nport = 0\n", encoding="utf-8")
     assert main(["arbeiter", "--einmal"]) == 2
     assert "port" in capsys.readouterr().err
+
+
+def test_schreibfehler_beim_manuellen_einreihen(werte, monkeypatch):
+    from mandelbrot import jobs
+
+    alt = lege_job(werte, "alt", alter=30)
+    jung = lege_job(werte, "jung")
+    vorher = alt.read_bytes()
+    versuche = []
+
+    def scheitert(datei, *args, **kwargs):
+        versuche.append(datei)
+        raise PermissionError("Datei gesperrt")
+
+    monkeypatch.setattr(jobs, "schreibe", scheitert)
+    with pytest.raises(arbeiter.JobAblagefehler, match="Aufnahme gescheitert"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert versuche == [alt] * 3
+    assert alt.read_bytes() == vorher and jung.is_file()
+    assert not list(werte.ergebnisse.iterdir())
+
+
+def test_manuell_geplant_und_h10(werte):
+    import os
+
+    lege_ergebnis(werte, "eltern", raster=(64, 48))
+    datei = lege_job(werte, "kind", {**KLEIN, "elternbild": "eltern"}, stand="geplant")
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert datei.is_file()
+    os.utime(datei, None)
+    warteschlange.verschiebe(werte, "kind", "geplant", "neu")
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
+    assert "48x32" in warteschlange.fehlertext_datei(werte, "kind").read_text(encoding="utf-8")
+    assert "freigegeben" not in ereignisse(werte, "kind")
+
+
+def test_abbruch_nach_veroeffentlichung(werte, monkeypatch):
+    echt = warteschlange.verschiebe
+
+    def unterbreche(einstellungen, name, von, nach):
+        if nach == "fertig":
+            raise KeyboardInterrupt
+        return echt(einstellungen, name, von, nach)
+
+    lege_job(werte, "job")
+    with monkeypatch.context() as m:
+        m.setattr(warteschlange, "verschiebe", unterbreche)
+        with pytest.raises(KeyboardInterrupt):
+            arbeiter.arbeite(werte, einmal=True)
+    bild = werte.ergebnisse / "job" / "bild.png"
+    vorher = bild.read_bytes()
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "job") == "fehler"
+    assert bild.read_bytes() == vorher
+
+
+def test_aufnahme_wiederholt_temporaeren_fehler(werte, monkeypatch):
+    from mandelbrot import jobs
+
+    alt = lege_job(werte, "alt", alter=30)
+    lege_job(werte, "jung")
+    echt = jobs.schreibe
+    versuche = []
+
+    def schreibe(datei, *args, **kwargs):
+        versuche.append(datei)
+        if len(versuche) == 1:
+            raise PermissionError("vorübergehend gesperrt")
+        return echt(datei, *args, **kwargs)
+
+    monkeypatch.setattr(jobs, "schreibe", schreibe)
+    assert arbeiter.arbeite(werte, einmal=True) == 2
+    assert versuche[:2] == [alt, alt]
+    fertig = [z[1] for z in protokollzeilen(werte) if z[2] == "fertig"]
+    assert fertig == ["alt", "jung"]
+
+
+def test_rueckstellung_mit_kollision_haelt_an(werte):
+    laeuft = lege_job(werte, "doppelt", stand="laeuft")
+    neu = lege_job(werte, "doppelt", roh='{"andere": true}')
+    vorher = laeuft.read_bytes(), neu.read_bytes()
+    with pytest.raises(arbeiter.JobAblagefehler, match="Rückstellung gescheitert"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert (laeuft.read_bytes(), neu.read_bytes()) == vorher
+
+
+def test_kurze_lesesperre_in_warteschlange(werte, monkeypatch):
+    alt = lege_job(werte, "alt")
+    echt = warteschlange.aeltester
+    versuche = []
+
+    def lese(einstellungen):
+        versuche.append(einstellungen)
+        if len(versuche) == 1:
+            raise PermissionError("kurz gesperrt")
+        return echt(einstellungen)
+
+    monkeypatch.setattr(warteschlange, "aeltester", lese)
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert not alt.exists()
+    assert warteschlange.stand_von(werte, "alt") == "fertig"
+
+@pytest.mark.parametrize("bestehende_freigabe", [False, True])
+def test_3c08_manuelle_freigabe_atomar(werte, monkeypatch, bestehende_freigabe):
+    angaben = dict(KLEIN)
+    if bestehende_freigabe:
+        angaben["freigegeben"] = "2024-01-02T03:04:05+01:00"
+    geplant = lege_job(werte, "probe", angaben, stand="geplant")
+    os.utime(geplant, ns=(1_750_000_000_123_456_700,) * 2)
+    zeit = geplant.stat()
+    neu = warteschlange.verschiebe(werte, "probe", "geplant", "neu")
+    erwartet = angaben.get("freigegeben") or datetime.fromtimestamp(
+        zeit.st_mtime, timezone.utc
+    ).isoformat(timespec="microseconds")
+    gewechselt = []
+    ersetzt = []
+    verschiebe = warteschlange.verschiebe
+    replace = os.replace
+
+    def tausche(teil, ziel):
+        if ziel != neu:
+            return replace(teil, ziel)
+        assert jobs.lies(ziel) == angaben
+        assert jobs.lies(teil) == dict(angaben, freigegeben=erwartet)
+        replace(teil, ziel)
+        assert jobs.lies(ziel)["freigegeben"] == erwartet
+        ersetzt.append(ziel)
+
+    def wechsle(einstellungen, name, von, nach):
+        if (von, nach) == ("neu", "laeuft"):
+            assert jobs.lies(neu)["freigegeben"] == erwartet
+            assert neu.stat().st_mtime_ns == zeit.st_mtime_ns
+            gewechselt.append(name)
+        return verschiebe(einstellungen, name, von, nach)
+
+    monkeypatch.setattr(jobs.os, "replace", tausche)
+    monkeypatch.setattr(warteschlange, "verschiebe", wechsle)
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
+    assert gewechselt == ["probe"]
+    assert ersetzt == ([] if bestehende_freigabe else [neu])
+    fertig = warteschlange.datei(werte, "fertig", "probe")
+    assert jobs.lies(fertig)["freigegeben"] == erwartet
+    assert fertig.stat().st_mtime_ns == zeit.st_mtime_ns
+    for datei in ("lauf.json", "bild.png", "roh.npy", "glatt.npy"):
+        assert (werte.ergebnisse / "probe" / datei).stat().st_size
+
+
+def test_3c08_wiederanlauf_sortiert_nach_persistierter_freigabe(werte, monkeypatch):
+    lege_job(werte, "erster", KLEIN, alter=120)
+
+    def unterbrechen(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(berechnen, "berechne_bild", unterbrechen)
+        with pytest.raises(KeyboardInterrupt):
+            arbeiter.arbeite(werte, einmal=True, mindestalter=0)
+    erster = warteschlange.datei(werte, "laeuft", "erster")
+    alte_freigabe = jobs.lies(erster)["freigegeben"]
+    zweitzeit = datetime.fromtimestamp(time.time() - 60, timezone.utc).isoformat()
+    zweiter = lege_job(werte, "zweiter", dict(KLEIN, freigegeben=zweitzeit), alter=60)
+    os.utime(erster, (time.time(), time.time()))
+    assert erster.stat().st_mtime > zweiter.stat().st_mtime
+    assert jobs.zeitpunkt(alte_freigabe) < jobs.zeitpunkt(zweitzeit)
+    starts = []
+    bearbeite = arbeiter.bearbeite
+
+    def starte(einstellungen, datei):
+        starts.append(datei.stem)
+        return bearbeite(einstellungen, datei)
+
+    monkeypatch.setattr(arbeiter, "bearbeite", starte)
+    assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 2
+    assert starts == ["erster", "zweiter"]
+    assert not erster.exists()
+    for name, zeit in (("erster", alte_freigabe), ("zweiter", zweitzeit)):
+        assert jobs.lies(warteschlange.datei(werte, "fertig", name))["freigegeben"] == zeit
+
+
+@pytest.mark.parametrize("folgestoerung", [None, "fehler", "arbeiter beendet", "lebenszeichen"])
+def test_3c08_unsicherer_wechsel_erhaelt_diagnose(werte, monkeypatch, capsys, folgestoerung):
+    name = "sicheres-surrogat"
+    quelle = lege_job(werte, name, dict(KLEIN, freigegeben="2024-01-02T03:04:05Z"))
+    original = quelle.read_bytes()
+    laeuft = warteschlange.datei(werte, "laeuft", name)
+    monkeypatch.setattr(einstellungen, "lade", lambda: werte)
+    erkannt = []
+
+    def namensregel(wert):
+        if wert == name:
+            erkannt.append(wert)
+            return True
+        return False
+
+    def unzulaessiger_zugriff(*args, **kwargs):
+        pytest.fail("Dateisystemzugriff nach Erkennung des unsicheren Jobnamens")
+
+    verschiebe = warteschlange.verschiebe
+    pfad = warteschlange.datei
+
+    def vor_erkennung(funktion, *args):
+        if erkannt:
+            unzulaessiger_zugriff()
+        return funktion(*args)
+
+    monkeypatch.setattr(jobs, "ist_windows_geraetename", namensregel)
+    monkeypatch.setattr(warteschlange, "datei", lambda *args: vor_erkennung(pfad, *args))
+    monkeypatch.setattr(warteschlange, "verschiebe", lambda *args: vor_erkennung(verschiebe, *args))
+    monkeypatch.setattr(warteschlange, "teilordner", unzulaessiger_zugriff)
+    monkeypatch.setattr(warteschlange, "fehlertext_datei", unzulaessiger_zugriff)
+    protokolliere = protokoll.schreibe
+    lebenszeichen = arbeiter.schreibe_lebenszeichen
+
+    def ereignis(einstellungen, job, art, *args, **kwargs):
+        if art == folgestoerung:
+            raise OSError("simulierter Protokollfehler")
+        return protokolliere(einstellungen, job, art, *args, **kwargs)
+
+    def signal(einstellungen, job, beendet=False):
+        if beendet and folgestoerung == "lebenszeichen":
+            raise OSError("simulierter Lebenszeichenfehler")
+        return lebenszeichen(einstellungen, job, beendet)
+
+    monkeypatch.setattr(protokoll, "schreibe", ereignis)
+    monkeypatch.setattr(arbeiter, "schreibe_lebenszeichen", signal)
+    assert main(["arbeiter", "--einmal"]) == 1
+    assert erkannt
+    assert laeuft.read_bytes() == original
+    assert not quelle.exists()
+    meldung = capsys.readouterr().err
+    assert name in meldung and "reservierter Windows-Gerätename" in meldung
+    assert "Wechsel nach fehler wäre unsicher" in meldung
+    if folgestoerung != "fehler":
+        assert "fehler" in ereignisse(werte, name)
