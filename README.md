@@ -212,8 +212,7 @@ python -m mandelbrot berechne --mitte-x=-0.743643887037151 --mitte-y=0.131825904
 - **Stufe 1** (Python-Portierung) ist abgenommen. Siehe [Abnahmeprotokoll vom 18.11.2026](docs/abnahme-stufe-1.md).
 - **Stufe 2a** wurde am 03.12.2026 ausdrücklich abgenommen. Siehe [Abnahmenachtrag](docs/abnahme-stufe-2a-und-3.md).
 - **Stufe 2b** bleibt offen.
-- **Stufe 3 A/B** ist teilabgenommen. Das annotierte Tag stufe-3 bezeichnet die Teilabnahme. Siehe [Abnahmeprotokoll](docs/abnahme-stufe-2a-und-3.md).
-- **Stufe 3 Teil C**: Implementierung, unabhängige V&V und ergänzende Prüfungen sind abgeschlossen. Geprüfter Softwarestand ist das annotierte Tag stufe-3-rc1. Die Vollabnahme durch die Projektleitung steht aus. Siehe [Abschlussbericht](docs/abschlussbericht-stufe-3.md) und [Folgeaufgaben](docs/folgeaufgaben-stufe-3.md).
+- **Stufe 3 (Teile A, B und C)** wurde am 03.12.2026 durch die Projektleitung vollständig abgenommen. Der geprüfte Softwarestand ist durch das annotierte Tag `stufe-3-rc1` gesichert. Die frühere Teilabnahme A/B bleibt im [historischen Abnahmeprotokoll](docs/abnahme-stufe-2a-und-3.md) dokumentiert. Die endgültige Marke `stufe-3` wird nach der Repository-Konsolidierung gesondert aktualisiert. Siehe [Abschlussbericht mit Abnahmeerklärung](docs/abschlussbericht-stufe-3.md), [Abschlussnachweis 3C-09](docs/abschlussnachweis-3c-09.md) und [Folgeaufgaben](docs/folgeaufgaben-stufe-3.md).
 
 Die praktische Autostart- und Netzlaufwerksprüfung (C7/T8) sowie die Windows-Firewall-Erstfreigabe (T7) sind zurückgestellt. Der manuelle Start von Arbeiter und Server ist positiv geprüft und wird in späteren Stufen erneut geprüft. Die produktive Migration (F07) gehört zu einer gesonderten Betriebsübernahme.
 
