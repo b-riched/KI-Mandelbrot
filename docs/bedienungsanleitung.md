@@ -1,0 +1,491 @@
+# Bedienungsanleitung – KI-Mandelbrot
+
+**Programmversion:** 0.3.0  
+**Stand:** Abgenommene Stufen 1, 2a und 3, 03.12.2026  
+**Paket:** `ki-mandelbrot`  
+**Bezugsstand:** `main`, Abnahme-Tag `stufe-3`.
+
+Diese fortlaufend gepflegte Anleitung beschreibt den aktuellen Funktionsumfang. Alle Befehle werden im Hauptverzeichnis des Repositorys ausgeführt. Historische Anleitungen bleiben bei [Stufe 1](stufe-1/bedienungsanleitung-stufe-1.md) und [Stufe 3](stufe-3/bedienungsanleitung-stufe-2a-2b-3.md) erhalten. Den aktuellen Abnahme- und Betriebsstatus dokumentiert der [Projektstatus](projektstatus.md).
+
+## 1. Funktionsumfang
+
+| Bereich | Funktion |
+| --- | --- |
+| Stufe 2a | Bildgröße frei wählen, Ausschnitt durch Mittelpunkt und Bildbreite beschreiben, Abbruchgrenze einstellen, gebrochene Abbruchwerte speichern. |
+| Stufe 2b | GPU-Berechnung ist nicht implementiert und bewusst zurückgestellt. Die Berechnung erfolgt auf dem Prozessor. |
+| Stufe 3 – Teile A–C | Jobs als JSON-Datei oder über die API planen, freigeben und berechnen lassen. |
+| Stufe 3 – Teile A–C | Jobstatus über Ordner, Fehlertexte und tägliches Ereignisprotokoll nachvollziehen. |
+| Stufe 3 – Teile A–C | Arbeiter und Server beim Anmelden über den Windows-Autostart starten lassen. |
+
+Die vier grundlegenden Befehle – `original`, `berechne`, `faerbe` und `vergleiche` – bleiben erhalten. Stufe 3 ergänzt `arbeiter`, `server`, `start`, `autostart` und `migriere-jobs`.
+
+## 2. Voraussetzungen und Installation
+
+- Python **3.12 oder neuer**
+- Abhängigkeiten gemäß `requirements.txt`, einschließlich FastAPI, Uvicorn und HTTPX
+- Git-Repository `b-riched/KI-Mandelbrot`, Branch `main`
+- Für `original` und `vergleiche`: die historischen Dateien im Verzeichnis `Org_Daten/`
+
+### Installation unter Windows
+
+PowerShell öffnen und in das Hauptverzeichnis des Repositorys wechseln:
+
+```powershell
+Set-Location -LiteralPath '<lokales Repository>'
+git switch main
+```
+
+Virtuelle Umgebung anlegen und Abhängigkeiten installieren:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+Falls das Repository noch nicht lokal vorhanden ist:
+
+```powershell
+git clone https://github.com/b-riched/KI-Mandelbrot.git
+cd KI-Mandelbrot
+git switch main
+```
+
+Unter macOS/Linux:
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+Die Zeile `-e .` in `requirements.txt` installiert das Projekt im Entwicklungsmodus. Vor einer Aktualisierung Server und Arbeiter beenden und Autostart verhindern; lokale Änderungen prüfen, `git switch main` und `git pull --ff-only` ausführen. Die freigegebenen Abhängigkeiten prüfen, bei Bedarf aktualisieren und die Modulherkunft mit `.venv\Scripts\python -c "import mandelbrot; print(mandelbrot.__file__)"` kontrollieren. Bei einer Altinstallation vor Betriebsstart Abschnitt 9 beachten.
+
+In den folgenden Windows-Beispielen wird der Interpreter der virtuellen Umgebung direkt als `.venv\Scripts\python` aufgerufen. Eine Aktivierung der Umgebung ist daher nicht erforderlich.
+
+## 3. Allgemeine Bedienung
+
+Alle Befehle beginnen mit:
+
+```powershell
+.venv\Scripts\python -m mandelbrot
+```
+
+Version und allgemeine Hilfe:
+
+```powershell
+.venv\Scripts\python -m mandelbrot --version
+.venv\Scripts\python -m mandelbrot --help
+```
+
+Hilfe zu einem einzelnen Befehl:
+
+```powershell
+.venv\Scripts\python -m mandelbrot berechne --help
+.venv\Scripts\python -m mandelbrot arbeiter --help
+.venv\Scripts\python -m mandelbrot autostart --help
+```
+
+Die Befehle müssen aus dem Hauptverzeichnis des Repositorys gestartet werden. Dort befinden sich unter anderem `Org_Daten` und – sofern angelegt – die Datei `mandelbrot.toml`. Die Pfade der Ergebnis- und Jobordner beziehen sich standardmäßig auf dieses aktuelle Verzeichnis.
+
+### 3.1 Historisches Originalbild erzeugen – `original`
+
+Mit diesem Befehl wird eine historische `.DAT`-Datei eingelesen und mit einer Farbpalette als PNG gespeichert.
+
+Beispiel:
+
+```powershell
+.venv\Scripts\python -m mandelbrot original Org_Daten/M0.DAT --palette 1
+```
+
+Parameter:
+
+| Parameter | Bedeutung |
+| --- | --- |
+| `DATEI` | Pflicht: Pfad zur `.DAT`-Datei. |
+| `--palette N` | Palette 0 bis 3; Standard ist 1. |
+| `--faktor N` | Koordinatenfaktor der Kopfzeile. Nur erforderlich, wenn die Datei nicht in der eingebauten Lesetabelle enthalten ist. Muss größer als 0 sein. |
+| `--name NAME` | Name des Ergebnisordners unter `ausgabe/`. |
+| `--ueberschreiben` | Ersetzt einen bereits vorhandenen Ergebnisordner gleichen Namens. |
+
+Die fünf bekannten Originaldateien und ihre Faktoren:
+
+| Datei | Faktor |
+| --- | ---: |
+| `M0.DAT` | 1000 |
+| `M01.DAT` | 1000 |
+| `M1.DAT` | 1000 |
+| `M11.DAT` | 1000 |
+| `M12.DAT` | 10000 |
+
+Für diese fünf Dateien wird der Faktor automatisch aus der Lesetabelle übernommen. Bei anderen Dateien im gleichen Dateiformat muss `--faktor` angegeben werden. Die Datei muss exakt 461.760 Bytes groß sein.
+
+Beispiel mit eigenem Namen und Palette 2:
+
+```powershell
+.venv\Scripts\python -m mandelbrot original Org_Daten/M12.DAT --palette 2 --name M12-gelb
+```
+
+Ein Original-Lauf enthält keine Abbruchwerte (`roh.npy`). Deshalb kann ein solcher Lauf später nur mit einer anderen Palette, nicht aber mit einer anderen Schwelle neu eingefärbt werden.
+
+### 3.2 Originale nachrechnen und vergleichen – `vergleiche`
+
+Ohne Dateiangabe werden alle fünf historischen Originale nachgerechnet:
+
+```powershell
+.venv\Scripts\python -m mandelbrot vergleiche
+```
+
+Es kann auch eine einzelne Datei angegeben werden:
+
+```powershell
+.venv\Scripts\python -m mandelbrot vergleiche Org_Daten/M1.DAT
+```
+
+Optionen:
+
+| Parameter | Bedeutung |
+| --- | --- |
+| `DATEI` | Optional: eine der fünf Dateien aus der eingebauten Lesetabelle. Ohne Angabe werden alle fünf Dateien bearbeitet. |
+| `--schwelle N` | Optionale numerische Schwelle. Ohne Angabe wird die für das jeweilige Original dokumentierte Schwelle von 1991 verwendet. `auto` ist bei diesem Befehl nicht zulässig. |
+| `--palette N` | Palette 0 bis 3 für die erzeugten Bilder; Standard ist 1. |
+| `--ueberschreiben` | Ersetzt vorhandene Vergleichsläufe gleichen Namens. |
+
+Für den Vergleich werden die Koordinaten und Standardschwellen aus der eingebauten Lesetabelle verwendet. Der Vergleich berechnet zwei Kennzahlen:
+
+- **Mengen-Übereinstimmung:** Anteil der Bildpunkte, bei denen Original und Neuberechnung dieselbe Aussage zur Zugehörigkeit zur Mandelbrot-Menge treffen.
+- **Stufen-Übereinstimmung:** Anteil der Bildpunkte, deren Farbstufe exakt übereinstimmt.
+
+Die Tabelle im Terminal zeigt je Datei Schwelle, gemessene Übereinstimmungen, Abnahmegrenzen und Urteil. Zusätzlich wird je Datei ein Laufordner `ausgabe/vergleich-<Dateiname>/` erzeugt. Darin befindet sich `vergleich.png` mit drei nebeneinanderliegenden Feldern: Original, Neuberechnung und Abweichungsdarstellung. Im rechten Feld sind gleiche Bildpunkte dunkelgrau und abweichende weiß.
+
+Die Abnahmegrenzen sind in der fachlichen Spezifikation festgelegt. Für M11 und M12 wird die Stufen-Übereinstimmung ausgewiesen, aber keine Mindestgrenze verlangt.
+
+## 4. Bilder berechnen
+
+### 4.1 Ausschnitt und Bildgröße
+
+Neben der historischen Eingabeform mit `xmin`, `xmax`, `ymin` und `ymax` gibt es die neue Form. Sie beschreibt ein Bild durch:
+
+- `--mitte-x`: x-Koordinate des Bildmittelpunkts,
+- `--mitte-y`: y-Koordinate des Bildmittelpunkts,
+- `--breite`: Breite des Ausschnitts in der Zahlenebene,
+- `--groesse`: Bildgröße in Bildpunkten.
+
+Beispiel für die Gesamtansicht in Full HD:
+
+```powershell
+.venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.75 --mitte-y=0 --breite=3.5 --groesse fullhd --name gesamt-hd
+```
+
+Koordinaten mit Gleichheitszeichen angeben, insbesondere bei negativen Zahlen. Dezimalangaben werden als Text in den Laufmetadaten erhalten.
+
+Die Bildmitte liegt bei den angegebenen Mittelpunktkoordinaten. Der Punktabstand ist waagerecht und senkrecht gleich; die Bildpunkte sind quadratisch. Die Bildhöhe des Ausschnitts ergibt sich aus dem Seitenverhältnis. Bilder dieser neuen Form stehen aufrecht: Die y-Koordinate wächst nach oben.
+
+Benannte Bildgrößen:
+
+| Name | Breite × Höhe |
+| --- | ---: |
+| `hd` | 1280 × 720 |
+| `fullhd` | 1920 × 1080 |
+| `wqhd` | 2560 × 1440 |
+| `ipad` | 2360 × 1640 |
+
+Eine andere Größe wird als `BREITExHÖHE` angegeben, zum Beispiel `800x600`. Jede Seite muss zwischen 16 und 10.000 Bildpunkten liegen. In der neuen Form ist `--groesse` Pflicht.
+
+Beispiel für einen kleineren Ausschnitt:
+
+```powershell
+.venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.7436 --mitte-y=0.1318 --breite=0.002 --groesse 800x600 --name ausschnitt
+```
+
+### 4.2 Abbruchgrenze
+
+Die Abbruchgrenze legt fest, wie viele Iterationen höchstens ausgeführt werden. Ohne Angabe gilt 1005. Zulässig sind ganze Zahlen von 10 bis 1.000.000.
+
+```powershell
+.venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.743643887037151 --mitte-y=0.131825904205330 --breite=0.000000000001 --groesse wqhd --abbruchgrenze 5000 --name tief
+```
+
+### 4.3 Statistik und Palette
+
+Die folgenden Optionen gelten für `berechne`:
+
+| Option | Bedeutung |
+| --- | --- |
+| `--schwelle N` | Ganze Zahl ab 0; steuert die Bildung der Statistikbereiche. |
+| `--schwelle auto` | Automatische Wahl der Schwelle; Standard. |
+| `--max-bereiche N` | Höchstzahl der Statistikbereiche, 1 bis 256; Standard 255. |
+| `--palette N` | Farbpalette 0 bis 3; Standard 1. |
+| `--name NAME` | Name des Ergebnisordners unter `ausgabe/`. Ohne Angabe wird ein Zeitname erzeugt. |
+| `--ueberschreiben` | Ersetzt einen vorhandenen Ergebnisordner gleichen Namens. |
+
+Beispiel:
+
+```powershell
+.venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.75 --mitte-y=0 --breite=3.5 --groesse hd --schwelle 20 --max-bereiche 255 --palette 2 --name gesamt-palette2
+```
+
+Die Optionen der neuen Form und die historische Form dürfen nicht gemischt werden. Die historische Form benötigt alle vier Angaben `--xmin`, `--xmax`, `--ymin` und `--ymax`; sie erzeugt weiterhin ein Raster von 480 × 480 Bildpunkten und behält die Bildlage von 1991 bei. Auch in dieser Form kann `--abbruchgrenze` verwendet werden.
+
+### 4.4 Grenze der Rechengenauigkeit
+
+Bei sehr kleinen Bildbreiten kann die Gleitkommarechnung benachbarte Bildpunkte nicht mehr unterscheiden:
+
+- Unterhalb einer Bildbreite von 10⁻¹² wird eine Warnung ausgegeben; die Berechnung läuft trotzdem.
+- Liegen benachbarte Spalten oder Zeilen auf derselben berechneten Koordinate, wird die Berechnung mit einem Eingabefehler abgewiesen.
+- Eine Warnung ist kein Fehler. Sie wird auf der Fehlerausgabe angezeigt; der Befehl kann trotzdem erfolgreich enden.
+
+Stufe 2a ist nicht für beliebig tiefe Zooms ausgelegt. Die Spezifikation verweist für tiefere Zooms auf eine spätere Stufe 7.
+
+## 5. Ergebnisdateien der direkten Kommandozeilenbefehle
+
+Berechnete Läufe werden weiterhin unter `ausgabe/<Name>/` abgelegt. Je nach Herkunft enthält der Ordner unter anderem:
+
+| Datei | Inhalt |
+| --- | --- |
+| `bild.png` | Gerendertes PNG-Bild. |
+| `lauf.json` | Beschreibung des Laufs einschließlich Koordinaten, Raster, Abbruchgrenze und Statistik. |
+| `roh.npy` | Ganze Abbruchwerte. |
+| `glatt.npy` | Gebrochene Abbruchwerte für Bilder der neuen Mittelpunkt-/Bildbreitenform. |
+| `stufen.npy` | Abgeleitete Farbstufen. |
+
+Die gebrochenen Abbruchwerte werden in Stufe 2a gespeichert, aber noch nicht für die Farbgebung verwendet. Die Einfärbung arbeitet weiterhin mit den ganzen Abbruchwerten.
+
+Ein Lauf aus Stufe 1 im Format 1 bleibt lesbar. Neue Läufe werden im Format 2 beschrieben. Ein Lauf der historischen Form hat kein `glatt.npy`.
+
+## 6. Vorhandene Läufe neu einfärben
+
+Der Befehl `faerbe` bleibt erhalten. Er rechnet die Mandelbrot-Menge nicht erneut, sondern verwendet die gespeicherten Farbstufen bzw. Abbruchwerte.
+
+```powershell
+.venv\Scripts\python -m mandelbrot faerbe ausgabe/gesamt-hd --palette 2 --name gesamt-rot
+```
+
+Optionen:
+
+| Option | Bedeutung |
+| --- | --- |
+| `--palette N` | Palette 0 bis 3; ohne Angabe wird die Palette des Ausgangslaufs übernommen. |
+| `--schwelle N` oder `auto` | Neue Statistikschwelle, sofern Abbruchwerte vorhanden sind. |
+| `--max-bereiche N` | Neue Höchstzahl der Statistikbereiche, 1 bis 256. |
+| `--name NAME` | Name des neuen Ergebnisordners. |
+| `--ueberschreiben` | Ersetzt einen vorhandenen Ergebnisordner gleichen Namens. |
+
+Der Ausgangslauf bleibt unverändert. Bei einem Lauf aus einer historischen Originaldatei sind keine Abbruchwerte vorhanden; dann kann nur die Palette geändert werden. Die Angabe von `--schwelle` oder `--max-bereiche` führt in diesem Fall zu einem Fehler.
+
+### 6.1 Farbpaletten
+
+Es stehen vier aus dem Original übernommene Paletten zur Verfügung:
+
+| Nummer | Farbverlauf |
+| ---: | --- |
+| 0 | Schwarz über Blau und Hellblau nach Weiß; ab Farbe 88 Weiß. |
+| 1 | Schwarz über Blau, Violett und Rot nach Gelb; ab Farbe 208 Gelb. |
+| 2 | Schwarz über Rot und Gelb nach Hellgelb; ab Farbe 113 Schwarz. |
+| 3 | Identisch mit Palette 1. |
+
+Palette 1 ist die Standardeinstellung. Farbstufen über 255, die in historischen Originaldateien vorkommen können, werden mit Palettenfarbe 255 dargestellt.
+
+## 7. Stufe 2b – Grafikkarte
+
+Der GPU-Rechenkern ist nicht implementiert. Die Stufe ist bewusst zurückgestellt, bis Bedarf und Zweck geklärt sind. Eine spätere GPU-Unterstützung bleibt optional; der CPU-Rechenweg muss erhalten bleiben. Derzeit gibt es keinen GPU-Auswahlparameter. Alle beschriebenen Berechnungen erfolgen auf der CPU.
+
+## 8. Jobs planen und freigeben
+
+Der Dateiname ohne `.json` ist der eindeutige Jobname. Die konfigurierten
+Jobordner enthalten `geplant`, `neu`, `laeuft`, `fertig` und `fehler`.
+Server und Arbeiter legen fehlende Ordner an. Nur freigegebene Jobs warten
+in `neu` auf den Arbeiter. Das vollständige Ergebnis liegt unter
+`_ERGEBNISSE/<Jobname>/`, der Fehlergrund unter
+`_JOBS/fehler/<Jobname>.fehler.txt`.
+
+### 8.1 Job über die Testseite oder API planen
+
+Starte `.venv\Scripts\python.exe -m mandelbrot start` im Projektordner.
+Öffne die angezeigte Adresse mit `/docs`. Swagger UI benötigt eine
+Internetverbindung. Die direkten HTTP-Aufrufe funktionieren im Heimnetz
+auch ohne Internet. Öffne `POST /api/jobs` und verwende **Try it out**
+und **Execute** mit einem JSON-Objekt wie diesem.
+
+```json
+{"name":"gesamt","mitte_x":"-0.75","mitte_y":"0","breite":"3.5","groesse":"fullhd"}
+```
+
+Erwartet sind HTTP 201 und `stand: geplant`. Die Namen `geplant`,
+`angelegt` und `freigegeben` sind als Anfragedaten unzulässig. Erst
+`POST /api/jobs/gesamt/freigeben` liefert HTTP 200 mit `stand: neu`.
+Ein ungültiger geplanter Job bleibt bei HTTP 400 geplant. HTTP 404
+meldet einen unbekannten Namen, HTTP 409 einen anderen Stand
+oder einen Namenskonflikt. Bei einer unklaren Antwort zuerst
+`GET /api/jobs/gesamt` abfragen. Auch bei einem Protokollausfall
+nach dem Wechsel bleibt die Freigabe wirksam.
+
+`GET /api/jobs?stand=geplant` listet geplante Jobs. `GET /api/zustand`
+zählt alle fünf Stände. Nach `fertig` lassen sich `lauf.json` und
+das Bild über `GET /api/ergebnisse/gesamt` und
+`GET /api/ergebnisse/gesamt/bild.png` abrufen. Bestehende API-Aufrufer
+müssen die neue Freigabe und den zusätzlichen Stand berücksichtigen.
+
+`mitte_x`, `mitte_y` und `breite` sind Dezimaltexte. Die zulässigen
+Jobfelder und Standardwerte stehen in der [fachlichen Spezifikation](../specs/stufe-3-fachlich.md).
+Ohne `groesse` übernimmt ein Job das Raster seines vorhandenen Elternbilds.
+Unter einem Elternbild mit `fullhd` passt `hd`, während `ipad` mit einer
+Meldung zu beiden Rastergrößen abgewiesen wird.
+
+### 8.2 Manuell planen und freigeben
+
+Speichere eine vollständige UTF-8-JSON-Datei ohne `name` und ohne
+`freigegeben` in `geplant`. Verwende dieselben fachlichen Angaben
+wie im API-Beispiel. Vermeide unter Windows reservierte Gerätenamen,
+abschließende Punkte und Steuerzeichen. Namen, die sich nur in der
+Großschreibung unterscheiden, können dieselbe Datei bezeichnen.
+
+Verschiebe sie erst bei der gewünschten Freigabe. Nutze im
+Projektordner die konfigurierten Pfade der beiden Stände. Das
+folgende Beispiel verwendet die Standardpfade.
+
+```powershell
+$datei = (Get-Item -LiteralPath '_JOBS/geplant/gesamt.json').FullName
+$ziel = Join-Path (Get-Item -LiteralPath '_JOBS/neu').FullName 'gesamt.json'
+(Get-Item -LiteralPath $datei).LastWriteTimeUtc = [DateTime]::UtcNow
+[IO.File]::Move($datei, $ziel)
+```
+
+Quelle und Ziel müssen auf demselben Laufwerk liegen. `File.Move`
+scheitert bei bestehendem Ziel. Nach einem abgebrochenen API-Versuch
+kann die geplante Datei bereits `freigegeben` enthalten. Entferne
+das Feld vor einer manuellen Freigabe. Greife nicht gleichzeitig
+manuell und über die API auf denselben Jobnamen zu. Zum Verwerfen
+eines geplanten Jobs kann die Datei in `geplant` von Hand gelöscht werden.
+
+Der Arbeiter sortiert nach Freigabezeit, bei Gleichstand nach Name.
+Bei einer manuellen Freigabe übernimmt er den Änderungszeitpunkt.
+Der älteste Job muss zwei Sekunden unverändert sein und kann nicht
+überholt werden. Auch `arbeiter --einmal` wartet diese Restfrist ab.
+Bei manueller Freigabe erscheint kein Ereignis `freigegeben` im Log.
+
+## 9. Migration eines Bestands aus Teil A/B
+
+Die produktive Umstellung erfordert eine gesonderte Freigabe. Halte
+Server und Arbeiter an und verhindere Autostart während des Vorgangs.
+Führe beide Schritte aus dem Projektordner mit derselben Konfiguration
+wie im späteren Betrieb aus. Der Sicherungsordner muss neu und außerhalb
+der Job-, Ergebnis- und Protokollordner liegen.
+
+```powershell
+.venv\Scripts\python.exe -m mandelbrot migriere-jobs --pruefen
+.venv\Scripts\python.exe -m mandelbrot migriere-jobs --sicherung '<neuer Sicherungsordner>'
+```
+
+Die Vorprüfung schreibt keine Dateien. Ist kein Job umzustellen und liegen keine Konflikte vor, entfällt die Migration einschließlich ihrer Sicherung. Bei der produktiven Betriebsfreigabe am 03.12.2026 war dies der Fall; siehe [Projektstatus](projektstatus.md). Sie listet die alten
+Warteschlangeneinträge und meldet doppelte Namen, ungültige Zeitwerte
+und unlesbare Dateien. Bei ungeklärten Konflikten bleibt der Betrieb
+angehalten. Der zweite Aufruf sichert die Dateien aus `neu` und `laeuft`
+einschließlich Änderungszeiten, verifiziert die Sicherung, ergänzt
+fehlende Freigabezeiten und prüft anschließend Bestand, Zeiten und
+Reihenfolge. Bewahre die Sicherung mit ihrer Ordnerstruktur auf.
+Zur Wiederherstellung bei angehaltenen Prozessen die exakten Dateien
+mit ihren Änderungszeiten in ihre ursprünglichen Stände zurückkopieren.
+Nach einer Unterbrechung zuerst erneut vorprüfen und einen neuen
+Sicherungsordner für den erneuten Aufruf wählen. Bereits gesetzte
+Freigabezeiten bleiben erhalten. Vergleiche die Bestandsmeldung und
+starte erst nach erfolgreicher Prüfung wieder.
+
+## 10. Konfiguration, Betrieb und Diagnose
+
+Ohne `mandelbrot.toml` gelten `_JOBS`, `_ERGEBNISSE` und `_EVENTS`,
+die Serveradresse `0.0.0.0`, Port 8000 und zwei Sekunden Abfragepause.
+Die Vorlage `mandelbrot.beispiel.toml` dokumentiert die Abschnitte
+`[ordner]`, `[server]` und `[arbeiter]`. Relative Pfade beziehen sich
+auf den Projektordner. Für rein lokalen Zugriff ist `127.0.0.1`
+einstellbar. Beim iPad-Test die Windows-Firewall für private Netze prüfen. Die API hat keine Anmeldung; nur in vertrauenswürdigen privaten Netzen betreiben, nicht ins Internet freigeben.
+
+`arbeiter` rechnet dauerhaft, `arbeiter --einmal` arbeitet die
+Warteschlange ab und `server` startet nur die API. `start` startet beide
+Prozesse. `autostart an` und `autostart aus` schalten den Windows-Autostart
+beim Anmelden um. Die Autostart-Datei wartet auf das Projektverzeichnis.
+Die praktische Autostart-Prüfung einschließlich der Verfügbarkeit eines Netzlaufwerks beim Anmelden ist zurückgestellt (C7/T8).
+
+Das Tagesprotokoll in `_EVENTS` enthält Zeit, Jobname, Ereignis und Text.
+Ein Serverjob erhält `angelegt` und bei erfolgreicher Protokollierung
+`freigegeben`. Der Arbeiter protokolliert Start, Ende und Fehler und
+schreibt sein Lebenszeichen nach `_JOBS/arbeiter.json`. R15-Warnungen
+erscheinen im Protokoll und in `lauf.json`.
+
+Nach einem Abbruch während der Berechnung stellt der Arbeiter den
+Job mit seiner bisherigen Einreihungszeit zurück. Ist das vollständige
+Ergebnis bereits veröffentlicht und liegt der Job noch in `laeuft`,
+führt die erneute Aufnahme wegen des vorhandenen Ergebnisses zu
+`fehler`. Das vollständige Ergebnis bleibt erhalten. Bei einem
+Dateisystemkonflikt mit belegtem Job-Ziel beide Dateien prüfen und den
+Konflikt klären. Der Arbeiter meldet den Abbruch mit Exitcode 1.
+Nach hartem Prozessende kann das letzte Lebenszeichen bis zum Neustart
+einen laufenden Arbeiter anzeigen.
+
+## 11. Installation, Aktualisierung und Prüfungen
+
+Python ab 3.12 verwenden. Die Installation in die bestehende virtuelle
+Umgebung und die Prüfung des Interpreters erfolgen wie in Abschnitt 2.
+Bei einer neuen Einrichtung `.venv` anlegen und aus dem Projektordner
+`.venv\Scripts\python.exe -m pip install -r requirements.txt` ausführen.
+Bei der Aktualisierung den für die Umgebung freigegebenen Paketstand
+beachten. Der abgenommene Teil C benötigte gegenüber A/B keine zusätzlichen Pakete.
+
+Die vollständige Suite mit `.venv\Scripts\python.exe -m pytest`
+in einer isolierten Kopie des Quellstands starten. Ausgaben,
+`APPDATA` und temporäre Jobordner auf den Testbereich begrenzen.
+Vor und nach dem Lauf die Modulpfade von `mandelbrot`, `jobs`,
+`warteschlange`, `arbeiter` und `server` aus der Testkopie belegen.
+Erwartet sind Exitcode 0, keine fehlgeschlagenen oder übersprungenen
+Tests und keine neuen ungeklärten Warnungen.
+
+Für manuelle Betriebsprüfungen separate Testordner konfigurieren.
+Einen API-Job beim laufenden Arbeiter planen und nach einem Neustart
+weiterhin in `geplant` vorfinden. Anschließend freigeben, die
+Statuswechsel und das Ergebnis prüfen. Einen zweiten Job manuell
+freigeben und auf den erwarteten Protokollverlauf prüfen. Eine
+Berechnung mit Strg+C unterbrechen und nach Neustart fertigstellen.
+Am iPad `/docs` öffnen, planen, freigeben und das PNG abrufen.
+Windows-Autostart und Netzlaufwerk durch Ab- und Anmeldung prüfen, sobald C7/T8 wieder aufgenommen werden. Der manuelle Start, C4 am iPad und K12 wurden positiv geprüft; die Firewall-Erstfreigabe T7 bleibt zurückgestellt. Weitere Prüfgrenzen stehen im [Projektstatus](projektstatus.md) und [Abschlussbericht](stufe-3/abschlussbericht-stufe-3.md).
+
+Die [technische Spezifikation](../specs/stufe-3-technisch.md)
+und der [Implementierungsnachweis](stufe-3/implementierungsnachweis-stufe-3-teil-c.md)
+beschreiben Testzuordnung, bekannte Grenzen und offene Nachweise.
+
+## Ergänzungen für 3C-08
+
+### Einen Job aus einer Vorlage manuell freigeben
+
+Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jobnamen ablegen. Alte Angaben `freigegeben` und bei einem neuen Job auch `angelegt` aus dem JSON entfernen. Ein übernommenes `freigegeben` würde den neuen Job nach dem alten Zeitpunkt einreihen. Unmittelbar vor dem sicheren Verschieben von `geplant` nach `neu` den Änderungszeitpunkt auf jetzt setzen. Dabei eine vorhandene Zieldatei unbedingt erhalten. Der Arbeiter übernimmt diesen Zeitpunkt in `freigegeben`. Bei der Kontrolle muss der Job gegenüber bereits früher freigegebenen Jobs später starten. Bestehende Jobs werden nicht automatisch umgeschrieben.
+
+### Arbeiterhalt und sichere Wiederaufnahme
+
+Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
+
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben; dann Konsole bzw. Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Die vorhandene Rückstellung bringt unterbrochene reguläre Jobs aus `laeuft` nach `neu`; beim nächsten Durchlauf werden sie erneut geprüft.
+
+### Lokale und SMB-Prüfung für K08
+
+Die bisherige Testkonfiguration enthält noch fest vorgegebene, rechnerabhängige Testwurzeln. NB02 (siehe [Folgeaufgaben](folgeaufgaben.md)) muss diese parametrisieren; die Schutz- und Identitätsprüfungen bleiben verbindlich. Bis dahin nur die tatsächlich für den jeweiligen Prüflauf freigegebene Umgebung verwenden. Die historischen Kommandos und Nachweise stehen im [Implementierungsplan 3C-08](stufe-3/implementierungsplan-3c-08.md), [historischen Handbuch](stufe-3/bedienungsanleitung-stufe-2a-2b-3.md) und [Testnachweis](stufe-3/testnachweise/3c-08-testnachweise.md). Keine beliebigen Testpfade einsetzen und keine Schutzprüfung umgehen.
+
+Für die Abnahme sind 826 bestandene Tests im BL-1-Lauf und jeweils 20 lokale/SMB-K08-Fälle dokumentiert. Die bekannten Prüfgrenzen und die noch offenen Folgeaufgaben bleiben bestehen. Siehe [RC1-Nachweise](stufe-3/testnachweise/rc1-testnachweise.md).
+
+## 12. Rückgabewerte und Schutz vorhandener Ergebnisse
+
+| Rückgabewert | Bedeutung |
+|---:|---|
+| 0 | Erfolgreicher Befehl. |
+| 1 | Unter anderem verfehlte Vergleichs-Abnahmegrenze oder kontrollierter Arbeiterhalt bei Ablagekonflikten. |
+| 2 | Eingabefehler bzw. ungültige Kommandozeilenangabe. |
+
+`--ueberschreiben` ersetzt bei den direkten Bildbefehlen den bestehenden Laufordner vollständig. Nur bewusst verwenden. Ein neuer Name erhält den bisherigen Lauf. Für Job-Zustandswechsel gilt dagegen kein Überschreiben; Konflikte sind vor einem Wiederanlauf zu klären. Originaldaten und Originalquellen bleiben unangetastet.
+
+## 13. Weiterführende Dokumente
+
+- [Dokumentationsübersicht](README.md)
+- [Projektstatus](projektstatus.md)
+- [Folgeaufgaben](folgeaufgaben.md)
+- [Stufenkonzept](../specs/stufenkonzept.md)
+- [Fachliche Spezifikation Stufe 1](../specs/stufe-1-fachlich.md)
+- [Fachliche Spezifikation Stufe 2a](../specs/stufe-2a-fachlich.md)
+- [Fachliche Spezifikation Stufe 3](../specs/stufe-3-fachlich.md)
+- [Technische Spezifikation Stufe 3](../specs/stufe-3-technisch.md)
