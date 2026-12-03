@@ -1,0 +1,43 @@
+# Projektstatus
+
+Stand: 03.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
+
+| Stufe | Status | Nachweis |
+|---|---|---|
+| 0 | Abgenommen am 16.11.2026 | [Abnahme](stufe-0/abnahme-stufe-0.md) |
+| 1 | Abgenommen am 18.11.2026 | [Abnahme](stufe-1/abnahme-stufe-1.md) |
+| 2a | Vollständig abgenommen am 03.12.2026 | [Abnahmenachtrag](stufe-3/abnahme-stufe-2a-und-3.md) |
+| 2b | Bewusst zurückgestellt | GPU-Einsatz erst bei geklärtem Bedarf und Zweck; GPU bleibt optional, CPU-Nutzung und andere Hardware dürfen nicht ausgeschlossen werden. |
+| 3 | Vollständig abgenommen am 03.12.2026; produktive Inbetriebnahme freigegeben | [Abschlussbericht](stufe-3/abschlussbericht-stufe-3.md), [3C-09](stufe-3/abschlussnachweis-3c-09.md) |
+| 4 | Noch nicht begonnen | [Stufenkonzept](../specs/stufenkonzept.md) |
+
+## Abnahmemarken Stufe 3
+
+| Annotiertes Tag | Zielcommit | Bedeutung |
+|---|---|---|
+| `stufe-3-ab` | `d0c739442226f750edeb1848104e2e1f3fccbd8a` | Historische Teilabnahme A/B |
+| `stufe-3-rc1` | `186704011f04ca3069c6bdbe2ccef0a68e0e09e0` | Geprüfter Release Candidate |
+| `stufe-3` | `c8c93af592047ee4af7b2cc5bea30c062ac46ba0` | Vollabnahme und Konsolidierung (PR #14) |
+
+C9 ist durch die von der Projektleitung bestätigte Aktualisierung der endgültigen Marke erfüllt. Die Tags werden durch die spätere Dokumentationsreorganisation nicht verändert.
+
+## F07 – produktive Betriebsübernahme
+
+Am 03.12.2026 bestätigte die Projektleitung den Stillstand von Server und Arbeiter sowie fehlenden Autostart. Der lokale Hauptbranch war sauber und entsprach dem Tag `stufe-3`. Python 3.14.10 aus der produktiven virtuellen Umgebung und die Modulherkunft wurden geprüft. Ein veralteter PYTHONPATH aus einem Testlauf wurde aus der Sitzung entfernt. Ohne mandelbrot.toml gelten die Standardordner, Port 8000, Adresse 0.0.0.0 und zwei Sekunden Arbeiterpause.
+
+Die schreibfreie Vorprüfung `python -m mandelbrot migriere-jobs --pruefen` ergab:
+
+```
+Bestand: 0 lesbar, 0 umzustellen, 0 Konflikte
+Exitcode: 0
+```
+
+Eine Migration und die zugehörige Migrationssicherung entfielen. Die Projektleitung bestätigte die Bereinigung der vier bekannten produktiven Testjobs und gab die produktive Inbetriebnahme frei. Damit ist F07 abgeschlossen; ein tatsächlicher produktiver Neustart nach dieser Freigabe ist hier nicht als ausgeführt belegt.
+
+## Konsolidierung und Bereinigung
+
+Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand wurde geprüft. Unversionierte Dokumente und Originalprüfnachweise wurden außerhalb des Repositorys gesichert. Zwölf temporäre Entwicklungs- und Testverzeichnisse sowie weitere pytest- und Language-Server-Arbeitsverzeichnisse wurden laut Projektleitung gelöscht. Bei der Sicherung blieben 26 Dateien aus einer temporären Python-Umgebung und elf nicht lesbare pytest-Arbeits-/Cache-Verzeichnisse unverifiziert bzw. ungesichert; eine vollständig bytegleiche Sicherung aller temporären Daten wird nicht behauptet. Die zusätzlichen pytest-/Language-Server-Verzeichnisse wurden ohne vollständige Einzeldateiprüfung entfernt.
+
+## Verbleibende Arbeiten
+
+C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückgestellt. NB02 (Testpfade) und NB07 (Datenschutz) sind vor Stufe 4 zu bearbeiten. Die Dokumentationsreorganisation läuft separat; siehe [Folgeaufgaben](folgeaufgaben.md).
