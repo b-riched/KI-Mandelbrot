@@ -116,3 +116,13 @@ Die historischen Nummern und Ergebnisse oben bleiben als damalige Befunde erhalt
 | Keine eindeutige historische Entsprechung | C7 Autostart sowie die später ergänzten C10 und C11. |
 
 Die inzwischen vorhandene Marke `stufe-2a` ergänzt den historischen Stand zu B9. Der damalige Vorbehalt zu B5 und die historische Abnahmeformulierung gelten als dokumentierte Befunde.
+
+## Nachtrag – verbindliche Abnahme Stufe 2a (03.12.2026)
+
+Die Projektleitung erklärt Stufe 2a am 03.12.2026 ausdrücklich als abgenommen. Die historischen Befunde bleiben unverändert dokumentiert.
+
+- B5: Wiederholung am RC1-Stand `186704011f04ca3069c6bdbe2ccef0a68e0e09e0` mit den Parametern aus Abschnitt 2.2. Die Projektleitung bestätigt WQHD (2560 × 1440), keine Klötzchen, Streifen oder künstlichen Wiederholungsmuster. Die Sichtprüfung durch ChatGPT bestätigt keine auffälligen Artefakte; die übermittelte Darstellung ist kein unabhängiger Nachweis der Originalauflösung. Der bisherige Vorbehalt ist für diese Abnahme aufgehoben; kein numerischer Genauigkeitsnachweis.
+- B9: Die vorhandene Marke `stufe-2a` (Ziel `85f9d1e`) wurde durch die Projektleitung bestätigt. Keine Änderung der Marke.
+- B1–B4 und B6–B8: Historische positive Nachweise gelten fort.
+
+**Stufe 2a: abgenommen.** Stufe 2b bleibt offen. Die Vollabnahme von Stufe 3 ist eine separate Entscheidung; siehe [Abschlussbericht Stufe 3](abschlussbericht-stufe-3.md).
