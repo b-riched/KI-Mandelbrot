@@ -1,13 +1,13 @@
 # Folgeaufgaben des Projekts
 
-Stand: 03.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, nicht die ursprünglichen Fehlerbefunde F01–F07.
+Stand: 04.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, nicht die ursprünglichen Fehlerbefunde F01–F07.
 
 | ID | Aufgabe | Bezug / Status |
 |---|---|---|
 | FA-01 | Autostart einschließlich Netzlaufwerk beim Anmelden praktisch prüfen | C7/T8; zurückgestellt |
 | FA-02 | Firewall-Erstfreigabe praktisch prüfen | T7; zurückgestellt |
 | FA-03 | Manuellen Start von Arbeiter und Server in folgenden Stufen erneut prüfen | Aktuell positiv geprüft; wiederkehrende Regression |
-| FA-04 | Testwurzeln lokal/SMB durch menschliche Pfadfreigabe und explizite Laufzeitparameter festlegen; Plausibilitäts-, Bestands-, Kollisions- und Identitätsprüfungen; keine festen individuellen Pfade oder Umgebungssteuerung | NB-02; Rev. 03 freigegeben, Abnahme ausstehend |
+| FA-04 | Testwurzeln lokal/SMB durch menschliche Pfadfreigabe und explizite Laufzeitparameter festlegen; Plausibilitäts-, Bestands-, Kollisions- und Identitätsprüfungen; keine festen individuellen Pfade oder Umgebungssteuerung | NB-02; Korrekturauftrag nach Implementierungs-V&V freigegeben, Abnahme ausstehend |
 | FA-05 | Testprotokollierung mit exakten Aufrufen und Fallnamen standardisieren | NB-03 |
 | FA-06 | Private Pfade, Rechner-/Servernamen und andere private Angaben aus veröffentlichten Tests/Dokumenten entfernen; Repository bleibt öffentlich; Git-Historie separat bewerten, keine eigenmächtige Umschreibung | NB-07; gesonderter Datenschutzauftrag |
 | FA-07 | Datenschutzregel in AGENTS.md ergänzen | NB-07 |
@@ -26,6 +26,7 @@ Stand: 03.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, n
 | FA-20 | Kontrolliertes Beenden des separat neu gestarteten Testarbeiters nachweisen | K12-H02; kein offenes K12-Abnahmekriterium |
 | FA-21 | docs nach Stufen strukturieren, übergreifende Bedienungsanleitung konsolidieren, historische Anleitungen erhalten, Links prüfen | Erledigt laut Projektleitung am 03.12.2026; Konsolidierung in main am Ausgangscommit 9ad1dd9 nachgewiesen |
 | FA-22 | Produktive Testartefakte und lokale Prüfverzeichnisse nach Bestandserfassung und Freigabe bereinigen | Erledigt laut Projektleitung am 03.12.2026; Sicherungsausnahmen siehe Projektstatus |
+| FA-23 | Gemeinsame Konfigurationslogik für Produktivsoftware und Entwicklungs-/Testwerkzeuge schaffen; doppelte Auswertung ablösen | NB02 I-05; zurückgestellt bis zur nächsten relevanten Änderung der Konfigurationslogik |
 
 F07 ist abgeschlossen; keine Migration erforderlich. Siehe [Projektstatus](projektstatus.md). NB-10 bleibt als historischer Prozesshinweis dokumentiert; kein rückwirkender Planreview behauptet. Keine automatische Umsetzung oder Freigabe durch diese Liste.
 
