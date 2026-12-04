@@ -1,6 +1,6 @@
 # NB07 – Abschlussnachweis zur Datenschutzbereinigung
 
-Stand 04.12.2026. Grundlage sind die Bestandsaufnahme zu main c4132bcdc0b1ce6d3aba03d30b44b823d438a1d9 und der [freigegebene Auftrag](auftrag-nb07.md) mit D-01 bis D-06. Bearbeitung auf nb07-datenschutz, Ausgangscommit e0a0c4d2c8759d6ee2b9911a3c9f06a2adde6037. Nachprüfung und Entscheidungen der Projektleitung siehe Nachtrag; formelle Abnahme steht aus.
+Stand 04.12.2026. Grundlage sind die Bestandsaufnahme zu main c4132bcdc0b1ce6d3aba03d30b44b823d438a1d9 und der [freigegebene Auftrag](auftrag-nb07.md) mit D-01 bis D-06. Bearbeitung auf nb07-datenschutz, Ausgangscommit e0a0c4d2c8759d6ee2b9911a3c9f06a2adde6037. Nachprüfung, Entscheidungen und formelle Abnahme der Projektleitung siehe Nachträge.
 
 ## Aktueller Dateibaum
 
@@ -85,4 +85,8 @@ Codex legte eine lesende Nachprüfung zum Prüfcommit `8302b0aa4d0619dd45368f821
 - D-05: Die Projektleitung entscheidet, die Git-Historie einschließlich aller bestehenden Abnahme-Tags unverändert zu erhalten. Die verbleibende öffentliche Erreichbarkeit historischer privater Umgebungsangaben und personenbezogener Git-Metadaten einschließlich der vier Namens-/E-Mail-Kombinationen wird bewusst akzeptiert. Eine Löschung historischer Angaben wird nicht behauptet.
 - D-06: Die Projektleitung stimmt der Ergänzung der Veröffentlichungsprüfung um Git-Identitäten und Commit-/Tag-Nachrichten zu. Die entsprechende Regel ist in AGENTS.md ergänzt.
 
-Die abschließenden Änderungen betreffen ausschließlich die vereinbarte Datenschutzregel und die Status-/Entscheidungsdokumentation. Keine Änderung der geprüften Software oder Testnachweise; keine erneute Softwaretestausführung oder V&V erforderlich. Die lokale Sicherung und die Mustersuche wurden von ChatGPT nicht unabhängig geprüft. Formelle Abnahme und Mergefreigabe durch die Projektleitung stehen noch aus.
+Die abschließenden Änderungen betreffen ausschließlich die vereinbarte Datenschutzregel und die Status-/Entscheidungsdokumentation. Keine Änderung der geprüften Software oder Testnachweise; keine erneute Softwaretestausführung oder V&V erforderlich. Die lokale Sicherung und die Mustersuche wurden von ChatGPT nicht unabhängig geprüft. Zum Zeitpunkt dieses Nachtrags standen formelle Abnahme und Mergefreigabe durch die Projektleitung noch aus.
+
+## Formelle Abnahme – 04.12.2026
+
+Die Projektleitung hat auf die vorgelegte Empfehlung zur vollständigen Abnahme von NB07 und zur Übernahme von PR #18 nach main mit „abnahme erteilt“ geantwortet. NB07 ist damit unter Berücksichtigung der dokumentierten Prüfgrenzen und Entscheidungen D-01 bis D-06 vollständig abgenommen und zur Übernahme freigegeben. Abnahmestand vor diesem reinen Dokumentationsnachtrag: `f2a6f0f4ff2c1a040dd1a96184c57d95d29a73f2`. FA-06 und FA-07 sind abgeschlossen. Die Git-Historie und Abnahme-Tags bleiben unverändert; die öffentliche Erreichbarkeit historischer privater Angaben wird weiterhin akzeptiert. Eine erneute Softwaretestausführung ist für diesen Dokumentationsnachtrag nicht erforderlich.
