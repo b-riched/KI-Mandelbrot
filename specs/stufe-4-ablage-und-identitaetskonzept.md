@@ -1,147 +1,120 @@
-# Stufe 4 – Ablage- und Identitätskonzept
+# Stufe 4: Schlankes Ablage- und Betriebskonzept
 
 Stand: 04.12.2026
-Status: Spezifikationsentwurf zur unabhängigen V&V durch Claude; keine Implementierungsfreigabe.
-Bezugsstand der Gegenprüfung: 23951fc4e4cbe2320a8e6f525fd7dbe3f12296a8.
-Übergeordnet: [fachliche Spec](stufe-4-fachlich.md), [technische Spec](stufe-4-technisch.md), [AGENTS.md](../AGENTS.md).
+Status: Konsolidierter Entwurf zur abschließenden unabhängigen V&V; keine Implementierungsfreigabe.
+Grundlage: Claudes schlankes Konzept und Entscheidungen E1–E9 der Projektleitung.
+Ergänzt [fachliche Spec](stufe-4-fachlich.md) und [technische Spec](stufe-4-technisch.md). Ersetzt AI01–AI13 vollständig; Dateiname bleibt zur Erhaltung der Verweise unverändert.
 
-Dieses Dokument konkretisiert R30, R35–R38, R43–R44 und D02/D06/D08–D13/D18. Es ist ein neuer technischer Lösungsvorschlag als Reaktion auf die sechs MAJOR- und zwei MINOR-Befunde der statischen Codex-Gegenprüfung. Es dokumentiert Sollverhalten, keine bereits implementierten oder nachgewiesenen Eigenschaften. Die historischen Stufe-3-Spezifikationen und Abnahmemarken bleiben unverändert.
+## 1. Schutzziele und Betriebsannahmen
 
-## AI01 – Identität und Vertrauensgrenze
+S1: Kein vorhandenes Ergebnis wird überschrieben oder gelöscht.
+S2: Kein Job geht verloren; ein vollständig veröffentlichtes und eindeutig zugeordnetes Ergebnis wird nicht erneut berechnet. Abgebrochene Berechnungen ohne Ergebnis dürfen erneut ausgeführt werden.
+S3: Job- und Seriennamen sind eindeutig im gemeinsamen Namensraum.
+S4: Nach Prozessabbruch wird der Zustand nachvollziehbar wiederhergestellt oder ein Konflikt gemeldet; keine Zuordnung auf Verdacht.
 
-Jobname bleibt die globale fachliche ID für Ergebnis-URLs und Elternbildbeziehungen. Zusätzlich erhält jede neue oder erstmals kontrolliert übernommene Jobinstanz eine zufällige UUIDv4; jeder Veröffentlichungsversuch eine weitere UUIDv4. Jobname, Instanz-ID und Versuch-ID sind verschieden. Namenswiederverwendung nach Verwerfen erzeugt eine neue Instanz. Ein Ergebnis bleibt unveränderlich und blockiert die Wiederverwendung seines Namens.
+Ein Windows-Betriebsrechner, ein Server und ein Arbeiter, lokale oder SMB-Ablage. Mac/iPad sind Browserclients. Keine unkoordinierten externen Schreiber, kein Schutz gegen absichtliche Manipulation, keine Zusicherung bei physischem Datenträgerausfall oder Stromausfall des Speichers. Bei unklarer Netzantwort tatsächlichen Bestand neu lesen; bei fehlender Sicht keine destruktiven Aktionen.
 
-Die UUIDs, Zielzuordnung und Zustandsübergänge werden in einem internen Transaktionsjournal gespeichert (AI03), nicht als neue benutzereingebbare Jobfelder. R18 bleibt hinsichtlich der JSON-Eingabefelder unverändert. Neue Ergebnisordner erhalten zusätzlich eine interne Manifestdatei mit Instanz-/Versuch-ID, Ziel, Eingabe-Hash und Liste der erwarteten Dateien mit Größe und SHA-256. Die bestehenden lauf.json-Felder bleiben kompatibel. Ein Hash der unveränderten Jobdatei bzw. der dokumentiert kanonisierten fachlichen Eingabe bindet die Instanz an ihren Auftrag; serverseitig kontrollierte Zeitfelder sind getrennt zu behandeln. Fremde Änderungen am Auftrag sind keine Fortsetzung derselben Instanz.
+Das Dateisystem ist die maßgebliche Informationsquelle. Kein Transaktionsjournal, keine UUIDs, kein Manifest, kein verteilter Koordinator. Der Arbeiter hält eine exklusive lokale Prozesssperre außerhalb des Netzlaufwerks; ein zweiter Arbeiter startet nicht. Der Server serialisiert Anlage, Freigabe und Verwerfen mit seiner bestehenden Sperre. Nur eine Serverinstanz ist zulässig.
 
-Vertrauensgrenze: ein verwalteter Server und ein Arbeiter pro konfiguriertem Bestand, kooperierende Prozesse. Keine Garantie gegen absichtliche Manipulation durch Dritte mit Schreibzugriff auf die SMB-Ablage. Direkte manuelle Schreiboperationen sind während des Betriebs nicht zulässig (AI09). Dateisystem-Identität und Hash allein ersetzen keinen gegenseitigen Ausschluss.
+## 2. Ablage und Namen
 
-## AI02 – Namensräume und physische Ablage
+```text
+_ERGEBNISSE/
+  Serie-A/
+    Bild-001/
+      bild.png
+      lauf.json
+      ...
+  Bild-005/
+  Bild-006.teil/
+_JOBS/
+  geplant/
+  neu/
+  laeuft/
+  fertig/
+  fehler/
+  geloescht/
+```
 
-Neue Einzelbilder: Ergebniswurzel/Jobname/. Neue Serienbilder: Ergebniswurzel/Serienname/Jobname/. Genau diese beiden Ebenen. Seriennamen neuer Jobs entsprechen denselben Windows-kompatiblen Namensregeln wie Jobnamen, zusätzlich ASCII-Zeichen A–Z, a–z, 0–9, Bindestrich, Unterstrich, Punkt; erster Buchstabe bzw. erstes Zeichen alphanumerisch, kein abschließender Punkt, keine reservierten Geräte- oder internen Namen, kein .teil-Suffix. Keine stille Ersetzung, Kürzung oder Kodierung von Seriennamen. Bestehende freie Seriennamen bleiben als Metadaten lesbar. Die konkrete maximale Komponentenlänge ergibt sich aus der kleineren Grenze von 120 ASCII-Zeichen und den vorab geprüften Pfadbudgets für Ziel, temporären Namen und längste Ergebnisdatei; dieselben Budgets vor Planung und Arbeiteraufnahme prüfen. Bestehende gültige Jobnamen nicht umbenennen; für neue Jobnamen Windows-Regeln und kanonischen Vergleich anwenden.
+Jobname bleibt die globale ID, auch für Ergebnis-URLs und Elternbildbeziehungen. Job- und Seriennamen teilen einen Namensraum; keine Gleichheit zwischen einem Jobnamen und einem Seriennamen, auch über Ablagetiefen hinweg. Vergleich ohne Beachtung der Groß-/Kleinschreibung, tatsächliche Windows-Dateisystemkollisionen ebenfalls berücksichtigen. Neue Seriennamen entsprechen den bestehenden Jobnamensregeln einschließlich Ausschluss des Suffixes .teil, keine eigene ASCII-Regel. Serienname ist Ordnername; keine stille Umbenennung. Serien nicht verschachteln. Flache Altbestände bleiben lesbar und unverändert, auch mit Serienmetadaten. Gruppierung nach Metadaten.
 
-Kanonischer Schlüssel: Unicode NFC und casefold für sämtliche Namen, zusätzlich tatsächliche Dateisystemidentität und Windows-Aliasprüfung. Neue Seriennamen werden mit ihrer ersten registrierten Schreibweise angezeigt; eine abweichende Schreibweise desselben Schlüssels wird als Konflikt gemeldet, nicht als neue Serie angelegt. Nicht eindeutig prüfbare Aliase oder unlesbare Bestände führen zur Sperre betroffener Reservierungen; bei unvollständiger Sicht auf globale Job-IDs sämtliche neuen Reservierungen sperren.
+Die fünf aktiven Jobordner, alle Ergebnisnamen sowie die Seriennamen aus Jobdateien, Laufmetadaten und Seriencontainern belegen den Namensraum. Der Ordner geloescht gehört nicht dazu. Ein vorhandener leerer Serienordner bleibt belegt; keine automatische Entfernung. Mehrdeutige Altbestände blockieren die betroffenen Namen und werden gemeldet.
 
-Zwei getrennte Reservierungsräume:
-- globale Job-ID (Name) über alle Jobzustände, Ergebnisse beider Ebenen und offene Versuche;
-- oberste Ebene der Ergebniswurzel: Einzelbildanspruch oder Seriencontaineranspruch. Mehrere Jobs derselben eindeutig zugeordneten Serie dürfen denselben Serienanspruch teilen.
+## 3. Gemeinsame Ergebnisauflösung
 
-Ein Seriencontainer namens Reihe und ein Einzelbild namens Reihe schließen einander aus, auch wenn sie erst geplant sind. Ein Serienbild mit Jobname Reihe in einer anderen Serie darf den Containername Reihe verwenden, sofern die globale Job-ID frei ist; Container sind keine Job-IDs. Keine Verschachtelung von Serien. Keine implizite Migration.
+Modul ergebnisse für Server, Elternprüfung, Namensprüfung, Arbeiter, Zählung und Joblinks. Direkter Ordner mit lauf.json bzw. erkennbaren Bilddateien ist Bildkandidat; Ordner ohne Bildmerkmale mit Ergebnisunterordnern ist Seriencontainer. Leerer Ordner gilt als leerer Seriencontainer. Gemischte Merkmale, widersprüchliche Job-/Serienmetadaten und nicht eindeutig klassifizierbare Ordner werden als Konflikt gemeldet. Keine beliebig tiefe Suche, keine zusätzlichen PNGs als eigenständige Bilder. Links/Junctions nicht verfolgen, unsichere Bestände melden. API-ID bleibt Bildordnername; bei vorhandenem job.name muss dieser passen. Serienmetadaten müssen bei verschachtelten Ergebnissen zur Serie passen.
 
-## AI03 – Gemeinsamer Transaktions- und Reservierungsmechanismus
-
-Vorgeschlagene Architektur: zentraler persistenter Dateisystem-Koordinator in einem ausdrücklich reservierten internen Unterordner der konfigurierten Jobwurzel; kein SQLite auf SMB, keine unabhängigen prozesslokalen Namensregister. Alle Server-/Arbeitermutationen und Bestandsübernahmen erfolgen über denselben Koordinator. Ein exklusiver, vom Betriebssystem/SMB-Server gehaltener Dateilock auf einem dauerhaft vorhandenen Lockobjekt serialisiert kurze Transaktionen. Lock nicht löschen oder nach Zeitablauf stehlen; bei Verlust/Unsicherheit keine weitere Mutation, kontrollierter Halt. Lock nicht während langer Berechnung halten. Ein zweiter exklusiver Arbeiter-Betriebslock verhindert parallele Arbeiter. Bei SMB-Verbindungsverlust müssen Handle-/Lockgültigkeit und Wiederaufnahme explizit geprüft werden; alte Besitzer dürfen nach Verlust keine Mutation fortsetzen. Diese Locksemantik ist eine zu prüfende Architekturannahme, keine bereits bewiesene Garantie.
-
-Unter Lock: vollständige lesbare Bestandsaufnahme bzw. verifizierter aktueller Index, offene Journale rekonstruieren, kanonische Schlüssel und tatsächliche Pfade prüfen, Ansprüche prüfen, dauerhaften Intent schreiben, Dateisystemaktion ausführen, tatsächliches Ergebnis prüfen, Commit schreiben. Journal enthält Transaktions-ID, Operation, Instanz-/Versuch-ID, relative Pfade, Sollzustand, Eingabe-/Manifest-Hash, Ansprüche und Phase. Journalversionierung und atomare, prüfsummengeschützte Veröffentlichung von Journalzuständen; kein Überschreiben fremder Dateien. Vor jeder Folgeoperation unerledigte Intents auswerten. Beschädigtes/unlesbares Journal sperrt Mutationen, Diagnose statt Raten. Lesende API liefert in diesem Fall gekennzeichnete unvollständige Sicht bzw. 503 für nicht verlässlich beantwortbare Einzelabfragen.
-
-Ansprüche entstehen spätestens vor erfolgreicher Planung (auch manuelle Übernahme), gelten in geplant/neu/laeuft/fertig/fehler und während ungeklärter Transaktionen. Verwerfen gibt den Jobnamen erst nach bestätigter Entfernung und Journalabschluss frei, wenn kein Ergebnis/anderer Bestand ihn belegt. Serienanspruch bleibt solange ein Container, Serienjob, Versuch oder ungeklärter Intent besteht. Leere vorhandene Seriencontainer bleiben reserviert; keine automatische Löschung. Vorschau eines Namens ist keine Reservierung. Automatischer Serienjobname: Elternname, sonst Serienname, Bindestrich und kleinste freie positive Nummer mit mindestens drei Stellen ab 001; Konfliktprüfung unter Lock bei Anlage, keine stille Umbenennung. Normale automatische Namen behalten bisheriges Format.
-
-Die Koordinatoroperationen müssen auch bei Prozessabbruch zwischen Intent und Dateisystemaktion bzw. Commit deterministisch auflösbar sein. Falls Lock-, Journal- oder No-Replace-Semantik auf einer unterstützten Zugriffskombination nicht belastbar nachweisbar ist, dort keine produktive Mutation freigeben. Alternative Architektur erst nach Spezifikationsänderung und Freigabe. Kein Rückgriff auf check-then-rename als Sicherheitsersatz.
-
-## AI04 – Klassifizierung und Auflösung
-
-Ein zentraler Resolver liefert für jede globale Job-ID einen Kandidaten, Konflikt, nicht vorhanden oder unbekannt. Alle Verbraucher (Serverliste/-zählung, Ergebnis-/Bildabruf, Joblinks, Elternvalidierung, Namensprüfung, Freigabe, Arbeiter, Wiederanlauf) nutzen dieselbe Semantik. Physische Ordnernamen werden nicht als URL-Pfade akzeptiert.
-
-Neue Seriencontainer erhalten eine interne, exklusiv angelegte Kennzeichnung mit Formatversion und kanonischem Seriennamen. Die Kennzeichnung wird zusammen mit dem Container unter Journalführung erstellt. Unmarkierte, eindeutig strukturierte Serienordner können lesend erkannt werden, wenn sämtliche erkennbaren Bildordner konsistente Serienmetadaten tragen und der Containername dazu passt; keine automatische Markierung oder Übernahme bei Mehrdeutigkeit. Neue Schreibzugriffe in einen solchen Container benötigen kontrollierte Bestandsübernahme unter AI03; keine Änderung vorhandener Bilddateien.
-
-| Bestand | Auflösung / Folge |
+| Zustand | Wirkung |
 | --- | --- |
-| Direkter Bildordner, bild.png und lesbare passende lauf.json | regulär; API-ID Ordnername; vorhandene Serienmetadaten bestimmen Gruppierung |
-| Bildordner in eindeutigem Seriencontainer, passende Serien-/Jobmetadaten | regulär; API-ID Bildordnername |
-| Erkennbarer Bildordner mit fehlendem PNG oder fehlender/unlesbarer lauf.json | defekt; Name blockiert, Galeriefehler, kein Elternbild |
-| Ordnername widerspricht vorhandenem lauf.json.job.name | Konflikt; beide betroffenen Namen blockieren, keine willkürliche Auflösung |
-| Serienmetadaten widersprechen Containerzuordnung | Konflikt; kein Elternbild, kein neuer Schreibzugriff in betroffenen Container |
-| Doppelte Job-ID (auch Case-/Alias-Konflikt) | Konflikt für alle Kandidaten; keine bevorzugte Ebene |
-| Markierter Container ohne Bilder | gültiger leerer Container, kein Bild |
-| Unmarkierter leerer oder unbekannter Ordner | unbekannt; obersten Namen blockieren; nicht löschen oder automatisch übernehmen |
-| Gemischter Bildordner und Containermerkmale | Konflikt, keine Aufnahme oder Mutation |
-| Nicht lesbarer Teilbestand | unvollständige Sicht; keine globale Neuvergabe, keine Elternauflösung, deren Eindeutigkeit nicht nachweisbar ist |
-| Links/Junctions/Reparse Points | kein Folgen, als unsicher melden und betroffene Mutationen sperren |
-| Temporärer Ordner / offener Intent | kein regulärer Galerieeintrag; Anspruch gemäß Journal, Behandlung AI06–08 |
+| Regulär | bild.png und passende lesbare lauf.json, erwartete Ergebnisdateien vollständig; HTTP 200 |
+| Nicht vorhanden | vollständige Sicht, kein Treffer; 404 |
+| Defekt/Konflikt | fehlende Dateien, doppelte ID, Widerspruch, gemischter Ordner; 409, Name bleibt blockiert, kein Elternbild |
+| Nicht lesbar | keine sichere Eindeutigkeit; 503, keine Namensvergabe |
 
-Erkennbare Bildordner: durch Journal, vorhandene erwartete Ergebnisdateien oder eindeutige kontrollierte Altbestandszuordnung. Unbekannte Ordner nicht fälschlich als intakte Bilder ausgeben. Alte flache Ergebnisse ohne job.name nutzen Ordnername, sofern übrige Geometrie/Metadaten gültig; fehlende Metadaten nicht erfinden. Bildabmessungen und Geometrie prüfen. Bei vollständig lesbarem Bestand und fehlender ID 404; bekannte defekte oder mehrdeutige ID 409 mit stabiler Diagnose; unvollständige Sicht, die Eindeutigkeit verhindert, 503. Reguläre Ergebnisse 200. Galerie kann bei Teilsicht erkennbare Einträge mit explizitem Unvollständigkeitsstatus liefern; bisherige Listenform für reguläre Einträge erhalten, zusätzliche Diagnoseroute/Antwortheader für nicht auflösbare Fälle. API-Vertrag einschließlich Fehlerfelder in der Implementierungsplanung konkretisieren. Keine privaten absoluten Pfade in öffentlichen Diagnosen.
+Galerie zeigt erkennbare defekte Einträge mit Diagnose, Teilsicht ausdrücklich kennzeichnen; bestehende reguläre Listenform und URLs erhalten. Lesender Index darf kurz gecacht werden (Richtwert 2 s), vor Namensvergabe, Freigabe und Veröffentlichung tatsächlichen Bestand frisch prüfen. Während Jobübergängen nicht aus einer kurzzeitig fehlenden Datei auf freien Namen schließen: aktive Ordner in Übergangsrichtung lesen und bei widersprüchlicher Sicht erneut prüfen bzw. Vorgang ablehnen. Details in Implementierungsplanung.
 
-## AI05 – Altbestand und Eintrittspfade
+## 4. Planen
 
-Vor Betriebsumstellung Server und Arbeiter beenden, Autostart verhindern; schreibfreie Inventur aller Jobzustände, Ergebnisordner, Namenskonflikte, Seriennamen, temporärer Ordner und geschützter Pfade. Kein automatischer Umbau, keine pauschale Löschung. Erst nach Freigabe kontrollierte Initialisierung des internen Journals und Instanzzuordnung für bestehende geplante/eingereihte/laufende Jobs. Unveränderte fertige/fehlerhafte Altjobs und flache Ergebnisse werden lesend berücksichtigt und behalten Namen. Bestehende laeuft-Jobs mit bereits vorhandenem Ergebnis ohne sicheren Herkunftsnachweis werden nicht als erfolgreich abgeschlossen behauptet; Konflikt und menschliche Klärung.
+Nur Serveranlage während Betrieb. Unter Serversperre mit jobs.pruefe prüfen: globale Job-/Seriennamen, Elternauflösung, R19, R15, positive Überschneidung R35.5 bei Elternbild. Unabhängige numerische Jobs dürfen außerhalb liegen. Namenskonflikt 409, ungültige Parameter 400, nicht lesbarer Bestand 503. Serienanspruch entsteht durch Jobdatei in geplant; diese ist die Reservierung. Jobdatei vollständig über temporäre Datei schreiben und kollisionssicher veröffentlichen. Zwei gleichzeitige Anlagen gleichen Namens: genau eine 201. Serie gilt als vorhanden, wenn eine aktive Jobdatei, reguläre Laufmetadaten oder Container sie nennt. Namensvorschau reserviert nichts. Serienjobname: Elternname, sonst Serienname, Bindestrich und kleinste freie positive Nummer mit mindestens drei Stellen ab 001; Konflikt melden, nicht still umbenennen. Zeitstempel angelegt bei jeder Serverneuanlage neu setzen; bestehendes JSON-Format beibehalten.
 
-Bestehende geplante/neu-Jobs mit nicht abbildbarem Seriennamen behalten Datei und Zustand; keine neue Serienablage und keine stille Umbenennung. Geplante Jobs können kontrolliert verworfen werden; Freigabe blockiert mit Diagnose. Bei bereits eingereihtem Job kontrollierter Arbeiterhalt vor Aufnahme, Reihenfolge erhalten, Projektleitung entscheidet über Korrektur. Kein automatischer Wechsel auf flache Ablage. Defekte Bestände werden nicht migriert. R19 und R15 bei Anlage, Freigabe und Aufnahme weiter prüfen. R35.5 positive geometrische Überschneidung gilt für neue Aufträge mit Elternbild auf allen Eintrittspfaden (API, kontrollierte manuelle Übernahme, Freigabe, Arbeiter); historische abgeschlossene Bilder bleiben unverändert. Bestehende nicht abgeschlossene Jobs, die diese neue Regel verletzen, analog blockieren und Diagnose. Mathematische Rechtecke aus R10/R11, positive Fläche, keine Float-Toleranz. Unabhängige numerische Aufträge ohne Elternbild bleiben zulässig.
+## 5. Ausführen und Wiederanlauf
 
-## AI06 – Eigentum an temporären Artefakten
+Verbindliche Reihenfolge:
+1. Arbeiter prüft Auftrag, Namen, Serie, Elternbild, R19/R15/R35.5 erneut; nimmt neu nach laeuft auf.
+2. Schreibt vollständiges Ergebnis in Wurzel/Jobname.teil und schließt Dateien. Dieser temporäre Namensraum ist dem einzigen Arbeiter vorbehalten. Bereits vorhandene unklare temporäre Bestände nicht überschreiben.
+3. Legt Seriencontainer bei Bedarf an, prüft Ziel und benennt .teil in Wurzel/[Serie/]Jobname um. Veröffentlichung nur mit nachgewiesen nicht ersetzender Umbenennung; os.replace ist dafür nicht zulässig. Keine bloße Existenzprüfung als Ersatz für den Kollisionsschutz. Auch leeres vorhandenes Ziel bleibt unberührt.
+4. Verschiebt laeuft nach fertig ohne fremde Jobdatei zu ersetzen.
+5. Protokolliert Abschluss.
 
-Vor Beginn jedes Versuchs unter Lock dauerhaft registrieren: Instanz, Versuch, Ziel, temporärer relativer Pfad, fachlicher Eingabe-Hash. Exklusiv neuen temporären Ordner im selben Ziel-Elternordner anlegen, zufällige Versuch-ID im Namen mit reserviertem Suffix .teil, niemals ueberschreiben=True. Eigentumskennzeichnung exklusiv erzeugen und mit Journal abgleichen. Nur dieser Ordner darf während der Berechnung beschrieben werden. Bestehender leerer oder fremder Ordner bleibt unangetastet. Bei Abbruch zwischen exklusiver Anlage und Kennzeichnung ohne eindeutigen Eigentumsnachweis keine automatische Löschung. Bereinigung nur unter Lock, anhand Journal + Kennzeichnung + erneut geprüfter Verzeichnisidentität und Wurzelzugehörigkeit. Keine pauschale Suche und Löschung anhand Endung. Unbekannte Alt-.teil-Ordner melden und erhalten.
+Beim Start und nach unklarer Veröffentlichung zuerst laeuft und Endziel auflösen. Reguläres vollständiges Ergebnis gehört nur dann eindeutig zum Auftrag, wenn Ziel, job.name, vorhandene fachliche Berechnungsparameter und der auf beiden Seiten vorhandene Zeitstempel job.angelegt übereinstimmen. Fehlt ein erforderlicher Identitätsnachweis oder widersprechen Angaben einander, kein eigener Erfolg behaupten. Bestehende Laufmetadaten verwenden; keine zusätzliche Identitätsinfrastruktur. Bei alten/manuellen Jobs ohne angelegt vor Berechnung einen Zeitstempel kontrolliert ergänzen und in lauf.json übernehmen.
 
-## AI07 – Veröffentlichung
-
-Alle erwarteten Ergebnisdateien vollständig schreiben, schließen, Manifest mit Hashes und Vollständigkeit erzeugen, prüfen. Dauerhaften Veröffentlichungsintent mit Auftrag, Versuch, Quelle, Ziel und Manifest-Hash schreiben. Unter gültigem Lock Ziel und Ansprüche erneut prüfen. Veröffentlichung ausschließlich durch atomare Umbenennung innerhalb desselben Elternordners ohne Ersetzen eines bestehenden Ziels, auch eines leeren Ordners. Windows/SMB: geeignetes No-Replace-Verfahren separat mit gemapptem Laufwerk und UNC nachweisen; POSIX nur mit nachweislich atomarer No-Replace-Primitive (z.B. renameat2 mit RENAME_NOREPLACE auf unterstütztem Linux-Dateisystem), kein gewöhnliches os.rename als Ersatz. Nicht unterstützte Plattform für Schreibbetrieb sperren. Fehler/Timeout nicht mit blindem Wiederholen beantworten.
-
-Nach Umbenennung Zielmanifest und Identität prüfen, Journalphase veröffentlicht sichern, Jobzustand laeuft → fertig kollisionssicher abschließen, Journal abschließen. Während offener Veröffentlichung gilt der Job als läuft/Abschluss ungeklärt; fertiges Bild erst bei bestätigtem gültigem Endergebnis als regulär anzeigen. Atomare Sichtbarkeit betrifft vollständigen Ordner, nicht eine gemeinsame atomare Transaktion von Job- und Ergebnisverzeichnis. Dauerhaftigkeit bei Prozessabbruch und verlorener Antwort ist zu prüfen; physischer Stromausfall des Datenträgers/SMB-Servers ist ohne nachgewiesene Flush-/Speicherzusagen nicht garantiert. Journal und Ergebnisdateien vor Phasenwechsel nach den verfügbaren Plattformmitteln flushen; konkrete Garantien dokumentieren.
-
-## AI08 – Wiederanlaufvertrag
-
-Nach Neustart und nach unklarer SMB-Antwort unter gültigem Lock erst Journal und Bestände auflösen, dann Warteschlange bearbeiten. Kein automatisches Zurückstellen eines laeuft-Jobs vor dieser Auflösung.
-
-| Fall | Sollzustand |
+| Zustand | Reaktion |
 | --- | --- |
-| Abbruch vor Veröffentlichung, kein Endziel, eindeutig eigener temporärer Versuch | eigenen Versuch kontrolliert entfernen, Job nach neu zurückstellen, neuer Versuch |
-| Kein Endziel, kein temporärer Bestand, bestätigte laeuft-Instanz | nach neu zurückstellen |
-| Endziel vollständig, Manifest/Hash/Instanz/Versuch/Ziel eindeutig passend | keine Neuberechnung; Abschluss laeuft → fertig nachholen bzw. bereits fertigen Zustand bestätigen |
-| SMB-Antwort verloren, Endziel passend und Quelle fehlt | als erfolgreiche Veröffentlichung rekonstruieren, Abschluss nachholen |
-| Antwort verloren, Quelle passend und Ziel nachweislich frei | Veröffentlichung erst nach erneuter Lock-/Bestandsprüfung fortsetzen oder eigenen Versuch kontrolliert zurückstellen |
-| Quelle und Ziel gleichzeitig vorhanden oder Herkunft nicht eindeutig | Konflikt, beide erhalten, kontrollierter Halt |
-| Endziel fremd, leer, unvollständig oder Hash falsch | Konflikt, Bestand erhalten, kontrollierter Halt |
-| Quelle fremd/unbekannt, Journal/Datenträger nicht lesbar | keine Löschung/Umbenennung, kontrollierter Halt |
-| Jobabschluss bereits erfolgt, Journal noch offen | passende fertig-Instanz und Endziel verifizieren, Journal abschließen |
-| Unerwarteter Jobzustand, fehlende oder doppelte Instanz | Konflikt, kein künstlicher Erfolg, keine Mutation fremder Daten |
+| Kein Endergebnis, Bestand vollständig lesbar | eigenen temporären Rest bereinigen, nach neu zurückstellen |
+| Eindeutig eigenes vollständiges Endergebnis | Abschluss nach fertig nachholen, keine Neuberechnung |
+| Fremdes, defektes oder mehrdeutiges Endziel | Job nach fehler, Diagnose, Ergebnis unverändert |
+| Unklarer Ausgang der Umbenennung | tatsächliche Quelle und Ziel neu prüfen, obige Regeln anwenden; kein blindes Wiederholen |
+| Nicht lesbarer Bestand | kontrolliert anhalten, keine Löschung oder Zustandsverschiebung auf Verdacht |
 
-Wiederholte Wiederanläufe liefern denselben fachlichen Endzustand; kein zweites Ergebnis und keine doppelte Berechnung bei eindeutig veröffentlichter eigener Ausgabe. Protokollierung dokumentiert Rekonstruktion oder Konflikt, nicht erfundene ursprüngliche Erfolgszeitpunkte. Konflikte erhalten Ansprüche bis zur kontrollierten Klärung.
+Nur eindeutig dem laufenden Auftrag zuordenbare .teil-Ordner auf Wurzelebene bereinigen; unbekannte/fremde Reste melden und behalten. Keine pauschale Bereinigung von Seriencontainern. Wiederholter Start ergibt denselben fachlichen Endzustand. Protokoll ist Diagnose, kein Journal; fehlende oder doppelte Zeile bei Absturz ist möglich, Zustand bleibt maßgeblich. Physische Dauerhaftigkeit bei Stromausfall wird nicht zugesichert.
 
-## AI09 – Mutationen und administrative Betriebsgrenze
+## 6. Freigeben und Verwerfen
 
-GET /api/jobs liefert additiv Instanzkennung und Revision für verwaltete Jobs; Revision ändert sich bei jeder kontrollierten Änderung des Jobzustands oder Inhalts. UI bindet Starten/Verwerfen an den konkret angezeigten Namen, Instanz-ID und Revision; sendet sie im JSON-Body. Server prüft unter gemeinsamem Lock, vor Intent und Dateisystemaktion. Fehlende Vorbedingung 428, falsche/veraltete Instanz oder Revision 409, unbekannter Name ohne passenden offenen Intent 404. Alte Bestätigung darf keinen neuen gleichnamigen Job treffen. Bestehende bodylose Freigabe-Clients müssen angepasst werden; dies ist eine ausdrücklich zu prüfende inkompatible Änderung der schreibenden API, nicht als vollständig additive Kompatibilität darstellen. Lesende APIs und bisherige Jobanlage bleiben erhalten. API-Testseite dokumentiert neuen Vertrag.
+GET /api/jobs und /api/jobs/{name} liefern additiv revision = vollständiger SHA-256-Hash der Jobdatei. MM sendet bei Starten und Verwerfen immer die angezeigte Revision. API akzeptiert auch Aufrufe ohne Revision (Kompatibilität /docs und CLI). Unter Serversperre Zustand geplant und ggf. Revision prüfen. Abweichung 409, keine Mutation. Bytegleiche Dateien haben denselben Hash; keine absolute Instanzidentitätsgarantie bei identischer Neuanlage, insbesondere bei Aufrufen ohne Revision. Keine zusätzlichen UUIDs.
 
-Manuelle Jobdateiablage, Freigabe, Löschung oder Änderung nur im administrativen Wartungsfenster: Server und Arbeiter nachweislich beendet, Autostart verhindert, keine anderen SMB-Schreiber; kontrolliertes Verwaltungswerkzeug mit demselben Koordinator und denselben Prüfungen/Journalen verwenden. Direkte Dateioperationen außerhalb dieses Verfahrens sind nicht unterstützt; keine Sicherheitsgarantie gegen gleichzeitige unkoordinierte externe Dateiersetzung. Schreibrechte auf Betriebsbestand entsprechend organisatorisch beschränken, keine eigenmächtige ACL-Änderung. Vor Wiederanlauf Inventur und offene Intents klären. Der historische direkte Verschiebeweg aus Stufe 3 wird für Stufe 4 durch dieses Verfahren ersetzt; Dokumentation und betroffene Tests nur nach Freigabe anpassen. Kein zweiter Arbeiter.
+Verwerfen nur nach ausdrücklicher Bestätigung im MM. Jobdatei unverändert und kollisionssicher nach _JOBS/geloescht/ verschieben, nicht endgültig löschen. Archivname: ursprünglicher Jobname plus Zeitstempel und bei Kollision laufende Nummer, .json; Originalinhalt bytegleich, niemals vorhandene Archivdatei ersetzen. Erst nach bestätigter Verschiebung Name freigeben, sofern sonst unbelegt. Arbeiter ignoriert geloescht; keine automatische Leerung oder UI-Wiederherstellung. Protokollereignis verworfen mit ursprünglichem Namen und Archivdateiname. Kein Ergebnis verändern.
 
-## AI10 – Verwerfen und HTTP-/Protokollvertrag
-
-POST /api/jobs/{name}/verwerfen: UI-Bestätigung, JSON mit Instanz und Revision, nur geplant. Dauerhafter Verwerfintent unter Lock; kontrolliert Jobdatei in reservierte interne Quarantäne ohne Ersetzen verschieben, tatsächlichen Bestand bestätigen, Journalzustand verworfen und Ereignis-ID sichern. Quarantäne ist kein Jobzustand, nicht für Benutzer sichtbar; ausschließlich eindeutig eigene Datei nach Journalabschluss entfernen. Name nach bestätigtem Verwerfen freigeben (AI03). Keine Ergebnisdatei löschen. Keine automatische Wiederholung durch UI. Freigabe analog unter Lock mit Intent, Ziel neu, neuer Revision, tatsächlichem Zustand.
-
-| Situation | HTTP / Bestand / Protokoll |
+| Fall | Antwort und Wirkung |
 | --- | --- |
-| Gültige Freigabe | 200; neu oder inzwischen weitergelaufen; freigegeben-Ereignis |
-| Gültiges Verwerfen | 200; konkrete Instanz nicht mehr geplant, Name frei sofern sonst unbelegt; verworfen-Ereignis |
-| Fehlende Vorbedingung | 428; unverändert; kein Erfolgsereignis |
-| Veraltete Bestätigung / anderer Stand / Namenswiederverwendung | 409; unverändert; kein Erfolgsereignis |
-| Unbekannter Name | 404; unverändert; kein Erfolgsereignis |
-| Zwei Clients, Freigabe gegen Verwerfen | genau eine Mutation erfolgreich, andere 409/404; ein entsprechendes Ereignis |
-| Dateisystemfehler vor Mutation | 500 bzw. 503 bei fehlender verlässlicher Sicht; Bestand erhalten, kein Erfolgsereignis |
-| Mutation erfolgt, Protokollierung scheitert | tatsächlichen Zustand und Protokollierungswarnung zurückgeben (200 bei sicher bestätigter Mutation); Intent/Ereignis aus Journal nachholen |
-| Antwort verloren / Ausgang unklar | Client zeigt unbekannt, liest Bestand und ggf. Instanzstatus; keine automatische Wiederholung; Server rekonstruiert aus Journal |
+| Freigabe/Verwerfen erfolgreich | 200, tatsächlicher neuer Zustand bzw. geloescht, Ereignis |
+| Ungültige Freigabe | 400, bleibt geplant |
+| Unbekannter aktiver Name | 404 |
+| Anderer Zustand oder veraltete Revision | 409 mit Grund |
+| Dateisystemfehler vor Mutation | 500 bzw. 503 bei fehlender Sicht; keine Erfolgsbehauptung |
+| Mutation bestätigt, Protokollfehler | 200 mit Warnung; tatsächlicher Bestand maßgeblich |
+| Verlorene Antwort | UI meldet unklaren Ausgang, liest Bestand neu; keine automatische Wiederholung |
 
-Dauerhafte Ereignis-ID je Mutation ermöglicht idempotente Protokollnachholung. Vor Append unter Lock vorhandene Ereignis-ID prüfen; bei unlesbarem Protokoll keine Doppelung raten, offenen Nachweis melden. Verwerfstatus per schreibfreier Instanzabfrage für verlorene Antworten bereitstellen; Journalaufbewahrung mindestens bis dokumentierter administrativer Freigabe, keine automatische Löschung in Stufe 4. Ereignis-ID additiv zum bisherigen Protokollformat mit Kompatibilitätsprüfung. Schutz vor CSRF/Origin-/Host-Verletzungen gemäß technischer Spec; keine Freigabe ohne passende Vorbedingung auch bei CLI.
+Freigabe gegen Verwerfen: genau eine Mutation, andere 409/404. Bei unklarer Verschiebung Quelle/Archiv prüfen; bleibt Zuordnung mehrdeutig, Fehler melden statt neue Aktion. Archivbestand ist kein sechster aktiver Jobzustand.
 
-## AI11 – Änderungsauswirkungen
+## 7. Handarbeit und Altbestand
 
-Vor Implementierung alle direkten Ergebnis-/Jobpfadzugriffe inventarisieren, insbesondere server.py, jobs.py, arbeiter.py, warteschlange.py, ablage.py, Einstellungen, CLI/Migration, Protokollierung und zugehörige Tests. Vollständige Regression der gemeinsamen Logik erforderlich. Keine Änderungen am Mandelbrot-Rechenkern vorgesehen. NB02/NB07 verbindlich. Keine produktiven Testdaten, keine privaten Pfade in Veröffentlichungen. Bestandsübernahme, gegebenenfalls Migration und produktive Betriebsfreigabe getrennt von Entwicklungsabnahme.
+Manuelle Änderungen nur bei gestopptem Server und Arbeiter; auch manuelle Anlage in geplant. Extern erzeugte Jobdateien sind weiterhin zulässig. Vor Wiederaufnahme lesenden Befehl python -m mandelbrot pruefe ausführen: doppelte Namen, Job-/Serienkonflikte, defekte/unlesbare Ordner, Links, .teil-Reste, Jobs in laeuft ohne Arbeiter, ungültige Parameter/Seriennamen, leere Serienordner melden. Keine Änderung durch pruefe. Bei Konflikten vor Betrieb klären; reguläre Wiederanlauffälle gemäß §5. Bestehende geplante Jobs mit nicht abbildbarem Seriennamen bleiben geplant, Freigabe 400; bereits eingereihte/laufende unzulässige Jobs nicht still umbenennen oder ausführen, Diagnose und kontrollierter Halt zur Klärung. Historisch abgeschlossene Jobs und Ergebnisse bleiben unverändert. Keine Migration.
 
-## AI12 – Verbindliche Nachweismatrix (Soll, nicht ausgeführt)
+## 8. Nachweise
 
-| Fall | Soll / Zuordnung |
+| Test | Soll |
 | --- | --- |
-| AI-T01 | Einzel/Serie, flache Serienaltbestände, beide Abrufebenen, Eltern über Seriengrenzen, Ergebniszählung und Joblinks; D02/D13 |
-| AI-T02 | Defekte/fehlende Metadaten, widersprüchlicher Name, doppelter Name, unbekannter Ordner, nicht lesbare Teilbestände und Links; Auflösung gemäß AI04, kein Überschreiben; D02/D09/D18 |
-| AI-T03 | Zwei parallele Planungen gleicher Job-ID in verschiedenen Serien: genau eine erfolgreiche Reservierung; D09/D18 |
-| AI-T04 | Einzelname gegen Seriencontainer in beiden Planungsreihenfolgen, Case-/Aliasvarianten, vorhandener leerer Container, Name nach Verwerfen; D09/D18 |
-| AI-T05 | Unzulässiger Serienname in neuem und Altjob, geometrisch unzulässiger Kindjob über API/manuell/Arbeiter; vorher festgelegte Diagnose, kein unerlaubter Zustandswechsel; D06/D08/D18 |
-| AI-T06 | Abbruch vor Intent, nach Intent, nach temporärer Anlage vor Kennzeichnung, während Berechnung, vor und nach Veröffentlichung, vor/nach fertig-Verschiebung und Journalabschluss; Soll AI06–08; D18 |
-| AI-T07 | Fremdes oder leeres Endziel, fremder .teil-Ordner, beschädigtes Manifest, nicht lesbarer Container: keine fremde Datei verändert; D18 |
-| AI-T08 | Verlorene SMB-Antwort vor/nach erfolgreicher Umbenennung; Lockverlust und Wiederverbindung, keine Mutation durch veralteten Besitzer; Soll AI08; D18 |
-| AI-T09 | Zwei Clients Freigabe/Verwerfen, wiederverwendeter Name, veraltete Revision, fehlender Body, tatsächlicher HTTP-/Bestands-/Protokollzustand AI10; D10/D11 |
-| AI-T10 | Protokollfehler nach Löschung, verlorene HTTP-Antwort, Journalrekonstruktion, keine doppelte Mutation/Erfolgsereignisse; D10/D11/D16 |
-| AI-T11 | Kontrollierte manuelle Übernahme, Wartungsfenster, konkurrierender nicht unterstützter externer Zugriff als dokumentierte Grenze, kein behaupteter Schutz außerhalb Betriebsvertrag; D18 |
-| AI-T12 | Vollständige Regression der betroffenen und nicht zuverlässig abgrenzbaren Funktionen, Datenschutz-/Pfadschutz; D18 |
+| T1 | Einzel-/Serienbild, flacher Altbestand, Eltern über Seriengrenzen, Ergebniszählung/Links und Galerie |
+| T2 | Job gleich Serie in beiden Planungsreihenfolgen, Case-Konflikte, gleiche Job-ID in zwei Serien, defekte/doppelte/unlesbare Ordner, parallele Anlage genau eine 201; Namensprüfung auch bei Jobübergängen |
+| T3 | Abbruch vor/nach Veröffentlichung und nach Abschluss, unklare Antwort simuliert; eindeutiges eigenes Ergebnis nicht neu rechnen; fremdes/defektes Ziel und unbekannte .teil-Reste unangetastet |
+| T4 | Nicht ersetzende Veröffentlichung auf vorhandenes leeres und nicht leeres Ziel, lokal Windows und tatsächliches Netzlaufwerk; erfolgreicher regulärer Ablauf ebenfalls nachweisen |
+| T5 | Veraltete Revision 409, Namenswiederverwendung mit veränderter Datei, kompatibler Aufruf ohne Revision, Freigabe gegen Verwerfen genau eine Mutation; Grenze bytegleicher Dateien dokumentieren |
+| T6 | Verwerfen nur geplant nach Bestätigung im MM, bytegleiches Archiv, wiederholte gleichnamige Archive ohne Überschreibung, Name frei, Arbeiter ignoriert geloescht, Ergebnisse unverändert; Protokollfehler/verlorene Antwort |
+| T7 | Zweiter Arbeiter wird durch lokale Startsperre abgewiesen |
+| T8 | pruefe meldet vorbereitete Fehlerfälle und verändert nichts; manuelle Anlage nur im Wartungsfenster, ungültige Altjobs und R35.5 über Eintrittspfade geprüft |
 
-## AI13 – Plattformnachweis und Freigabeschranken
+T1 D02/D13; T2 D09/D18; T3/T4/T7/T8 D18; T5/T6 D10/D11/D16. Vollständige Regression der gemeinsamen Ablage-/Joblogik. NB02/NB07 gelten, keine produktiven Testdaten. Kein SMB-Lock-Prototyp; T4 ist notwendiger praktischer Nachweis vor produktiver Freigabe, nicht bereits erbracht. Testbedingungen und konkrete technische Primitive in der Implementierungsplanung dokumentieren. Keine Garantie außerhalb des Betriebsmodells.
 
-AI-T03/04/06–08 auf lokalem Windows-Dateisystem sowie tatsächlichem SMB über gemappten Pfad und bestätigten identischen UNC-Alias ausführen; Konkurrenz auch über die beiden Aliase mit getrennten Prozessen prüfen. Test-Wurzeln nach NB02 vor Auftrag freigeben. Fehler-Injektion für Prozessabbruch und unklare Antworten ergänzen; simulierte Antwortverluste ausdrücklich als Simulation kennzeichnen, reale SMB-Lock-/No-Replace-Prüfungen separat. POSIX-Schreibbetrieb nur dort freigeben, wo gleichwertige Primitive nachgewiesen sind. Mac/iPad als Browserclients benötigen keinen lokalen Ergebnis-Schreibbetrieb.
+## 9. Entscheidungen
 
-Vor produktiver Nutzung: Nachweis, dass SMB-Lock tatsächlich prozess-/clientübergreifend exklusiv ist, bei Abbruch freigegeben wird, verlorene Handles keine weiteren Mutationen zulassen, No-Replace auch bei belegtem leerem Ziel wirkt und Journalrekonstruktion konsistent bleibt. Wenn eine Voraussetzung nicht erfüllt ist, keine Freigabe für diese Kombination. Die konkrete Lock-/Journaltechnik und ihr Betriebsvertrag bedürfen der unabhängigen V&V und der Projektleitungsfreigabe; keine bereits garantierte Realisierbarkeit behaupten.
+E1 Revision optional API, obligatorisch MM. E2 geloescht statt endgültigem Löschen. E3 bestehende Jobnamensregeln für Serie. E4 lokale Startsperre. E5 vollständiger Hash. E6 Veröffentlichung ohne Überschreiben. E7 vereinfachter Wiederanlauf. E8 manuelle Anlage nur bei gestoppten Prozessen. E9 schlanke Architektur. Keine Serienzoomstufen in Stufe 4.
