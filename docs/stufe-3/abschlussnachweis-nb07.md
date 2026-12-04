@@ -1,6 +1,6 @@
 # NB07 – Abschlussnachweis zur Datenschutzbereinigung
 
-Stand 04.12.2026. Grundlage sind die Bestandsaufnahme zu main c4132bcdc0b1ce6d3aba03d30b44b823d438a1d9 und der [freigegebene Auftrag](auftrag-nb07.md) mit D-01 bis D-06. Bearbeitung auf nb07-datenschutz, Ausgangscommit e0a0c4d2c8759d6ee2b9911a3c9f06a2adde6037. Prüfung und Abnahme stehen aus.
+Stand 04.12.2026. Grundlage sind die Bestandsaufnahme zu main c4132bcdc0b1ce6d3aba03d30b44b823d438a1d9 und der [freigegebene Auftrag](auftrag-nb07.md) mit D-01 bis D-06. Bearbeitung auf nb07-datenschutz, Ausgangscommit e0a0c4d2c8759d6ee2b9911a3c9f06a2adde6037. Nachprüfung und Entscheidungen der Projektleitung siehe Nachtrag; formelle Abnahme steht aus.
 
 ## Aktueller Dateibaum
 
@@ -72,5 +72,17 @@ neu veröffentlichte Inhalte, verbleibende PNG-Metadaten, Archivbestand,
 relative Verlinkung, Originalprüfsummen und der unveränderte Quell- und Testbaum. Der bereinigte Baum umfasst 114 Dateien. Alle 252 gefundenen relativen Markdown-Verweise mit Dateiziel zeigen auf vorhandene Ziele.
 Die Umsetzung umfasst Dokumentation und Nachweisablage. Eine Softwaretest-
 wiederholung war dafür nicht erforderlich. FA-06 und FA-07 bleiben bis zur
-Abnahme offen. Die gezielte unabhängige Prüfung und die Entscheidung über die
-Historie stehen aus.
+Abnahme offen. Zum damaligen Implementierungsstand standen die gezielte unabhängige Prüfung und die Entscheidung über die Historie noch aus.
+
+## Nachprüfung und Entscheidungen der Projektleitung – 04.12.2026
+
+Codex legte eine lesende Nachprüfung zum Prüfcommit `8302b0aa4d0619dd45368f821e8a41155d41c58a` (PR #18) vor. Ergebnis: aktueller Dateibaum abnahmefähig, keine abnahmehindernde Abweichung von D-01 bis D-06. Es handelt sich ausdrücklich um eine Selbstprüfung der Implementierungsinstanz, nicht um eine unabhängige V&V durch Claude.
+
+- Alle elf Originaldateien und ihr Manifest sowie die drei PNG-Dateien unverändert; erneute Mustersuche in 114 Dateien ohne bekannte private Werte außerhalb freigegebener historischer Ausnahmen.
+- Alle 52 lokalen Sicherungsdateien erneut bytegenau mit dem Ausgangscommit verglichen, einschließlich aller 34 entfernten Dateien. 11 Original-, 18 3C-08- und 14 RC1-Prüfsummen bestätigt. Öffentliche Zusammenfassungen erhalten wesentliche Ergebnisse, Prüfstände und Grenzen. 252 relative Dateiverweise und ein Abschnittsanker geprüft.
+- Die zeitliche Reihenfolge der ursprünglichen Sicherungsprüfung und Entfernung ist nur durch die Ausführungsprotokolle der Umsetzung belegt. Frühere ausschließlich in historischen Manifesten referenzierte Rohoriginale sowie gelöschte oder nicht angekündigte Serverreferenzen, Forks und fremde Klone waren nicht überprüfbar.
+- Die Projektleitung akzeptiert ausnahmsweise die Selbstprüfung anstelle einer weiteren unabhängigen V&V für NB07. Die allgemeine V&V-Regel bleibt unverändert.
+- D-05: Die Projektleitung entscheidet, die Git-Historie einschließlich aller bestehenden Abnahme-Tags unverändert zu erhalten. Die verbleibende öffentliche Erreichbarkeit historischer privater Umgebungsangaben und personenbezogener Git-Metadaten einschließlich der vier Namens-/E-Mail-Kombinationen wird bewusst akzeptiert. Eine Löschung historischer Angaben wird nicht behauptet.
+- D-06: Die Projektleitung stimmt der Ergänzung der Veröffentlichungsprüfung um Git-Identitäten und Commit-/Tag-Nachrichten zu. Die entsprechende Regel ist in AGENTS.md ergänzt.
+
+Die abschließenden Änderungen betreffen ausschließlich die vereinbarte Datenschutzregel und die Status-/Entscheidungsdokumentation. Keine Änderung der geprüften Software oder Testnachweise; keine erneute Softwaretestausführung oder V&V erforderlich. Die lokale Sicherung und die Mustersuche wurden von ChatGPT nicht unabhängig geprüft. Formelle Abnahme und Mergefreigabe durch die Projektleitung stehen noch aus.
