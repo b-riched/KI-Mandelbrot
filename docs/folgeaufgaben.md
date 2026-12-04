@@ -9,8 +9,8 @@ Stand: 04.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, n
 | FA-03 | Manuellen Start von Arbeiter und Server in folgenden Stufen erneut prüfen | Aktuell positiv geprüft; wiederkehrende Regression |
 | FA-04 | Testwurzeln lokal/SMB durch menschliche Pfadfreigabe und explizite Laufzeitparameter festlegen; Plausibilitäts-, Bestands-, Kollisions- und Identitätsprüfungen; keine festen individuellen Pfade oder Umgebungssteuerung | NB-02; vollständig abgenommen und zur Übernahme nach main freigegeben am 04.12.2026 |
 | FA-05 | Testprotokollierung mit exakten Aufrufen und Fallnamen standardisieren | NB-03 |
-| FA-06 | Private Pfade, Rechner-/Servernamen und andere private Angaben aus veröffentlichten Tests/Dokumenten entfernen; Repository bleibt öffentlich; Git-Historie separat bewerten, keine eigenmächtige Umschreibung | NB-07; gesonderter Datenschutzauftrag |
-| FA-07 | Datenschutzregel in AGENTS.md ergänzen | NB-07 |
+| FA-06 | Private Pfade, Rechner-/Servernamen und andere private Angaben aus veröffentlichten Tests/Dokumenten entfernen; Repository bleibt öffentlich; Git-Historie separat bewerten, keine eigenmächtige Umschreibung | NB-07; aktueller Bestand bereinigt; Git-Historie bleibt nach Entscheidung der Projektleitung unverändert; vollständig abgenommen am 04.12.2026 |
+| FA-07 | Datenschutzregel in AGENTS.md ergänzen | NB-07; Datenschutzregeln einschließlich Git-Metadaten ergänzt; vollständig abgenommen am 04.12.2026 |
 | FA-08 | Behandlung problematischer Bestandsjobs und Wiederanlauf dokumentieren | NB-04 |
 | FA-09 | Weitere Windows-Dateinamensregeln prüfen | NB-06 |
 | FA-10 | Frühe Prüfung von Bestandsjobnamen vor Warteschlangenzugriffen | N-01 |
@@ -33,6 +33,6 @@ F07 ist abgeschlossen; keine Migration erforderlich. Siehe [Projektstatus](proje
 
 ## Prioritäten und Dokumentationsstruktur
 
-NB02 (FA-04) ist abgeschlossen. NB07 (FA-06/FA-07) bleibt vor Stufe 4 als gesonderter Arbeitsauftrag zu bearbeiten. FA-21 ist abgeschlossen. Spezifikationen bleiben unter specs/. Historische Dokumente liegen in den Stufenverzeichnissen, stufenübergreifende bei der jüngsten betroffenen Stufe. Die Testnachweise der Stufe 3 liegen in stufe-3/testnachweise/. Historische Anleitungen bleiben erhalten; die aktuelle Anleitung wird zentral gepflegt.
+NB02 (FA-04) ist abgeschlossen. NB07 (FA-06/FA-07) ist vollständig abgenommen und zur Übernahme nach main freigegeben am 04.12.2026. Die verpflichtenden Nacharbeiten vor Stufe 4 sind fachlich abgeschlossen. FA-21 ist abgeschlossen. Spezifikationen bleiben unter specs/. Historische Dokumente liegen in den Stufenverzeichnissen, stufenübergreifende bei der jüngsten betroffenen Stufe. Die Testnachweise der Stufe 3 liegen in stufe-3/testnachweise/. Historische Anleitungen bleiben erhalten; die aktuelle Anleitung wird zentral gepflegt.
 
 Historischer Ausgangsbestand: [Folgeaufgaben nach Stufe 3](stufe-3/folgeaufgaben-stufe-3.md).

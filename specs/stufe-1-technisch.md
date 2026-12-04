@@ -430,7 +430,7 @@ Automatische Schwelle mit 255 Bereichen, als weitere Kontrollwerte:
 Auf Richards Windows-PC:
 
 ```powershell
-cd "X:\privat Richard\eigene Programme\Fraktales\KI-Mandel"
+cd "<PROJEKTORDNER>"
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest
@@ -502,6 +502,6 @@ Rückgabewert 2 zurück. Nachweis: `tests/test_korrektur_f01.py`.
 
 | Nr. | Frage | Vorschlag |
 | --- | --- | --- |
-| T1 | Welche Python-Version ist auf Richards PC installiert? | 3.12 installieren, falls keine oder eine ältere da ist. |
+| T1 | Welche Python-Version ist auf dem Windows-Betriebsrechner installiert? | 3.12 installieren, falls keine oder eine ältere da ist. |
 | T2 | Soll `.venv` auf dem Netzlaufwerk liegen? | Ja, zunächst. Wenn es zu langsam ist, auf Laufwerk C: verlegen. |
 | T3 | Sollen die 20 Bilder aus A1 ins Repo? | Nein. Sie lassen sich jederzeit neu erzeugen. Ein Übersichtsbild liegt schon in `docs/`. |

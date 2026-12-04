@@ -16,7 +16,7 @@ Referenzstand vor Implementierung von Stufe 3 Teil C. Quelle: von Richard im Pro
 | Abhängigkeiten | Alle Einträge aus requirements.txt installiert |
 | pip check | No broken requirements found. |
 
-Paketstand: [pip freeze](referenztestlauf-b5-pip-freeze.txt).
+Der damalige Paketstand aus pip freeze ist lokal archiviert.
 
 ## Durchführung
 

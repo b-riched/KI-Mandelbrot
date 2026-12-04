@@ -1,5 +1,7 @@
 # Bedienungsanleitung – KI-Mandelbrot, Entwicklungsstufen 2a und 3
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 **Programmversion:** 0.3.0
 
 **Stand:** Stufe 3 Teil C
@@ -36,7 +38,7 @@ Die vier Befehle aus Stufe 1 – `original`, `berechne`, `faerbe` und `vergleich
 PowerShell öffnen und in das Hauptverzeichnis des Repositorys wechseln:
 
 ```powershell
-cd "X:\privat Richard\eigene Programme\Fraktales\KI-Mandel"
+cd "<PROJEKTORDNER>"
 git switch stufe-3-teil-c
 ```
 
@@ -321,7 +323,7 @@ einstellbar. Beim iPad-Test die Windows-Firewall für private Netze prüfen.
 Warteschlange ab und `server` startet nur die API. `start` startet beide
 Prozesse. `autostart an` und `autostart aus` schalten den Windows-Autostart
 beim Anmelden um. Die Autostart-Datei wartet auf das Projektverzeichnis.
-Der Start mit Laufwerk X: ist auf Richards PC zu prüfen.
+Der Start mit Netzlaufwerk ist auf dem Windows-Betriebsrechner zu prüfen.
 
 Das Tagesprotokoll in `_EVENTS` enthält Zeit, Jobname, Ereignis und Text.
 Ein Serverjob erhält `angelegt` und bei erfolgreicher Protokollierung
@@ -363,7 +365,7 @@ Statuswechsel und das Ergebnis prüfen. Einen zweiten Job manuell
 freigeben und auf den erwarteten Protokollverlauf prüfen. Eine
 Berechnung mit Strg+C unterbrechen und nach Neustart fertigstellen.
 Am iPad `/docs` öffnen, planen, freigeben und das PNG abrufen.
-Windows-Autostart und Laufwerk X: durch Ab- und Anmeldung prüfen.
+Windows-Autostart und Netzlaufwerk durch Ab- und Anmeldung prüfen.
 Die manuellen Betriebsprüfungen durch Richard stehen aus.
 
 Die [technische Spezifikation](../../specs/stufe-3-technisch.md)
@@ -384,15 +386,15 @@ Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben 
 
 ### Lokale und SMB-Prüfung für K08
 
-Windows, die freigegebene Projekt-`.venv` und die Abhängigkeiten aus `requirements.txt` gemäß Einrichtung verwenden. Bei einer Aktualisierung nur die projektbezogene Umgebung nach freigegebenem Paketstand aktualisieren. Die Prüfungen aus dem isolierten AP7-Abbild starten. Testwurzel, Rechte, Laufwerkstyp und UNC-Zuordnung vorher prüfen. Für diesen Auftrag ist lokal `C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test` freigegeben. SMB verwendet die im [Plan](implementierungsplan-3c-08.md) freigegebene Wurzel `X:\_Test` mit verifizierter UNC-Zuordnung `\\FNSERVER001\fn-data\_Test`. Bei einer Abweichung die SMB-Prüfung vor Schreibzugriff abbrechen. Die Prüfungen öffnen keine reservierten Geräte.
+Windows, die freigegebene Projekt-`.venv` und die Abhängigkeiten aus `requirements.txt` gemäß Einrichtung verwenden. Bei einer Aktualisierung nur die projektbezogene Umgebung nach freigegebenem Paketstand aktualisieren. Die Prüfungen aus dem isolierten AP7-Abbild starten. Testwurzel, Rechte, Laufwerkstyp und UNC-Zuordnung vorher prüfen. Für diesen Auftrag ist lokal `<LOKALE-TESTWURZEL>` freigegeben. SMB verwendet die im [Plan](implementierungsplan-3c-08.md) freigegebene Wurzel `<SMB-TESTWURZEL>` mit verifizierter UNC-Zuordnung `<SMB-TESTWURZEL-UNC>`. Bei einer Abweichung die SMB-Prüfung vor Schreibzugriff abbrechen. Die Prüfungen öffnen keine reservierten Geräte.
 
 ```powershell
 $env:KI_MANDEL_K08_MEDIUM = 'lokal'
-$env:KI_MANDEL_K08_TESTWURZEL = 'C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test'
+$env:KI_MANDEL_K08_TESTWURZEL = '<LOKALE-TESTWURZEL>'
 & $python -m pytest tests/test_k08_datentraeger.py --log-level=INFO -o junit_logging=all --junitxml "$nachweise\k08-lokal.xml" 2>&1 | Tee-Object "$nachweise\k08-lokal.txt"
 
 $env:KI_MANDEL_K08_MEDIUM = 'smb'
-$env:KI_MANDEL_K08_TESTWURZEL = 'X:\_Test'
+$env:KI_MANDEL_K08_TESTWURZEL = '<SMB-TESTWURZEL>'
 & $python -m pytest tests/test_k08_datentraeger.py --log-level=INFO -o junit_logging=all --junitxml "$nachweise\k08-smb.xml" 2>&1 | Tee-Object "$nachweise\k08-smb.txt"
 ```
 

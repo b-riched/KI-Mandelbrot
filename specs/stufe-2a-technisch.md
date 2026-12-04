@@ -258,13 +258,13 @@ der mit Stufe 2a ins README kommt, und von Richard angesehen.
 
 Gemessen auf dem Prozessor mit der Ansicht der ganzen Menge (Mittelpunkt
 −0,75 / 0, Bildbreite 3,5) und Abbruchgrenze 1005. Die Spalte „beim Bauen"
-stammt aus der Bauumgebung am 16.11.2026. Die Spalte „Richards PC" hat
+stammt aus der Bauumgebung am 16.11.2026. Die Spalte „dem Windows-Betriebsrechner" hat
 Richard am 18.11.2026 gemessen
 (`docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt`). Der Test `test_abnahme_2a` misst
 die Zeiten bei jedem Lauf neu und schreibt sie nach
 `ausgabe/abnahme-b1/rechenzeiten.txt`.
 
-| Bildgröße | Voranalyse | Gemessen beim Bauen | Richards PC |
+| Bildgröße | Voranalyse | Gemessen beim Bauen | dem Windows-Betriebsrechner |
 | --- | --- | --- | --- |
 | `hd` 1280 × 720 | 1,1 s | 1,4 s | 1,1 s |
 | `fullhd` 1920 × 1080 | | 3,3 s | 2,4 s |

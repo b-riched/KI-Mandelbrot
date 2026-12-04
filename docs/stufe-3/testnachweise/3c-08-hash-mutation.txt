@@ -1,6 +1,0 @@
-
-
-Algorithm : SHA256
-Hash      : 2FD24364675E1E053CF4D494F1FFB176206DB2747FAC68F7E7F8ADEF8385B2E8
-Path      : C:\Users\PROFIL\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test\abbild-17f2bb26d57d4feaa82755681aab3c21\quellab
-            bild\src\mandelbrot\warteschlange.py

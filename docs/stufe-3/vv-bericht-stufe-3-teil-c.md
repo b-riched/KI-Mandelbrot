@@ -1,5 +1,7 @@
 # V&V-Bericht – Stufe 3 Teil C
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 Stand: 02.12.2026 · Prüfer: Claude (unabhängige Verifikation und Validierung nach AGENTS.md) · Entscheidung über die Abnahme: Richard
 
 ## 1. Zusammenfassung
@@ -32,7 +34,7 @@ Stand: 02.12.2026 · Prüfer: Claude (unabhängige Verifikation und Validierung 
 - Manuelle Prüfungen durch Richard am Windows-11-PC und am iPad (Abschnitt 6.3) nach Prüfschritten mit Soll-Ergebnissen.
 
 **Nicht Gegenstand dieser Prüfung**
-- Autostart (C7), Windows-Firewall-Erstfreigabe (T7) und das Anmeldeverhalten mit Laufwerk X: (T8).
+- Autostart (C7), Windows-Firewall-Erstfreigabe (T7) und das Anmeldeverhalten mit Netzlaufwerk (T8).
 - Produktive Migration (nur Vorprüfung und Kopie wurden geprüft).
 - Der POSIX-Pfad von `ohne_ueberschreiben` (nur Windows-Betrieb).
 - Gegenproben durch gezielt veränderten Code (Checkliste 3.4, nicht durchgeführt).
@@ -64,7 +66,7 @@ Stand: 02.12.2026 · Prüfer: Claude (unabhängige Verifikation und Validierung 
 ### 5.2 Automatisierte Tests
 
 - **Lauf (Richard, 01.12.2026):** Windows, Python 3.14.10, pytest 9.2.0, auf dem Archiv von `aa2c544` im Temp-Ordner. **772 bestanden, 53,42 s, 1 Warnung** (`StarletteDeprecationWarning` zu `httpx`, bereits im Referenzlauf B5 bekannt).
-- **Herkunft der Module (AGENTS.md §7):** `mandelbrot.__file__` zeigt unter `...\Temp\kimandel-vv\src\mandelbrot`. Der Test lief damit auf dem Code von `aa2c544`, nicht auf der editierbaren Installation auf X:.
+- **Herkunft der Module (AGENTS.md §7):** `mandelbrot.__file__` zeigt unter `...\Temp\kimandel-vv\src\mandelbrot`. Der Test lief damit auf dem Code von `aa2c544`, nicht auf der editierbaren Installation auf dem SMB-Netzlaufwerk.
 - **Modulzählung** passt zum Nachweis: `test_abnahme_3` 8, `test_arbeiter` 25, `test_jobs` 44, `test_migration` 5, `test_warteschlange` 23.
 - **Teständerungen:** Nur Stufe-3-Tests wurden geändert, keine Datei der Stufen 1 und 2a (C8). Die Änderungen sind durch E3 und E4 gedeckt. Das Prüfziel bleibt erhalten, nichts ist abgeschwächt.
 - **Abdeckung:** Gut belegt sind `geplant` in jedem JSON-Typ, alle fünf Zustandswechsel ohne Überschreiben, Freigabecodes, Zielkonflikt mit Wiederholung, Protokollausfall, parallele Freigaben, Zeitzonen, Überholverbot, Migration und Freigabereihenfolge (`test_c10_freigabereihenfolge`).
@@ -86,7 +88,7 @@ Stand: 02.12.2026 · Prüfer: Claude (unabhängige Verifikation und Validierung 
 
 | Kriterium | Ergebnis | Beleg |
 |---|---|---|
-| C1 Handfreigabe | Erfüllt | 4.1, auch auf dem Netzlaufwerk X: (Produktivordner) |
+| C1 Handfreigabe | Erfüllt | 4.1, auch auf dem Netzlaufwerk (Produktivordner) |
 | C2 Fehlerhafter Job, nächster läuft | Erfüllt | 4.2 |
 | C3 Neustart mitten im Job | Erfüllt | 4.3 (Strg+C und hartes Prozessende), Gleichwertigkeit durch Richard bestätigt |
 | C4 iPad: anlegen, freigeben, Stand, Bild | Erfüllt | 4.4 bis 4.6 (Port 8010) |
@@ -138,7 +140,7 @@ Entscheidungen von Richard vom 02.12.2026: Vorschläge zu V-01, V-02, V-11 bis V
 
 ## 8. Nicht geprüft und offene Punkte
 
-- **C7 Autostart** an und aus, Start nach der Anmeldung mit verbundenem Laufwerk X: (T8) und Firewall-Erstfreigabe (T7): bei der Produktivübernahme prüfen.
+- **C7 Autostart** an und aus, Start nach der Anmeldung mit verbundenem Netzlaufwerk (T8) und Firewall-Erstfreigabe (T7): bei der Produktivübernahme prüfen.
 - **C9** Marke `stufe-3`: erst nach ausdrücklicher Freigabe durch Richard. Bis dahin bleibt `stufe-3` die Teilabnahmereferenz.
 - **Aufräumen** der Testjobs im Produktivordner (`Test`, `Test2`, `kaputt`, `gut`) und ihrer Ergebnisse. Die Protokollzeilen bleiben bestehen.
 - **Ergänzungstests V-06 und V-07:** nur bei künftigem Bedarf (Entscheidung Richard, 02.12.2026).

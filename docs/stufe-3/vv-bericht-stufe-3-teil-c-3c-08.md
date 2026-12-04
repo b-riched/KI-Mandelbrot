@@ -1,5 +1,7 @@
 <!-- Veröffentlichungsfassung: private Profil-, Rechner-, Serverpfade und Personenname durch Platzhalter/Rollenbezeichnung ersetzt. Historische Befunde und Prüfentscheidung unverändert. -->
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 # V&V-Nachprüfungsbericht – Stufe 3 Teil C, Korrekturauftrag 3C-08
 
 Auftrag 3C-08.9 · Stand: 03.12.2026 · Prüfer: Claude (unabhängige Verifikation und Validierung nach AGENTS.md) · Entscheidung über Abnahme: Projektleitung
@@ -36,7 +38,7 @@ Die Bewertungen von ChatGPT und Codex habe ich nicht übernommen. Ich beurteile 
 | **S – statische Prüfung** | Vollständiger Diff des Prüfcommits gelesen (Quellen, Tests, Dokumentation, Protokolle). `arbeiter.py` vollständig gelesen. Abgleich mit `AGENTS.md`, Spec, Freigabe und Plan. |
 | **V – skriptgestützte Prüfung in meiner Umgebung** | SHA-256 der 18 Archivdateien gegen `protokoll-hashes.csv` (18 von 18 stimmen). SHA-256 von `tests/test_k08_datentraeger.py` aus dem Commitinhalt gegen die Schlussstand-Hashliste (stimmt). Vergleich der vier Hashlisten. Auswertung der beiden JUnit-XML-Dateien. Zählung der neuen Testfälle. Vergleich von Mutations- und Schlussstand-Hash. |
 | **F – Prüfung fremder Nachweise** | Alle pytest-Läufe, die Gegenprobe, die SMB-Prüfung und die Modulherkunftsangaben. Ich lese sie, reproduziere sie aber nicht. |
-| **Nicht getan** | Kein Testlauf, keine manuelle Prüfung, kein Zugriff auf lokale Originalprotokolle, die Testabbilder oder das Laufwerk X:. Mein GitHub-Zugriff ist lesend. |
+| **Nicht getan** | Kein Testlauf, keine manuelle Prüfung, kein Zugriff auf lokale Originalprotokolle, die Testabbilder oder das Netzlaufwerk. Mein GitHub-Zugriff ist lesend. |
 
 ## 4. Nachweismatrix
 
@@ -107,7 +109,7 @@ Die Korrektur berührt `warteschlange.py` und `migration.py` nicht. Daher sind E
 | Rückwärtskompatibilität | Neue Ablehnung gilt nur für reservierte Namen. Ähnliche Namen (`console`, `COM10`, `LPT10`, `COM0`) bleiben erlaubt (Test). |
 | Datenintegrität | Keine Änderung an Schreib- oder Verschiebewegen. Rejects erzeugen keine Dateien (Bestandsabgleich in beiden XML-Dateien). |
 
-**Bewertung der Restgrenze N-01:** Sie ist wie genehmigt umgesetzt und als Restgrenze dokumentiert. Betroffen ist nur eine von Hand abgelegte Datei mit reserviertem Namen in `neu`. Vor der Namensprüfung greift der Arbeiter auf die Datei zu (Sortierung, `stat`, Lesen, ggf. Schreiben von `freigegeben`, Verschieben nach `laeuft`). Auf dem verwendeten Windows 11 verhalten sich solche Dateien nach meiner V&V-Probe vom 01.12.2026 (lokal) wie normale Dateien, auf X: nach dem früheren Nachweis F03 abweichend (Aliasnamen). Die Folge ist ein Halt des Arbeiters bei jedem Start, bis der Bediener die Datei aus `laeuft` entfernt (NB-04). Es entsteht kein Datenverlust. Das Risiko ist gering, die Zurückstellung für Stufe 4 ist vertretbar.
+**Bewertung der Restgrenze N-01:** Sie ist wie genehmigt umgesetzt und als Restgrenze dokumentiert. Betroffen ist nur eine von Hand abgelegte Datei mit reserviertem Namen in `neu`. Vor der Namensprüfung greift der Arbeiter auf die Datei zu (Sortierung, `stat`, Lesen, ggf. Schreiben von `freigegeben`, Verschieben nach `laeuft`). Auf dem verwendeten Windows 11 verhalten sich solche Dateien nach meiner V&V-Probe vom 01.12.2026 (lokal) wie normale Dateien, auf dem SMB-Netzlaufwerk nach dem früheren Nachweis F03 abweichend (Aliasnamen). Die Folge ist ein Halt des Arbeiters bei jedem Start, bis der Bediener die Datei aus `laeuft` entfernt (NB-04). Es entsteht kein Datenverlust. Das Risiko ist gering, die Zurückstellung für Stufe 4 ist vertretbar.
 
 **Mögliche neue Fehlerquellen:**
 - **Stale Status:** Scheitert zusätzlich zum Ablagefehler auch das Abschluss-Lebenszeichen, bleibt `arbeiter_aktiv` auf `true`, weil `lies_lebenszeichen` bei gesetztem Job immer „aktiv“ meldet. Die Bedienungsanleitung dokumentiert das (NB-05).
@@ -141,7 +143,7 @@ Die gemeldeten Ergebnisse habe ich mit dem Inhalt der Protokolle abgeglichen:
 | Gezielte Stufe-3-Tests | 250 bestanden | `250 passed, 1 warning in 7.20s` | stimmt (F), Zusammensetzung nicht nachvollziehbar |
 | Vollständiger Regressionstest | 826 bestanden | `826 passed, 1 warning in 71.74s` | stimmt (F). 826 = 772 + 54, die 54 neuen Fälle habe ich einzeln gezählt (V). |
 | K08 lokal | 20 bestanden | `20 passed` und XML mit `tests=20, failures=0, errors=0, skipped=0` | stimmt (V) |
-| K08 SMB | 20 bestanden | `20 passed` und XML mit 20/0/0/0, Logzeile `Medium=smb Wurzel=<NETZWERK-TESTWURZEL> aufgelöst=<SMB-TESTWURZEL>` | stimmt (V). Die 20 Fall-IDs sind mit dem lokalen Lauf identisch. |
+| K08 SMB | 20 bestanden | `20 passed` und XML mit 20/0/0/0, Logzeile `Medium=smb Wurzel=<SMB-TESTWURZEL> aufgelöst=<SMB-TESTWURZEL-UNC>` | stimmt (V). Die 20 Fall-IDs sind mit dem lokalen Lauf identisch. |
 | FIFO-Gegenprobe | Erwarteter Fehlschlag | `1 failed`, Reihenfolge `zweiter, erster` | stimmt, belegt die Trennschärfe (F) |
 | FIFO-Nachprobe | Bestanden | `1 passed` | stimmt (F) |
 | Unerwartete Fehler, Skips | 0 | In allen Läufen 0 | stimmt (F) |
@@ -274,8 +276,8 @@ Keine Implementierung, keine Quellcodeänderung, keine Änderung oder Abschwäch
 Abschnitte 1–13 geben den historischen Befundstand von Claude wieder. Für diese Veröffentlichungskopie wurde eine verbliebene konkrete Laufwerksangabe durch einen Platzhalter ersetzt. Die nachfolgenden Ergänzungen beruhen auf den archivierten Nachweisen und den Entscheidungen der Projektleitung.
 
 - NB-01: Das annotierte Tag stufe-3-rc1 existiert auf GitHub. Tag-Objekt a2ba6565cfc24e0b9b08b2c17dba7a1ba4bb768f, Zielcommit 186704011f04ca3069c6bdbe2ccef0a68e0e09e0.
-- NB-03: Der [BL-1-Bestätigungslauf](testnachweise/rc1-BL-1.txt) dokumentiert 826 bestandene Tests und die Modulherkunft. Die Ergänzung adressiert NB-03 für die aktuelle Abnahme ausreichend. Die Standardisierung bleibt [Folgeaufgabe](folgeaufgaben-stufe-3.md).
-- K12: Der [kombinierte Betriebslauf](testnachweise/rc1-K12.txt) wurde erfolgreich durchgeführt. Die im Laufprotokoll noch offene Sichtprüfung wurde am 03.12.2026 ausgewertet. Die Projektleitung hat K12 ausdrücklich abgenommen.
+- NB-03: Der [BL-1-Bestätigungslauf – Zusammenfassung](testnachweise/rc1-testnachweise.md) (Original lokal archiviert) dokumentiert 826 bestandene Tests und die Modulherkunft. Die Ergänzung adressiert NB-03 für die aktuelle Abnahme ausreichend. Die Standardisierung bleibt [Folgeaufgabe](folgeaufgaben-stufe-3.md).
+- K12: Der [kombinierte Betriebslauf – Zusammenfassung](testnachweise/rc1-testnachweise.md) (Original lokal archiviert) wurde erfolgreich durchgeführt. Die im Laufprotokoll noch offene Sichtprüfung wurde am 03.12.2026 ausgewertet. Die Projektleitung hat K12 ausdrücklich abgenommen.
 - C4: Die Projektleitung bestätigte die erfolgreiche [Wiederholung des iPad-Laufs](testnachweise/rc1-C4-pruefprotokoll.md) am 03.12.2026.
 - Die Projektleitung hat C7/T8 gemeinsam und T7 gesondert zurückgestellt. Die aktuelle Abnahmematrix und der Status der Vollabnahme stehen im [Abschlussbericht](abschlussbericht-stufe-3.md).
 - Die Nachdokumentation zu K11, F05/V-15, E1–E6, P-01 und N-03 steht im [ursprünglichen V&V-Bericht](vv-bericht-stufe-3-teil-c.md).

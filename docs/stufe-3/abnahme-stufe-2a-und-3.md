@@ -10,7 +10,7 @@
 
 ### 2.1 Rechenzeiten
 
-Quelle: `docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt`
+Quelle: `docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt` (lokal archiviert)
 
 | Größe | Auflösung | Rechenzeit |
 |---|---:|---:|
@@ -24,7 +24,7 @@ Messung auf dem Prozessor, ganze Menge, Abbruchgrenze 1005.
 
 ### 2.2 Tiefenbild
 
-Quelle: `docs/stufe-2a/abnahme-stufe-2a--tiefenbild.txt`
+Quelle: `docs/stufe-2a/abnahme-stufe-2a--tiefenbild.txt` (lokal archiviert)
 
 - Mittelpunkt X: `-0.743643887037151`
 - Mittelpunkt Y: `0.131825904205330`
@@ -47,7 +47,7 @@ Quelle: `docs/stufe-2a/abnahme-stufe-2a--tiefenbild.txt`
 
 ## 3. Automatisierte Tests
 
-Quelle: `docs/stufe-3/abnahme-stufe-2a_und_3-ergebnisse.txt`
+Quelle: `docs/stufe-3/abnahme-stufe-2a_und_3-ergebnisse.txt` (lokal archiviert)
 
 - Betriebssystem: Windows (`win32`)
 - Python: 3.14.10
@@ -94,9 +94,9 @@ Die Implementierung der nächsten Stufe wird freigegeben.
 
 - `specs/stufe-2a-fachlich.md`
 - `specs/stufe-3-fachlich.md`
-- `docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt`
-- `docs/stufe-2a/abnahme-stufe-2a--tiefenbild.txt`
-- `docs/stufe-3/abnahme-stufe-2a_und_3-ergebnisse.txt`
+- `docs/stufe-2a/abnahme-stufe-2a--rechenzeiten.txt` (lokal archiviert)
+- `docs/stufe-2a/abnahme-stufe-2a--tiefenbild.txt` (lokal archiviert)
+- `docs/stufe-3/abnahme-stufe-2a_und_3-ergebnisse.txt` (lokal archiviert)
 - `README`
 
 ## Nachtrag zur Zuordnung der Kriterien (03.12.2026)

@@ -1,1 +1,0 @@
-Arbeiter angehalten: k12-kollision: Aufnahme gescheitert: Zieldatei in laeuft bereits vorhanden
