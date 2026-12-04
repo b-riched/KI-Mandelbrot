@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import time
 from datetime import datetime
 from pathlib import Path
 
-from . import jobs, protokoll
+from . import ergebnisse, jobs, protokoll
+from .typen import Eingabefehler
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 
 ENDUNG = ".json"
@@ -49,9 +49,12 @@ def angelegt_am(job_datei: Path) -> float:
 
 def jobs_im_stand(einstellungen: Einstellungen, stand: str) -> list[Path]:
     ordner = einstellungen.ordner_fuer(stand)
+    if ordner.is_symlink() or ordner.is_junction():
+        raise OSError(f"Umleitung am Jobordner '{stand}'.")
     if not ordner.is_dir():
         return []
-    return sorted(p for p in ordner.iterdir() if p.is_file() and p.suffix == ENDUNG)
+    return sorted(p for p in ordner.iterdir() if p.suffix.casefold() == ENDUNG and
+                  (p.is_symlink() or p.is_junction() or p.is_file()))
 
 
 def eingereiht_am(job_datei: Path) -> float:
@@ -105,24 +108,66 @@ def stand_von(einstellungen: Einstellungen, name: str) -> str | None:
 
 
 def name_vergeben(einstellungen: Einstellungen, name: str) -> bool:
-    """Ein Jobname ist vergeben, wenn es einen Job oder ein Ergebnis dieses Namens gibt."""
-    return stand_von(einstellungen, name) is not None or (einstellungen.ergebnisse / name).exists()
+    try:
+        pruefe_namensraum(einstellungen, name)
+    except FileExistsError:
+        return True
+    return False
+
+
+def pruefe_namensraum(
+    einstellungen: Einstellungen, name: str, serie: str | None = None, *,
+    eigener_job: Path | None = None, eigenes_ergebnis: bool = False,
+) -> None:
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    if bestand.teilsicht:
+        raise OSError("Ergebnisbestand ist nicht vollständig lesbar.")
+    bildnamen = set(bestand.bilder)
+    if eigenes_ergebnis and len(bestand.bilder.get(name.casefold(), [])) == 1:
+        bildnamen.discard(name.casefold())
+    jobnamen = set()
+    serien = set(bestand.serien)
+    for stand in STAENDE:
+        ordner = einstellungen.ordner_fuer(stand)
+        if ordner.is_symlink() or ordner.is_junction():
+            raise OSError(f"Umleitung am Jobordner '{stand}'.")
+        try:
+            eintraege = list(ordner.iterdir())
+        except FileNotFoundError:
+            continue
+        for datei in eintraege:
+            if datei.suffix.casefold() != ENDUNG or datei == eigener_job:
+                continue
+            if datei.is_symlink() or datei.is_junction():
+                raise OSError("Umleitung im Jobbestand.")
+            jobnamen.add(datei.stem.casefold())
+            try:
+                jobserie = jobs.lies(datei).get("serie")
+            except Eingabefehler:
+                continue
+            except FileNotFoundError:
+                if stand in ("neu", "laeuft"):
+                    continue  # spätere Stände werden danach gelesen
+                raise
+            if isinstance(jobserie, str):
+                serien.add(jobserie.casefold())
+    if name.casefold() in bildnamen:
+        raise FileExistsError(f"Zu dem Jobnamen '{name}' gibt es schon ein Ergebnis.")
+    if name.casefold() in jobnamen | serien | bestand.konflikte:
+        raise FileExistsError(f"Der Name '{name}' ist bereits belegt.")
+    if serie and (serie.casefold() == name.casefold()
+                  or serie.casefold() in bildnamen | jobnamen | bestand.konflikte):
+        raise FileExistsError(f"Der Serienname '{serie}' kollidiert mit einem Job oder Ergebnis.")
 
 
 def raeume_auf(einstellungen: Einstellungen) -> list[str]:
-    """Stellt nach einem Neustart unterbrochene Jobs zurück (R23).
+    """Prüft unterbrochene Jobs und liefert die zurückgestellten Namen."""
+    from .arbeiter import _wiederanlauf
 
-    Jobs aus 'laeuft' wandern zurück nach 'neu', halbe Ergebnisse werden
-    gelöscht. Rückgabe: die Namen der zurückgestellten Jobs.
-    """
     lege_ordner_an(einstellungen)
     zurueck = []
     for job_datei in jobs_im_stand(einstellungen, "laeuft"):
-        name = job_datei.stem
-        verschiebe(einstellungen, name, "laeuft", "neu")
-        protokoll.schreibe(einstellungen, name, "zurueckgestellt", "nach Neustart")
-        zurueck.append(name)
-    for ordner in einstellungen.ergebnisse.iterdir():
-        if ordner.is_dir() and ordner.name.endswith(TEIL):
-            shutil.rmtree(ordner)
+        if _wiederanlauf(einstellungen, job_datei) == "neu":
+            protokoll.schreibe(einstellungen, job_datei.stem, "zurueckgestellt", "nach Neustart")
+            zurueck.append(job_datei.stem)
     return zurueck

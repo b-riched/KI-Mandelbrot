@@ -358,12 +358,58 @@ def _befehl_migration(args) -> int:
         raise Eingabefehler(f"Migration konnte nicht abgeschlossen werden: {fehler}") from fehler
 
 
+def _befehl_pruefe(args) -> int:
+    from . import ergebnisse, jobs, warteschlange
+
+    werte = einstellungen.lade()
+    bestand = ergebnisse.erfasse(werte.ergebnisse)
+    meldungen = []
+    if bestand.teilsicht:
+        meldungen.append("Ergebnisbestand ist nicht vollständig lesbar.")
+    for name in sorted(bestand.konflikte):
+        meldungen.append(f"Ergebnis-Namenskonflikt: {name}")
+    for name, bilder in sorted(bestand.bilder.items()):
+        if len(bilder) > 1:
+            meldungen.append(f"Mehrere Ergebnisse namens {name}.")
+        for bild in bilder:
+            if bild.fehler:
+                meldungen.append(f"{bild.ordner.name}: {bild.fehler}")
+    for name in sorted(bestand.leere_serien):
+        print(f"Leerer Serienordner: {name}")
+    for name in sorted(bestand.teilreste):
+        meldungen.append(f"Temporäres Ergebnis vorhanden: {name}")
+    for stand in einstellungen.STAENDE:
+        try:
+            dateien = warteschlange.jobs_im_stand(werte, stand)
+            for datei in dateien:
+                if datei.is_symlink() or datei.is_junction():
+                    meldungen.append(f"Umleitung in {stand}: {datei.name}")
+                    continue
+                if stand == "laeuft":
+                    meldungen.append(f"Wiederanlauf zu prüfen: {datei.stem}")
+                try:
+                    angaben = jobs.lies(datei)
+                    job = jobs.pruefe(angaben, datei.stem, werte)
+                    warteschlange.pruefe_namensraum(
+                        werte, job.name, job.serie, eigener_job=datei,
+                        eigenes_ergebnis=stand == "fertig",
+                    )
+                except (Eingabefehler, OSError) as fehler:
+                    meldungen.append(f"{stand}/{datei.name}: {fehler}")
+        except OSError as fehler:
+            meldungen.append(f"Jobbestand in {stand} nicht lesbar: {fehler}")
+    for meldung in meldungen:
+        print(meldung)
+    if not meldungen:
+        print("Keine Konflikte im Bestand gefunden.")
+    return int(bool(meldungen))
+
+
 def _befehl_arbeiter(args) -> int:
     werte = einstellungen.lade()
-    einstellungen.lege_ordner_an(werte)
     print(f"Arbeiter läuft. Warteschlange: {werte.ordner_fuer('neu')}")
     if not args.einmal:
-        print("Beenden mit Strg+C. Ein laufender Job wird beim nächsten Start neu gerechnet.")
+        print("Beenden mit Strg+C. Beim Neustart prüft der Arbeiter unterbrochene Jobs.")
     try:
         anzahl = arbeiter.arbeite(werte, einmal=args.einmal)
     except arbeiter.JobAblagefehler as fehler:
@@ -552,6 +598,9 @@ def _parser() -> argparse.ArgumentParser:
     modus.add_argument("--pruefen", action="store_true", help="Bestand schreibgeschützt vorprüfen")
     modus.add_argument("--sicherung", type=Path, help="umstellen und in neuem Ordner sichern")
     p.set_defaults(funktion=_befehl_migration)
+
+    p = befehle.add_parser("pruefe", help="Job- und Ergebnisbestand lesend prüfen")
+    p.set_defaults(funktion=_befehl_pruefe)
 
     p = befehle.add_parser("arbeiter", help="die Warteschlange in _JOBS abarbeiten")
     p.add_argument(

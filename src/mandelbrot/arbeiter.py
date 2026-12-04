@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+import ctypes
 import json
-from contextlib import suppress
 import os
 import shutil
 import time
 import traceback
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-from . import ablage, berechnen, jobs, protokoll, warteschlange
+from . import ablage, berechnen, ergebnisse, jobs, protokoll, warteschlange
 from .einfaerben import bild as faerbe
 from .einstellungen import Einstellungen
 from .paletten import palette
@@ -71,7 +72,6 @@ def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = 
         with suppress(OSError):
             protokoll.schreibe(einstellungen, name, "fehler", meldung)
         raise JobAblagefehler(meldung)
-    shutil.rmtree(warteschlange.teilordner(einstellungen, name), ignore_errors=True)
     if warteschlange.datei(einstellungen, "laeuft", name).is_file():
         try:
             warteschlange.verschiebe(einstellungen, name, "laeuft", "fehler")
@@ -82,9 +82,73 @@ def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = 
     protokoll.schreibe(einstellungen, name, "fehler", grund)
 
 
+def _passt(beschreibung: dict, job: jobs.Job) -> bool:
+    daten = beschreibung.get("job", {})
+    statistik = beschreibung.get("statistik", {})
+    if not isinstance(statistik, dict):
+        return False
+    return (
+        job.angelegt is not None
+        and daten.get("angelegt") == job.angelegt
+        and daten.get("name") == job.name
+        and daten.get("serie") == job.serie
+        and daten.get("elternbild") == job.elternbild
+        and beschreibung.get("bild") == job.bild.als_text()
+        and beschreibung.get("raster") == [job.bild.pixel_b, job.bild.pixel_h]
+        and beschreibung.get("palette") == job.palette
+        and beschreibung.get("abbruchgrenze") == job.abbruchgrenze
+        and statistik.get("max_bereiche") == job.max_bereiche
+        and (statistik.get("schwelle_automatisch") is True if job.schwelle == "auto"
+             else statistik.get("schwelle_automatisch") is False
+             and statistik.get("schwelle") == job.schwelle)
+    )
+
+
+def _wiederanlauf(einstellungen: Einstellungen, datei: Path) -> str:
+    name = datei.stem
+    if datei.is_symlink() or datei.is_junction():
+        raise JobAblagefehler(f"{name}: Umleitung an der Jobdatei.")
+    job = jobs.pruefe(jobs.lies(datei), name, einstellungen)
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    try:
+        ergebnis = bestand.aufloesen(name)
+    except ergebnisse.Aufloesungsfehler as fehler:
+        if fehler.status == 503:
+            raise JobAblagefehler(str(fehler)) from fehler
+        if fehler.status != 404 or name.casefold() in bestand.serien:
+            _scheitere(einstellungen, name, str(fehler))
+            return "fehler"
+    else:
+        erwartet = einstellungen.ergebnisse
+        if job.serie:
+            erwartet /= job.serie
+        if ergebnis.ordner == erwartet / name and _passt(ergebnis.beschreibung, job):
+            warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
+            with suppress(OSError):
+                protokoll.schreibe(einstellungen, name, "fertig", "nach Wiederanlauf")
+            return "fertig"
+        _scheitere(einstellungen, name, "Vorhandenes Ergebnis gehört nicht eindeutig zum Job.")
+        return "fehler"
+    teil = warteschlange.teilordner(einstellungen, name)
+    if teil.is_symlink() or teil.is_junction():
+        raise JobAblagefehler(f"{name}: Umleitung am temporären Ergebnis.")
+    if teil.exists():
+        try:
+            daten = ergebnisse.lies_temporaer(teil, name, job.serie)
+        except (OSError, ValueError, Eingabefehler) as fehler:
+            raise JobAblagefehler(f"{name}: Temporäres Ergebnis nicht eindeutig zuordenbar.") from fehler
+        if not _passt(daten, job):
+            raise JobAblagefehler(f"{name}: Fremdes temporäres Ergebnis.")
+        shutil.rmtree(teil)
+    warteschlange.verschiebe(einstellungen, name, "laeuft", "neu")
+    return "neu"
+
+
 def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
     """Rechnet einen Job aus 'neu'. Rückgabe: True bei Erfolg, False bei Fehler."""
     name = job_datei.stem
+    if job_datei.is_symlink() or job_datei.is_junction():
+        raise JobAblagefehler(f"{name}: Umleitung an der Jobdatei.")
     for versuch in range(3):
         try:
             zeiten = job_datei.stat()
@@ -97,6 +161,7 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
                 angaben = jobs.lies(job_datei)
             except Eingabefehler:
                 angaben = None
+            von_hand = angaben is None or "angelegt" not in angaben
             if angaben is not None and "freigegeben" not in angaben:
                 angaben["freigegeben"] = jobs.freigabezeit(zeiten.st_mtime)
                 jobs.schreibe(job_datei, angaben, zeiten=zeiten)
@@ -109,17 +174,20 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
     schreibe_lebenszeichen(einstellungen, name)
     gestartet = protokoll.jetzt()
     try:
-        angaben = jobs.lies(laeuft)
-        if "angelegt" not in angaben:
+        if angaben is not None and von_hand:
             protokoll.schreibe(einstellungen, name, "entdeckt", "als Datei abgelegt")
         protokoll.schreibe(einstellungen, name, "gestartet", zeitpunkt=gestartet)
+        angaben = jobs.lies(laeuft)
         job = jobs.pruefe(angaben, name, einstellungen)
-        ziel = einstellungen.ergebnisse / name
-        if ziel.exists():
-            raise Eingabefehler(
-                f"Zu dem Jobnamen '{name}' gibt es schon ein Ergebnis. "
-                "Ein vorhandenes Ergebnis wird nicht überschrieben."
-            )
+        if "angelegt" not in angaben:
+            angaben["angelegt"] = angelegt_fallback
+            jobs.schreibe(laeuft, angaben, zeiten=zeiten)
+        try:
+            warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=laeuft)
+        except FileExistsError as fehler:
+            raise Eingabefehler(str(fehler)) from fehler
+        except OSError as fehler:
+            raise JobAblagefehler(str(fehler)) from fehler
 
         beginn = time.perf_counter()
         roh, glatt, warnungen = berechnen.berechne_bild(job.bild, job.abbruchgrenze)
@@ -152,12 +220,18 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             bild=faerbe(stufen, palette(job.palette)),
             roh=roh,
             glatt=glatt,
-            ueberschreiben=True,
         )
-        if os.name == "nt":
-            warteschlange.ohne_ueberschreiben(teil, ziel)
-        else:
-            os.rename(teil, ziel)
+        try:
+            warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=laeuft)
+            zielbasis = einstellungen.ergebnisse
+            if job.serie:
+                zielbasis /= job.serie
+                zielbasis.mkdir(exist_ok=True)
+            if os.name != "nt":
+                raise JobAblagefehler("Ergebnisveröffentlichung erfordert Windows.")
+            warteschlange.ohne_ueberschreiben(teil, zielbasis / name)
+        except OSError:
+            return _wiederanlauf(einstellungen, laeuft) == "fertig"
         try:
             warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
         except OSError as fehler:
@@ -184,14 +258,37 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             traceback.format_exc(),
         )
         return False
-    # Strg+C (KeyboardInterrupt) wird nicht abgefangen: Der Job bleibt in
-    # 'laeuft' und wird beim nächsten Start neu gerechnet (R23).
+    # Strg+C lässt den Job in 'laeuft'. Der Wiederanlauf prüft das Endziel.
 
 
 # -------------------------------------------------------------- die Schleife
 
 
 def arbeite(
+    einstellungen: Einstellungen,
+    einmal: bool = False,
+    soll_enden=lambda: False,
+    mindestalter: float = warteschlange.MINDESTALTER,
+) -> int:
+    if os.name != "nt":
+        return _arbeite(einstellungen, einmal, soll_enden, mindestalter)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    griff = kernel.CreateMutexW(None, False, "Global\\KI-Mandelbrot-Arbeiter")
+    fehler = ctypes.get_last_error()
+    if not griff:
+        raise JobAblagefehler(f"Arbeitersperre nicht verfügbar: Windows-Fehler {fehler}")
+    try:
+        if fehler == 183:
+            raise JobAblagefehler("Ein Mandelbrot-Arbeiter läuft bereits.")
+        return _arbeite(einstellungen, einmal, soll_enden, mindestalter)
+    finally:
+        kernel.CloseHandle(griff)
+
+
+def _arbeite(
     einstellungen: Einstellungen,
     einmal: bool = False,
     soll_enden=lambda: False,
@@ -204,7 +301,7 @@ def arbeite(
     try:
         for name in warteschlange.raeume_auf(einstellungen):
             print(f"Zurückgestellt nach Neustart: {name}")
-    except OSError as fehler:
+    except (OSError, Eingabefehler) as fehler:
         raise JobAblagefehler(f"Rückstellung gescheitert: {fehler}") from fehler
     protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter gestartet")
     bearbeitet = 0

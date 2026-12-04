@@ -295,7 +295,8 @@ Der Dateiname ohne `.json` ist der eindeutige Jobname. Die konfigurierten
 Jobordner enthalten `geplant`, `neu`, `laeuft`, `fertig` und `fehler`.
 Server und Arbeiter legen fehlende Ordner an. Nur freigegebene Jobs warten
 in `neu` auf den Arbeiter. Das vollständige Ergebnis liegt unter
-`_ERGEBNISSE/<Jobname>/`, der Fehlergrund unter
+`_ERGEBNISSE/<Jobname>/` für Einzelbilder oder
+`_ERGEBNISSE/<Serie>/<Jobname>/` für neue Serienbilder, der Fehlergrund unter
 `_JOBS/fehler/<Jobname>.fehler.txt`.
 
 ### 8.1 Job über die Testseite oder API planen
@@ -313,6 +314,37 @@ und **Execute** mit einem JSON-Objekt wie diesem.
 Erwartet sind HTTP 201 und `stand: geplant`. Die Namen `geplant`,
 `angelegt` und `freigegeben` sind als Anfragedaten unzulässig. Erst
 `POST /api/jobs/gesamt/freigeben` liefert HTTP 200 mit `stand: neu`.
+
+### Ergebnisablage und Jobrevision ab Stufe 4
+
+Für eine isolierte Installation den Entwicklungsbranch auschecken, Python ab
+3.12 verwenden und in der Projektwurzel `python -m venv .venv` ausführen.
+Die Abhängigkeiten mit
+`.\.venv\Scripts\python.exe -m pip install -r requirements.txt -e .`
+installieren. Nur die für die isolierte Installation vorgesehenen Betriebsordner
+verwenden. Vor einer Aktualisierung Server und Arbeiter beenden.
+
+Mit `python -m mandelbrot pruefe` bei gestoppten Prozessen den Bestand lesen.
+Der Befehl meldet Konflikte, defekte Ergebnisse und temporäre Reste. Ein leerer
+Serienordner belegt seinen Namen. Flache Altbestände bleiben lesbar und können
+weiterhin Serienmetadaten tragen. Bilder werden anhand des Jobnamens abgerufen,
+unabhängig von ihrer Ablagetiefe.
+
+`GET /api/jobs/{name}` liefert in `revision` den SHA-256-Wert der Jobdatei.
+Bei `POST /api/jobs/{name}/freigeben` und
+`POST /api/jobs/{name}/verwerfen` kann der JSON-Körper
+`{"revision":"<Wert aus GET>"}` mitgesendet werden. Bei HTTP 409 den aktuellen
+Bestand erneut lesen. Verwerfen archiviert geplante Jobs bytegleich im
+Verzeichnis `_JOBS/geloescht/`. Bei einer unklaren Antwort den Jobbestand
+abfragen, bevor eine weitere Aktion ausgelöst wird.
+
+Die automatisierte Prüfung der Ablage aus der isolierten Umgebung mit
+`python -m pytest tests/test_stufe4_ablage.py` ausführen. Für lokale
+Dateisystemtests `--basetemp` auf einen neuen Unterordner der freigegebenen
+Testwurzel setzen. Die Tests erwarten unter anderem eine bytegleiche
+Archivdatei und unveränderte Zielordner bei Veröffentlichungskollisionen.
+Den Stand der SMB- und Geräteprüfungen enthält der
+[Implementierungsnachweis](stufe-4/implementierungsnachweis-4a-4c.md).
 Ein ungültiger geplanter Job bleibt bei HTTP 400 geplant. HTTP 404
 meldet einen unbekannten Namen, HTTP 409 einen anderen Stand
 oder einen Namenskonflikt. Bei einer unklaren Antwort zuerst
@@ -474,7 +506,7 @@ Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jo
 
 Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
 
-Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben; dann Konsole bzw. Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Die vorhandene Rückstellung bringt unterbrochene reguläre Jobs aus `laeuft` nach `neu`; beim nächsten Durchlauf werden sie erneut geprüft.
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben. Dann Konsole und Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Der Arbeiter übernimmt ein eindeutig zugeordnetes, vollständiges Endergebnis und holt den Jobabschluss nach. Bei vollständiger Sicht und fehlendem Endergebnis kann er den Job nach `neu` zurückstellen. Unklare temporäre Reste bleiben erhalten.
 
 ### Lokale und SMB-Prüfung für K08
 
