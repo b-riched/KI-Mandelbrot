@@ -1,6 +1,7 @@
 """R26: Autostart unter Windows. Der Autostart-Ordner liegt im Test im temporären Ordner."""
 
 import sys
+from pathlib import PureWindowsPath
 
 import pytest
 
@@ -8,7 +9,7 @@ from mandelbrot import autostart
 from mandelbrot.kommandozeile import main
 from mandelbrot.typen import Eingabefehler
 
-PROJEKT = r"X:\privat Richard\eigene Programme\Fraktales\KI-Mandel"
+PROJEKT = str(PureWindowsPath("Q:/") / "Synthetische Testdaten" / "Isoliertes Projekt" / "KI-Mandelbrot")
 PYTHON = PROJEKT + r"\.venv\Scripts\python.exe"
 
 

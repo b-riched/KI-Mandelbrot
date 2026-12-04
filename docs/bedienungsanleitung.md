@@ -283,7 +283,7 @@ Es stehen vier aus dem Original übernommene Paletten zur Verfügung:
 | 2 | Schwarz über Rot und Gelb nach Hellgelb; ab Farbe 113 Schwarz. |
 | 3 | Identisch mit Palette 1. |
 
-Palette 1 ist die Standardeinstellung. Farbstufen über 255, die in historischen Originaldateien vorkommen können, werden mit Palettenfarbe 255 dargestellt.
+Palette 1 ist die Standardeinstellung bei original, berechne, vergleiche und Jobs. faerbe übernimmt standardmäßig die Palette des Ausgangslaufs. Farbstufen über 255, die in historischen Originaldateien vorkommen können, werden mit Palettenfarbe 255 dargestellt.
 
 ## 7. Stufe 2b – Grafikkarte
 
@@ -320,7 +320,7 @@ oder einen Namenskonflikt. Bei einer unklaren Antwort zuerst
 nach dem Wechsel bleibt die Freigabe wirksam.
 
 `GET /api/jobs?stand=geplant` listet geplante Jobs. `GET /api/zustand`
-zählt alle fünf Stände. Nach `fertig` lassen sich `lauf.json` und
+zählt alle fünf Stände. GET /api/jobs liefert die Jobliste, GET /api/jobs/{name} die Einzelansicht und GET /api/ergebnisse die Ergebnisliste. Die Serverwurzel leitet zur Testseite weiter. Die API stellt keine Route zum Löschen bereit. Nach `fertig` lassen sich `lauf.json` und
 das Bild über `GET /api/ergebnisse/gesamt` und
 `GET /api/ergebnisse/gesamt/bild.png` abrufen. Bestehende API-Aufrufer
 müssen die neue Freigabe und den zusätzlichen Stand berücksichtigen.
@@ -400,9 +400,16 @@ auf den Projektordner. Für rein lokalen Zugriff ist `127.0.0.1`
 einstellbar. Beim iPad-Test die Windows-Firewall für private Netze prüfen. Die API hat keine Anmeldung; nur in vertrauenswürdigen privaten Netzen betreiben, nicht ins Internet freigeben.
 
 `arbeiter` rechnet dauerhaft, `arbeiter --einmal` arbeitet die
-Warteschlange ab und `server` startet nur die API. `start` startet beide
-Prozesse. `autostart an` und `autostart aus` schalten den Windows-Autostart
-beim Anmelden um. Die Autostart-Datei wartet auf das Projektverzeichnis.
+Warteschlange ab und `server` startet nur die API. `start` betreibt den
+Server und startet den Arbeiter als Kindprozess. Bei einem belegten
+Serverport endet der Serverstart mit Rückgabewert 1. Beim Ende von
+`start` wartet das Programm bis zu fünf Sekunden auf den Arbeiter
+und beendet ihn nötigenfalls.
+
+`autostart an` und `autostart aus` schalten den Windows-Autostart beim
+Anmelden um. Ohne Schalter zeigt `autostart` den Status. Die Datei
+`KI-Mandelbrot.cmd` verwendet den Interpreter, der den Schalter
+`an` ausgeführt hat, und wartet auf das Projektverzeichnis.
 Die praktische Autostart-Prüfung einschließlich der Verfügbarkeit eines Netzlaufwerks beim Anmelden ist zurückgestellt (C7/T8).
 
 Das Tagesprotokoll in `_EVENTS` enthält Zeit, Jobname, Ereignis und Text.
@@ -430,13 +437,19 @@ Bei einer neuen Einrichtung `.venv` anlegen und aus dem Projektordner
 Bei der Aktualisierung den für die Umgebung freigegebenen Paketstand
 beachten. Der abgenommene Teil C benötigte gegenüber A/B keine zusätzlichen Pakete.
 
-Die vollständige Suite mit `.venv\Scripts\python.exe -m pytest`
-in einer isolierten Kopie des Quellstands starten. Ausgaben,
-`APPDATA` und temporäre Jobordner auf den Testbereich begrenzen.
-Vor und nach dem Lauf die Modulpfade von `mandelbrot`, `jobs`,
-`warteschlange`, `arbeiter` und `server` aus der Testkopie belegen.
-Erwartet sind Exitcode 0, keine fehlgeschlagenen oder übersprungenen
-Tests und keine neuen ungeklärten Warnungen.
+Für Prüfungen eine von der Projektleitung bestimmte isolierte Installation und
+freigegebene temporäre Testbereiche verwenden. Vor und nach dem Lauf die
+Modulherkunft aus dem isolierten Quellstand belegen. Unter Windows benötigt
+eine vollständige Suite mit K08 die Laufzeitoptionen aus dem K08-Abschnitt.
+Ohne reale Datenträgertests kann die gezielte Auswahl beispielsweise
+mit tests/test_autostart.py und tests/test_nb02_pfade.py erfolgen. Für
+pytest-Artefakte einen neuen, eindeutig geprüften und freigegebenen Pfad mit
+`--basetemp` übergeben. Die automatische Ausführungsortprüfung von NB02
+gilt für K08. Sie schützt `--basetemp` und die übrigen pytest-Fälle nicht.
+Die aufrufende Instanz prüft vor dem Start Arbeitsort, Pfadgrenzen, Identität
+und Bestand dieser Ziele.
+Erwartet sind Exitcode 0, keine Fehler und keine unerklärten Skips oder
+Warnungen. Außerhalb von Windows überspringt pytest die realen K08-Fälle.
 
 Für manuelle Betriebsprüfungen separate Testordner konfigurieren.
 Einen API-Job beim laufenden Arbeiter planen und nach einem Neustart
@@ -465,9 +478,67 @@ Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben 
 
 ### Lokale und SMB-Prüfung für K08
 
-Die bisherige Testkonfiguration enthält noch fest vorgegebene, rechnerabhängige Testwurzeln. NB02 (siehe [Folgeaufgaben](folgeaufgaben.md)) muss diese parametrisieren; die Schutz- und Identitätsprüfungen bleiben verbindlich. Bis dahin nur die tatsächlich für den jeweiligen Prüflauf freigegebene Umgebung verwenden. Die historischen Kommandos und Nachweise stehen im [Implementierungsplan 3C-08](stufe-3/implementierungsplan-3c-08.md), [historischen Handbuch](stufe-3/bedienungsanleitung-stufe-2a-2b-3.md) und [Testnachweis](stufe-3/testnachweise/3c-08-testnachweise.md). Keine beliebigen Testpfade einsetzen und keine Schutzprüfung umgehen.
+Die Projektleitung bestimmt die tatsächliche Produktivinstallation und
+die isolierte lokale Entwicklungs-/Testinstallation. Der lokale
+Testdatenordner ist ein Geschwisterordner der Entwicklungsinstallation
+mit Suffix _test. Für den SMB-Lauf sind ein separates gemapptes
+Testverzeichnis und dessen identischer UNC-Alias erforderlich, außerhalb
+der Produktivinstallation. Externe produktive Original- oder Betriebspfade
+mit je einem --k08-geschuetzt ergänzen. Die Produktivkonfiguration wird
+ausschließlich gelesen. Pfade gelten für den jeweiligen Auftrag.
 
-Für die Abnahme sind 826 bestandene Tests im BL-1-Lauf und jeweils 20 lokale/SMB-K08-Fälle dokumentiert. Die bekannten Prüfgrenzen und die noch offenen Folgeaufgaben bleiben bestehen. Siehe [RC1-Nachweise](stufe-3/testnachweise/rc1-testnachweise.md).
+Vor der Installation von Projektabhängigkeiten aus dem bereitgestellten
+Quellstand mit vorhandenem Python ab 3.12 lesend vorprüfen. Die
+PowerShell-Variablen im Beispiel stehen für die von der Projektleitung
+genannten Pfade und sind keine Umgebungsvariablen:
+
+    $optionen = @('--k08-installation', $installation, '--k08-produktiv', $produktiv)
+    python -B tests/nb02_pfade.py @optionen --k08-medium lokal
+
+Das Skript meldet vorhandene Identitäten und unmittelbaren Bestand oder
+die Identität des vorhandenen Elternordners. Fehlende Ziele werden nach
+bestandener Vorprüfung und Freigabe gezielt angelegt und erneut geprüft.
+Vorhandenen Bestand lesend prüfen und je Verzeichnis eine ausdrückliche
+Nutzungsentscheidung dokumentieren. Die drei Bestätigungen gelten getrennt:
+
+- `--k08-bestand-installation-bestaetigt` für die eigenständige Vorprüfung der Installation.
+- `--k08-bestand-lokal-bestaetigt` für die lokale Testwurzel.
+- `--k08-bestand-smb-bestaetigt` für die SMB-Testwurzel, auch bei direkter UNC-Ausführung.
+
+Bei einer bestehenden Installation prüft die aufrufende Instanz den
+aktuellen Bestand gegen den lokal festgehaltenen erwarteten
+Installationsbestand. Die K08-Fixture verlangt für die üblichen
+Installationsdateien keine erneute Bestätigung. Bei geänderten
+Identitäten oder unerwartetem Bestand erneut bei der Projektleitung
+nachfragen. Bestätigungen setzen keine Kollisions- oder
+Identitätsprüfung außer Kraft.
+
+Aus dem Wurzelverzeichnis der isolierten Installation mit deren .venv starten:
+
+    .venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests/test_k08_datentraeger.py @optionen --k08-medium lokal
+    $smbOptionen = @('--k08-medium', 'smb', '--k08-smb-wurzel', $smbPfad, '--k08-unc', $uncAlias)
+    python -B tests/nb02_pfade.py @optionen @smbOptionen
+    .venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests/test_k08_datentraeger.py @optionen @smbOptionen
+
+Für den SMB-Lauf verwendet pytest standardmäßig den gemappten Pfad.
+--k08-pfadtyp unc wählt den bestätigten UNC-Alias. Erwartet sind je 20
+bestandene Fälle. Fehlende Pflichtparameter und falsche Pfadidentitäten
+stoppen die K08-Fixture vor dem Anlegen ihres Laufordners. Die Tests
+verwenden nur einen selbst erzeugten Laufordner. Scheitert dessen Prüfung
+unmittelbar nach Anlage, wird nur ein eindeutig identifizierter leerer
+Laufordner entfernt. Scheitert die automatische Bereinigung, meldet die
+Ausgabe die betroffenen Pfade und die Ursache. Verzeichnisse prüfen und
+eindeutig eigene Testartefakte gegebenenfalls manuell löschen.
+
+`os.access` liefert unter Windows lediglich eine begrenzte Vorprüfung.
+Aus dem Ergebnis lassen sich wirksame ACLs, SMB- und Sandbox-Rechte oder
+spätere Schreibzugriffe nicht zuverlässig ableiten. Bei einem
+Zugriffsfehler den gemeldeten Pfad und die Operation prüfen, einen anderen
+freigegebenen Pfad angeben oder die Berechtigung mit der Projektleitung klären. Die Prüfungen reduzieren versehentliche Fehlbedienungen,
+können Änderungen zwischen Prüfung und Zugriff aber nicht ausschließen.
+
+Historische Ergebnisse stehen in den [RC1-Nachweisen](stufe-3/testnachweise/rc1-testnachweise.md).
+Das aktuelle Verfahren ist im [NB02-Plan](stufe-3/implementierungsplan-nb02.md) beschrieben.
 
 ## 12. Rückgabewerte und Schutz vorhandener Ergebnisse
 

@@ -1,13 +1,13 @@
 # Folgeaufgaben des Projekts
 
-Stand: 03.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, nicht die ursprünglichen Fehlerbefunde F01–F07.
+Stand: 04.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, nicht die ursprünglichen Fehlerbefunde F01–F07.
 
 | ID | Aufgabe | Bezug / Status |
 |---|---|---|
 | FA-01 | Autostart einschließlich Netzlaufwerk beim Anmelden praktisch prüfen | C7/T8; zurückgestellt |
 | FA-02 | Firewall-Erstfreigabe praktisch prüfen | T7; zurückgestellt |
 | FA-03 | Manuellen Start von Arbeiter und Server in folgenden Stufen erneut prüfen | Aktuell positiv geprüft; wiederkehrende Regression |
-| FA-04 | Testwurzeln lokal/SMB über Abfrage oder nicht versionierte lokale Konfiguration parametrieren; Umgebungsvariablen für automatisierte Prüfungen zulassen; keine festen lokalen oder SMB-Pfade im Testcode; Schutz- und Identitätsprüfungen beibehalten | NB-02 |
+| FA-04 | Testwurzeln lokal/SMB durch menschliche Pfadfreigabe und explizite Laufzeitparameter festlegen; Plausibilitäts-, Bestands-, Kollisions- und Identitätsprüfungen; keine festen individuellen Pfade oder Umgebungssteuerung | NB-02; vollständig abgenommen und zur Übernahme nach main freigegeben am 04.12.2026 |
 | FA-05 | Testprotokollierung mit exakten Aufrufen und Fallnamen standardisieren | NB-03 |
 | FA-06 | Private Pfade, Rechner-/Servernamen und andere private Angaben aus veröffentlichten Tests/Dokumenten entfernen; Repository bleibt öffentlich; Git-Historie separat bewerten, keine eigenmächtige Umschreibung | NB-07; gesonderter Datenschutzauftrag |
 | FA-07 | Datenschutzregel in AGENTS.md ergänzen | NB-07 |
@@ -24,14 +24,15 @@ Stand: 03.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, n
 | FA-18 | Bekannte Starlette-Warnung bei Abhängigkeitsprüfung berücksichtigen | B5-F01 |
 | FA-19 | Kollisionsursache zusätzlich im Ereignisprotokoll erfassen, soweit sicher möglich | K12-H01 |
 | FA-20 | Kontrolliertes Beenden des separat neu gestarteten Testarbeiters nachweisen | K12-H02; kein offenes K12-Abnahmekriterium |
-| FA-21 | docs nach Stufen strukturieren, übergreifende Bedienungsanleitung konsolidieren, historische Anleitungen erhalten, Links prüfen | In Bearbeitung; Verschiebungen nach main übernommen, Konsolidierung noch zur Prüfung |
+| FA-21 | docs nach Stufen strukturieren, übergreifende Bedienungsanleitung konsolidieren, historische Anleitungen erhalten, Links prüfen | Erledigt laut Projektleitung am 03.12.2026; Konsolidierung in main am Ausgangscommit 9ad1dd9 nachgewiesen |
 | FA-22 | Produktive Testartefakte und lokale Prüfverzeichnisse nach Bestandserfassung und Freigabe bereinigen | Erledigt laut Projektleitung am 03.12.2026; Sicherungsausnahmen siehe Projektstatus |
+| FA-23 | Gemeinsame Konfigurationslogik für Produktivsoftware und Entwicklungs-/Testwerkzeuge schaffen; doppelte Auswertung ablösen | NB02 I-05; zurückgestellt bis zur nächsten relevanten Änderung der Konfigurationslogik |
 
 F07 ist abgeschlossen; keine Migration erforderlich. Siehe [Projektstatus](projektstatus.md). NB-10 bleibt als historischer Prozesshinweis dokumentiert; kein rückwirkender Planreview behauptet. Keine automatische Umsetzung oder Freigabe durch diese Liste.
 
 
 ## Prioritäten und Dokumentationsstruktur
 
-NB02 (FA-04) und NB07 (FA-06/FA-07) sind vor Stufe 4 zu bearbeiten, jeweils als gesonderter Arbeitsauftrag. FA-21 bleibt bis zur Abnahme der Konsolidierung offen. Spezifikationen bleiben unter specs/. Historische Dokumente liegen in den Stufenverzeichnissen, stufenübergreifende bei der jüngsten betroffenen Stufe. Die Testnachweise der Stufe 3 liegen in stufe-3/testnachweise/. Historische Anleitungen bleiben erhalten; die aktuelle Anleitung wird zentral gepflegt.
+NB02 (FA-04) ist abgeschlossen. NB07 (FA-06/FA-07) bleibt vor Stufe 4 als gesonderter Arbeitsauftrag zu bearbeiten. FA-21 ist abgeschlossen. Spezifikationen bleiben unter specs/. Historische Dokumente liegen in den Stufenverzeichnissen, stufenübergreifende bei der jüngsten betroffenen Stufe. Die Testnachweise der Stufe 3 liegen in stufe-3/testnachweise/. Historische Anleitungen bleiben erhalten; die aktuelle Anleitung wird zentral gepflegt.
 
 Historischer Ausgangsbestand: [Folgeaufgaben nach Stufe 3](stufe-3/folgeaufgaben-stufe-3.md).

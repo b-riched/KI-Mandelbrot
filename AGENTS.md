@@ -70,14 +70,26 @@ Keine Änderungen an Originaldaten oder Originalquellen ohne ausdrückliche Frei
 Keine Entwicklungs- oder Testaktivitäten in produktiven Job- und Ergebnisverzeichnissen.
 Tests sind in isolierten, temporären Arbeitsverzeichnissen durchzuführen, sofern sie Daten oder Artefakte erzeugen.
 
+### Verzeichniswahl für Entwicklungs- und Testaufträge
+
+- Benötigte Arbeits-, Installations-, Test- und Nachweisverzeichnisse bei der Projektleitung erfragen, sofern nicht bereits ausdrücklich für den jeweiligen Auftrag freigegeben. Keine eigenmächtige Pfadwahl.
+- Für lokale isolierte Installationen sind Produktivinstallationspfad und Entwicklungs-/Testinstallationspfad verpflichtend durch die Projektleitung zu bestimmen. Tatsächliche Betriebsordner aus der Produktivkonfiguration lesend ermitteln, weitere externe Schutzpfade erfragen.
+- Bei einer lokalen isolierten Installation das zugehörige Testverzeichnis als Geschwisterverzeichnis durch Suffix _test ableiten und vor Verwendung benennen. Andere benötigte Verzeichnisse gesondert erfragen.
+- Bereits vor Installation und danach vor Testschreibzugriffen Plausibilität, vorhandenen Bestand, Verzeichnisidentität, Überschneidungen mit bekannten produktiven/geschützten Bereichen sowie Links und Umleitungen prüfen. Bei Unklarheit oder vorhandenen fremden Daten stoppen und nachfragen; bei verbotener Kollision Ziel ablehnen.
+- Nutzungsfreigabe ist keine Freigabe zur Löschung oder Überschreibung vorhandener Daten. Nur selbst erzeugte temporäre Artefakte innerhalb freigegebener Grenzen nach erneuter Identitätsprüfung bereinigen.
+- Bereits ausdrücklich freigegebene unveränderte Pfade innerhalb desselben Auftrags wiederverwenden; technische Prüfung vor Verwendung wiederholen. Bei unerwartet verändertem Bestand oder geänderter Identität erneut nachfragen.
+- Tatsächlichen Ausführungsort und Modulherkunft gegen die isolierte Installation prüfen. Schreibrechte und Sandbox-Grenzen soweit technisch möglich vorab prüfen; fehlende Berechtigungen richtet ausschließlich die Projektleitung ein. Keine eigenmächtige Erweiterung der Schreibrechte.
+- Individuelle Pfade, Laufwerkszuordnungen, UNC-Angaben und Benutzer-/Rechner-/Servernamen nicht veröffentlichen; auch Nachweise vor Veröffentlichung prüfen und Platzhalter verwenden. Repository-relative Verweise sind zulässig.
+
 ## 7. Testanforderungen
 
-- Vor Beginn einer Implementierungsstufe ist der Ausgangsstand durch einen Referenztestlauf nachzuweisen.
+- Vor Beginn eines Implementierungsauftrags den Ausgangsstand und den erforderlichen Prüfumfang durch eine dokumentierte Änderungsauswirkungsanalyse bestimmen. Bereits erbrachte Prüfnachweise weiterverwenden, sofern Prüfgegenstand, relevante Abhängigkeiten und Prüfbedingungen nachweislich unverändert sind; andernfalls betroffene Referenzprüfungen durchführen.
 - Tests bereits abgenommener Entwicklungsstufen bleiben unverändert, sofern nicht ausdrücklich eine Änderung genehmigt wurde.
 - Neue Anforderungen sind durch automatisierte Tests abzudecken.
 - Fehlerfälle, Grenzfälle und Wiederanlaufverhalten sind zu berücksichtigen.
-- Nach Änderungen ist die vollständige Testsuite auszuführen.
+- Nach Änderungen die direkt und indirekt betroffenen Funktionen und Tests prüfen. Testwiederholungen und die Weiterverwendung vorhandener Nachweise begründen. Vollständige Regression erforderlich, wenn die Auswirkungen nicht zuverlässig eingrenzbar sind oder übergreifende Funktionen betroffen sind. Prüfumfang im Plan festlegen; Abweichungen von ausdrücklich freigegebenen stufenspezifischen Prüfvorgaben der Projektleitung vorlegen.
 - Testfehler dürfen nicht durch Abschwächung oder Entfernung von Tests verborgen werden.
+- Abschließende Tests erst nach sämtlichen Änderungen einschließlich kosmetischer Korrekturen ausführen. Den geprüften Stand danach nicht verändern. Sind nachträgliche Änderungen unvermeidbar, betroffene Nachweise anhand einer Auswirkungsanalyse neu erbringen. Die Identität des geprüften und des zur Abnahme vorgelegten Stands nachweisen.
 - Die Herkunft der beim Testlauf importierten Projektmodule ist bei isolierten Testumgebungen zu prüfen.
 
 ## 8. Dokumentationspflicht
