@@ -1,8 +1,0 @@
-Arbeiter läuft. Warteschlange: <K12-TESTABBILD>\_JOBS\neu
-Beenden mit Strg+C. Ein laufender Job wird beim nächsten Start neu gerechnet.
-Job-Server startet auf Port 60435. Beenden mit Strg+C.
-Testseite an diesem PC:  http://localhost:60435/docs
-Der Job-Server hört nur auf die Adresse 127.0.0.1.
-Rechne k12-normal ...
-  fertig: k12-normal
-Rechne k12-kollision ...

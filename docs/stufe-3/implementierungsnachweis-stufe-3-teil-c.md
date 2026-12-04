@@ -1,5 +1,7 @@
 # Implementierungsnachweis Stufe 3 Teil C
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 Auftrag 3C-04 auf `stufe-3-teil-c` bei Ausgangscommit
 `14885c2058ccae4ab8fbd349c5860b88953fde64`. Freigabegrundlage sind
 PR #11, Implementierungsplan 3C-01 Rev. 02 und E1–E6. Die Änderung
@@ -57,9 +59,9 @@ liegt im Arbeitsbaum. Unabhängige V&V und Projektabnahme stehen aus.
 | E6 | PR #11 gilt als Spezifikationsfreigabe. Tag und Freigabestand sind unverändert. Offene manuelle Prüfpunkte siehe unten. |
 | F01 | `test_zustandswechsel_ueberschreibt_nie` parametrisiert alle fünf Übergänge. `test_rueckstellung_mit_kollision_haelt_an` prüft zusätzlich den Arbeiterpfad. |
 | F02 | `test_schreibfehler_beim_manuellen_einreihen`, `test_aufnahme_wiederholt_temporaeren_fehler` und `test_kurze_lesesperre_in_warteschlange` prüfen Wiederholung, Halt und Überholverbot. |
-| F03 | Zielmedium X:, konkurrierende Umbenennung, Sichtbarkeit und Zeitauflösung siehe separater Abschnitt unten. |
+| F03 | Zielmedium SMB, konkurrierende Umbenennung, Sichtbarkeit und Zeitauflösung siehe separater Abschnitt unten. |
 | F04 | B5 vor Implementierung erneut ausgeführt, 732 erfolgreich, Exitcode 0, fünf korrekte Importpfade. Die Projektleitung hat F04 geschlossen. |
-| F05 | Gezielte Erzeugungsversuche auf X: für Gerätenamen, Punkt, Steuerzeichen und Groß-/Kleinschreibung. Ergebnisse und Vertragsgrenze siehe unten. |
+| F05 | Gezielte Erzeugungsversuche auf dem SMB-Netzlaufwerk für Gerätenamen, Punkt, Steuerzeichen und Groß-/Kleinschreibung. Ergebnisse und Vertragsgrenze siehe unten. |
 | F06 | `jobs.freigabezeit` schreibt UTC mit sechs Nachkommastellen. `test_freigabezeit_mit_mikrosekunden_und_offset` und `test_gleicher_zeitpunkt_mit_verschiedenen_offsets` prüfen Auflösung und zeitlichen Vergleich. |
 | F07 | Verifizierte Offline-Sicherung, Konfliktprüfung und Bestandskontrolle. `test_migration` verwendet ausschließlich Testbestände. Produktive Migration separat freigeben. |
 
@@ -84,11 +86,11 @@ liegt im Arbeitsbaum. Unabhängige V&V und Projektabnahme stehen aus.
 | `docs/bedienungsanleitung-stufe-2a-2b-3.md` | Bedienung für A/B/C, Konfiguration, Migration, Diagnose und Prüfverfahren. |
 | `docs/implementierungsnachweis-stufe-3-teil-c.md` | Neu. Implementierungs- und Testbericht zur unabhängigen V&V. |
 
-## Nachweis auf Laufwerk X: und Windows-Dateinamen
+## Nachweis auf Netzlaufwerk und Windows-Dateinamen
 
-PowerShell wechselte auf X: in den Projektordner, Python löste den
+PowerShell wechselte auf dem SMB-Netzlaufwerk in den Projektordner, Python löste den
 isolierten temporären Prüfbereich als
-`\\FNSERVER001\fn-data\privat Richard\eigene Programme\Fraktales\KI-Mandel\3C04-F03-qz4a8nls` auf.
+`<SMB-PRUEFABBILD>` auf.
 Die Probe verwendete die implementierte Funktion `ohne_ueberschreiben`
 mit je zwei vorbereiteten 100.000-Byte-Quellen in einem Testunterordner.
 Zwei Threads starteten gleichzeitig per Barriere und konkurrierten um
@@ -150,8 +152,8 @@ vorhandenen Projekt-`.venv`. Python 3.14.10, pip 26.3, pytest 9.2.0.
 Interpreter und Arbeitsverzeichnis des vollständigen Laufs:
 
 ```text
-\\FNSERVER001\fn-data\privat Richard\eigene Programme\Fraktales\KI-Mandel\.venv\Scripts\python.exe
-C:\Users\Gaming\AppData\Local\Temp\KI-Mandel-3C04-21b611abc34645c5bc9d936ec4e646ff\stand
+<PROJEKT-UNC>\.venv\Scripts\python.exe
+<LOKALES-PRUEFABBILD>
 ```
 
 Das Testabbild bestand aus `git archive HEAD` plus den geänderten
@@ -243,7 +245,7 @@ Originaldaten, Originalquellen, produktive Verzeichnisse und
 unversionierte Benutzerdateien wurden nicht geändert. Die Paketversionen
 blieben unverändert. Die Sandbox-Konfiguration blieb aktiviert.
 Einzelne Aufrufe für die Projektfreigabe, den Start der .venv und den
-isolierten X:-Test wurden freigegeben.
+isolierten SMB-Test wurden freigegeben.
 
 ## Nachtrag zum versionierten Prüfstand (03.12.2026)
 

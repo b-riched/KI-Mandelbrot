@@ -37,7 +37,7 @@ Diese Punkte sind entschieden und gelten für alle Stufen. Wer einen davon ände
 | Rechenkern | Python mit Numba-CUDA. Variante: CuPy mit der Rechenschleife in CUDA-C. |
 | Grafikkarte | RTX 3080 Ti, eingebaut. Die RTX 4070 Ti Super bleibt als Alternative. |
 | Job-Server | Python mit FastAPI, läuft auf dem Windows-PC. |
-| Server FNSERVER001 | Nur Dateiablage für Jobs und Ergebnisse. |
+| Server `<SMB-SERVER>` | Nur Dateiablage für Jobs und Ergebnisse. |
 | Bedienung | Der MandelManager (MM): eine Web-App in TypeScript, die der Job-Server ausliefert. Sie läuft im Browser auf PC, Mac und iPad. Unter Windows startet eine Verknüpfung sie als eigenes Anwendungsfenster ohne Adressleiste. Eine echte native Windows-App ist eine eigene Stufe. |
 | Rechnen und Einfärben | Alles, was Bilder erzeugt, läuft auf dem Server (PC). Der Browser zeigt nur an, auch bei der Vorschau beim Einfärben. |
 | Netz | Nur Heimnetz. Ein VPN richtet Richard bei Bedarf selbst ein. |
@@ -150,8 +150,8 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 **Abnahme**
 
 - [ ] Grafikkarte und Prozessor liefern für denselben Ausschnitt in mindestens 99,9 % der Punkte denselben ganzen Abbruchwert.
-- [ ] Die Rechenzeiten für die vier Bildgrößen sind auf Richards PC gemessen und in der Spec eingetragen.
-- [ ] Die Installation auf Richards PC ist als Schrittfolge im README beschrieben und einmal von ihm durchgespielt.
+- [ ] Die Rechenzeiten für die vier Bildgrößen sind auf dem Windows-Betriebsrechner gemessen und in der Spec eingetragen.
+- [ ] Die Installation auf dem Windows-Betriebsrechner ist als Schrittfolge im README beschrieben und einmal von ihm durchgespielt.
 
 ## Stufe 3: Jobs und Server
 
@@ -297,7 +297,7 @@ Diese Fragen müssen vor der genannten Stufe beantwortet sein.
 | Schreibt Claude direkt ins Repo, oder pushen Richard und Thorsten die gelieferten Dateien? Entschieden: per Pull Request. | 0 |
 | Gibt es die Units `MOUSE` und `MOUSEWIN` und die Rohdateien `mandelN.dat` noch? Entschieden: MOUSE und MOUSEWIN sind Units aus der Turbo-Pascal-5.5-Bibliothek. Diese stehen nicht mehr zur Verfügung. | 1 |
 | Wie viele Originalpaletten gibt es? Entschieden: vier, davon sind Palette 0 und 2 identisch, es bleiben drei verschiedene. | 1 |
-| In welchem Ordner auf FNSERVER001 liegen Jobs und Ergebnisse, und wie viel Platz ist dort? Entschieden: Jobs und Ereignisse bekommen eigene Ordner „_JOBS“ und „_EVENTS“ im Projektordner ../KI-Mandel/ . Die Ordner sind lokal bereits angelegt. | 3 |
+| In welchem Ordner auf `<SMB-SERVER>` liegen Jobs und Ergebnisse, und wie viel Platz ist dort? Entschieden: Jobs und Ereignisse bekommen eigene Ordner „_JOBS“ und „_EVENTS“ im Projektordner ../KI-Mandel/ . Die Ordner sind lokal bereits angelegt. | 3 |
 | Sollen Arbeiter und Job-Server beim Start des PCs von selbst anlaufen? Entschieden: Das möge im Job-Handler bitte konfigurierbar sein. | 3 |
 | Welche Bildgröße ist der Standard für neue Jobs? Entschieden: Ein abgeleitetes Bild hat dasselbe Seitenverhältnis wie sein Elternbild, voreingestellt auch dieselbe Bildgröße. Ohne Elternbild muss das Format beim Anlegen des Jobs ausgewählt werden. Wurde keines ausgewählt, muss eine Fehlermeldung abgesetzt und der Job darf nicht angelegt werden. | 4 |
 | Wo läuft die Vorschau beim Einfärben? Entschieden: auf dem Server (PC) mit verkleinerten Rohdaten. Eine zweite Implementierung im Browser wird nicht gebaut. | 5b |

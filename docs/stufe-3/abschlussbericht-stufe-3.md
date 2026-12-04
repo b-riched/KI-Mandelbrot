@@ -1,5 +1,7 @@
 # Abschlussbericht und Abnahmevorlage – Stufe 3
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 **Stand:** 03.12.2026  
 **Status:** Vollabnahme durch die Projektleitung am 03.12.2026 erklärt; Repository-Konsolidierung und C9 ausstehend.  
 **Prüfstand:** `stufe-3-rc1`, Commit `186704011f04ca3069c6bdbe2ccef0a68e0e09e0`, annotiertes Tag-Objekt `a2ba6565cfc24e0b9b08b2c17dba7a1ba4bb768f`.
@@ -38,10 +40,10 @@ Die unabhängige Nachprüfung 3C-08 meldete keine CRITICAL/MAJOR-Befunde, drei M
 | NB-01 | Erledigt: Remote-Ausgabe bestätigt annotiertes RC1-Tag und exakten Zielcommit. |
 | Manueller Betrieb | Arbeiter, Server und iPad-Client erfolgreich betrieben und am Ende laut Projektleitung beendet. Kein separater Nachweis sämtlicher Prozess-Exitcodes. |
 
-Die [Übersicht der anonymisierten Veröffentlichungskopien](testnachweise/rc1-testnachweise.md) beschreibt Herkunft und Grenzen der Nachweise. Die [SHA-256-Liste](testnachweise/rc1-SHA256SUMS.txt) bezieht sich auf diese Veröffentlichungskopien.
+Die [öffentliche RC1-Zusammenfassung](testnachweise/rc1-testnachweise.md) beschreibt Herkunft und Grenzen der ergänzenden Prüfungen. Rohprotokolle, XML und historische SHA-256-Listen sind seit NB07 lokal archiviert.
 
-- BL-1: [Textprotokoll](testnachweise/rc1-BL-1.txt), [JUnit-XML](testnachweise/rc1-BL-1.xml), [Prüfskript](testnachweise/rc1-BL-1-v2.ps1).
-- K12: [Prüfprotokoll](testnachweise/rc1-K12.txt), [Prüfskript](testnachweise/rc1-K12-test-k12-v2.ps1), [Ereignisprotokoll](testnachweise/rc1-K12-2026-12-03.log), Start [stdout](testnachweise/rc1-K12-start.stdout.txt) und [stderr](testnachweise/rc1-K12-start.stderr.txt), Arbeiter [stdout](testnachweise/rc1-K12-arbeiter.stdout.txt) und [stderr](testnachweise/rc1-K12-arbeiter.stderr.txt).
+- BL-1: Textprotokoll, JUnit-XML und Prüfskript im lokalen Archiv.
+- K12: Prüf-, Ereignis- und Prozessprotokolle im lokalen Archiv. Das [Prüfskript](testnachweise/rc1-K12-test-k12-v2.ps1) bleibt öffentlich.
 - C4: [Bestätigung der Projektleitung](testnachweise/rc1-C4-pruefprotokoll.md). Der Lauf verwendete eine Kopie des K12-Quellabbilds mit geprüfter Modulherkunft. Eine erneute vollständige Hashprüfung und ein HTTP-Rohprotokoll liegen nicht vor.
 - B5: [Bestätigung und visuelle Beurteilung](testnachweise/rc1-B5-pruefprotokoll.md), [veröffentlichte PNG-Datei](testnachweise/rc1-B5-bild.png).
 

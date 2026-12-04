@@ -16,7 +16,7 @@ Claude verglich Rev. 02 (1ad9d1c) mit Rev. 01 (9017505) und dem ersten Prüfberi
 | --- | --- | --- |
 | P-01 | erledigt | K03/K04 verbindlich; V&V-Bericht nachführen |
 | P-02 | teilweise erledigt; MAJOR ausgeräumt | N-01/N-02 |
-| P-03 | erledigt | lokale und X:-Nachprüfung verpflichtend |
+| P-03 | erledigt | lokale und SMB-Nachprüfung verpflichtend |
 | P-04 | erledigt | N-04 |
 | P-05 | erledigt | Monkeypatch/Spy und Gegenprobe |
 | P-06 | erledigt | Windows-Lauf maßgeblich |

@@ -81,6 +81,13 @@ Tests sind in isolierten, temporären Arbeitsverzeichnissen durchzuführen, sofe
 - Tatsächlichen Ausführungsort und Modulherkunft gegen die isolierte Installation prüfen. Schreibrechte und Sandbox-Grenzen soweit technisch möglich vorab prüfen; fehlende Berechtigungen richtet ausschließlich die Projektleitung ein. Keine eigenmächtige Erweiterung der Schreibrechte.
 - Individuelle Pfade, Laufwerkszuordnungen, UNC-Angaben und Benutzer-/Rechner-/Servernamen nicht veröffentlichen; auch Nachweise vor Veröffentlichung prüfen und Platzhalter verwenden. Repository-relative Verweise sind zulässig.
 
+### Datenschutz bei Veröffentlichungen
+
+- Nur die für Verständnis, Reproduzierbarkeit und Abnahme erforderlichen Angaben versionieren. Individuelle absolute Pfade, Benutzer-, Rechner- und Servernamen, Netzlaufwerkszuordnungen, UNC-Pfade, private Adressen, Hardware- und Datenträgerkennungen sowie Zugangsdaten, Tokens und Schlüssel aus Veröffentlichungskopien entfernen. Aussagekräftige konsistente Platzhalter, klar gekennzeichnete synthetische Beispiele, technische Standardwerte und repository-relative Pfade verwenden.
+- Vollständige Prüfprotokolle, XML, Archive, Prüfsummen und die notwendigen Zuordnungen bytegetreu in einem ausdrücklich freigegebenen, nicht versionierten lokalen Bereich aufbewahren. Anonymisierte Zusammenfassungen als solche kennzeichnen und Prüfgegenstand, Ergebnisse, Grenzen und Zuordnung erhalten. Eine erforderliche Sicherung vor der Entfernung verifizieren. Bestehende historische Prüfsummen nie stillschweigend ändern.
+- Neu hinzukommende oder geänderte Veröffentlichungen vor dem Commit mit Mustersuche und Sichtprüfung kontrollieren. Auch eingebettete Inhalte, Archivdateien, Bildmetadaten und sichtbare Bildinhalte berücksichtigen. Kommen private Angaben nur in früheren Git-Objekten vor, Befund ohne Trefferwert melden und die Entscheidung über die Historie der Projektleitung überlassen.
+- Die geschützten historischen Originaldateien unter Org_Daten und Org_Sourcen bleiben gemäß NB07 D-01 samt historischen Pfadangaben bytegetreu erhalten. Ihre Prüfsummen bleiben unverändert.
+
 ## 7. Testanforderungen
 
 - Vor Beginn eines Implementierungsauftrags den Ausgangsstand und den erforderlichen Prüfumfang durch eine dokumentierte Änderungsauswirkungsanalyse bestimmen. Bereits erbrachte Prüfnachweise weiterverwenden, sofern Prüfgegenstand, relevante Abhängigkeiten und Prüfbedingungen nachweislich unverändert sind; andernfalls betroffene Referenzprüfungen durchführen.

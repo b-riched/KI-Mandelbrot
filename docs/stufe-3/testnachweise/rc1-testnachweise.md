@@ -1,9 +1,22 @@
 # RC1 – ergänzende Prüfnachweise
 
-Prüfcommit: `186704011f04ca3069c6bdbe2ccef0a68e0e09e0`. Datum 03.12.2026.
+Anonymisierte Zusammenfassung zu Prüfcommit 186704011f04ca3069c6bdbe2ccef0a68e0e09e0, geprüft am 03.12.2026. Detailstatus und Abnahmegrenzen stehen im [Abschlussbericht](../abschlussbericht-stufe-3.md).
 
-BL-1: 826 Testfälle im Text und JUnit-XML, 0 Fehler/Skips, 1 Warnung, 44 Hashprüfungen, 9 LF-Normalisierungen. K12: sechs Logdateien einschließlich leerer stderr-Datei; technische Prüfung bestanden und von Projektleitung abgenommen. C4/B5: Bestätigungen der Projektleitung, keine neuen Rohprotokolle. B5-PNG ist die übermittelte Darstellung (2048 × 1152).
+| Prüfung | Ergebnis |
+|---|---|
+| BL-1 | 826 bestanden, 0 Fehler, 0 Skips, Exitcode 0 und die bekannte StarletteDeprecationWarning. pytest-Laufzeit 46,58 Sekunden. 44 Datei-Hashes, neun reine LF-Normalisierungen im Prüfabbild und sechs Modulherkünfte vor und nach dem Test dokumentiert. |
+| K12 | Gemeinsamer Start, reguläre Verarbeitung, kontrollierter Arbeiterhalt bei einer Kollision, erhaltene Dateien, erreichbarer Server, wartender Folgejob und erfolgreiche Verarbeitung nach Wiederanlauf. Abnahme durch die Projektleitung am 03.12.2026. Konfliktdiagnose in stderr, Ereignisprotokoll meldet den Halt des ersten Arbeiters. Kein separater Nachweis zum abschließenden Ende des neu gestarteten Arbeiters. |
+| C4 | [Bestätigung des iPad-Laufs](rc1-C4-pruefprotokoll.md). |
+| B5 | [Bestätigung der Sichtprüfung](rc1-B5-pruefprotokoll.md) und [veröffentlichte PNG-Kopie](rc1-B5-bild.png), 2048 × 1152 Pixel. Die Originalauflösung 2560 × 1440 bestätigte die Projektleitung. |
 
-Veröffentlichungskopien: private Pfade und Hostname ersetzt, Text auf UTF-8/LF vereinheitlicht. Originale nicht verändert. Skripte inhaltlich unverändert, ggf. Textkodierung/Zeilenenden vereinheitlicht. SHA256SUMS.txt bezieht sich ausschließlich auf die veröffentlichten Dateien, nicht die ursprünglichen Bytes. V&V-Nachprüfungsbericht separat im docs-Verzeichnis.
+Das ZIP, die Einzelprotokolle, das JUnit-XML und die originalen Prüfsummenlisten
+des damaligen veröffentlichten Stands liegen seit NB07 bytegleich im lokalen
+Nachweisarchiv. Die 14 SHA-256-Einträge wurden sowohl im Archiv als auch in den
+damals separat versionierten Kopien verifiziert. Die hier stehende Zusammenfassung
+ist davon ausgenommen und hat keinen Anspruch auf Bytegleichheit. Der
+[V&V-Nachprüfungsbericht](../vv-bericht-stufe-3-teil-c-3c-08.md) bleibt separat.
 
-K12: Konfliktdiagnose in stderr, Ereignisprotokoll meldet Arbeiterende. Kein gesonderter Nachweis des abschließenden Endes des neu gestarteten Arbeiters. Die im ursprünglichen K12.txt noch offene Sichtprüfung wurde am 03.12.2026 ausgewertet und K12 ausdrücklich abgenommen.
+Das [K12-Prüfskript](rc1-K12-test-k12-v2.ps1) bleibt als wiederverwendbares
+Hilfsmittel im öffentlichen Baum. Es erwartet ein separates historisches
+RC1-Prüfabbild mit dem damaligen Schlussstand-Manifest gemäß Skript. Der
+aktuelle Checkout enthält dieses historische Manifest nicht mehr.

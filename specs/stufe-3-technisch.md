@@ -263,14 +263,14 @@ Windows gibt.
 
 | Kriterium | Nachweis |
 | --- | --- |
-| C1, C2, C3 | `test_arbeiter`, dazu einmal von Hand auf Richards PC |
+| C1, C2, C3 | `test_arbeiter`, dazu einmal von Hand auf dem Windows-Betriebsrechner |
 | C4 | Richard öffnet am iPad `http://<Adresse des PCs>:8000/docs` |
 | C5 | `test_jobs`, `test_server` |
 | C6 | `test_arbeiter`, `test_abnahme_3`, Blick in `_EVENTS` |
-| C7 | nur auf Richards PC prüfbar |
+| C7 | nur auf dem Windows-Betriebsrechner prüfbar |
 | C8 | `python -m pytest` |
 | C9 | Vollabnahme und Tag-Zuordnung nach C10 und C11 prüfen; bestehende Teilabnahmemarke nicht ohne Freigabe ändern |
-| C10 | `test_arbeiter`, `test_server`, `test_abnahme_3`, dazu einmal über die Testseite auf Richards PC |
+| C10 | `test_arbeiter`, `test_server`, `test_abnahme_3`, dazu einmal über die Testseite auf dem Windows-Betriebsrechner |
 | C11 | `test_jobs`, `test_abnahme_3` |
 
 ## Stand des Baus
@@ -287,7 +287,7 @@ Stufe 3 ist in zwei Teilen gebaut, weil in der Bauumgebung zunächst
 Mit Teil B gibt es den Befehl `start`, den die Autostart-Datei aufruft.
 Teil A und B sind am 27.11.2026 nach `main` gekommen, mit der Marke
 `stufe-3` als Teilabnahme. Die volle Abnahme folgt nach Teil C. Auf
-Richards PC noch zu prüfen: C3, C4 (iPad), C7 (Autostart), C10, C11 und die
+dem Windows-Betriebsrechner noch zu prüfen: C3, C4 (iPad), C7 (Autostart), C10, C11 und die
 Punkte T7 und T8.
 
 ### Präzisierungen beim Bauen von Teil A
@@ -510,5 +510,5 @@ bestehende API-Aufrufer.
 | Nr. | Frage | Vorschlag |
 | --- | --- | --- |
 | T6 | In der Bauumgebung fehlen `fastapi` und `httpx`, und Installationen sind dort gesperrt. | Erledigt am 18.11.2026: Die Pakete lassen sich installieren, Teil B ist damit gebaut und getestet. |
-| T7 | Fragt die Windows-Firewall beim ersten Start des Job-Servers nach? | Vermutlich ja. Richard erlaubt den Zugriff für private Netze. Der Schritt steht im README. Auf Richards PC prüfen. |
-| T8 | Ist das Laufwerk X: beim Anmelden schon verbunden, wenn der Autostart läuft? | Die Autostart-Datei wartet, bis der Projektordner erreichbar ist. Auf Richards PC prüfen. |
+| T7 | Fragt die Windows-Firewall beim ersten Start des Job-Servers nach? | Vermutlich ja. Richard erlaubt den Zugriff für private Netze. Der Schritt steht im README. Auf dem Windows-Betriebsrechner prüfen. |
+| T8 | Ist das Netzlaufwerk beim Anmelden schon verbunden, wenn der Autostart läuft? | Die Autostart-Datei wartet, bis der Projektordner erreichbar ist. Auf dem Windows-Betriebsrechner prüfen. |

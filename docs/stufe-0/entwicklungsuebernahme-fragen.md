@@ -48,11 +48,11 @@ Vorschlag: Die Frage kommt als H10 in den Entwurf zu Teil C. Empfehlung dort: Jo
 ### A4 – Bekannte Grenzen und technische Restarbeiten (hoch)
 Die technische Spec Stufe 3 nennt ein veraltetes Lebenszeichen nach hartem Abbruch als bekannte Grenze. Sind darüber hinaus Fehler, Datenverlustrisiken, Probleme bei Netzlaufwerken, Wiederanlauf, atomarer Ablage oder numerischen Berechnungen bekannt, die nicht dokumentiert sind? Bitte auch angeben, welche bewusst auf spätere Stufen verschoben wurden.
 
-Antwort (thojank, 28.11.2026): Darüber hinaus sind keine Fehler oder Datenverlustrisiken bekannt. Bekannt und dokumentiert, aber noch nicht auf Richards PC geprüft:
+Antwort (thojank, 28.11.2026): Darüber hinaus sind keine Fehler oder Datenverlustrisiken bekannt. Bekannt und dokumentiert, aber noch nicht auf dem Windows-Betriebsrechner geprüft:
 
 - **Lebenszeichen:** Nach hartem Abbruch meldet der Job-Server den Arbeiter weiter als aktiv (technische Spec Stufe 3).
 - **Testseite:** `/docs` lädt ihre Bedienelemente aus dem Internet. Das Gerät braucht also eine Internetverbindung, die Aufrufe unter `/api` nicht (Präzisierung 10, Teil B).
-- **Windows:** Firewall beim ersten Start (T7) und verbundenes Laufwerk X: beim Autostart (T8) sind offen. Ebenso das Beenden mit Strg+C bei `start` unter Windows. Gebaut und getestet wurde nur unter Linux.
+- **Windows:** Firewall beim ersten Start (T7) und verbundenes Netzlaufwerk beim Autostart (T8) sind offen. Ebenso das Beenden mit Strg+C bei `start` unter Windows. Gebaut und getestet wurde nur unter Linux.
 - **Netzlaufwerk:** Der Stand eines Jobs wechselt durch Umbenennen innerhalb von `_JOBS` (`os.replace`), Dateien entstehen über `.teil` und Umbenennen. Auf einem Netzlaufwerk ist das nicht unter Last geprüft.
 - **Numerik:** Bis etwa 10⁻¹² Bildbreite gilt Stufe 1/2a („Weg 1"), tiefer erst Stufe 7. Darunter warnt das Programm nach R15.
 
@@ -75,7 +75,7 @@ Antwort (thojank, 28.11.2026): Keine Vorarbeiten außerhalb des Repos, weder Cod
 ## B. Gemeinsam mit Richard zu klären (keine alleinige Aufgabe von thojank)
 
 - B1: Abnahmekriterien anhand der fachlichen Spec Stufe 3 abgleichen: C4 iPad, C5 Elternbild/Größe, C6 Protokoll, C7 Autostart. Der Abnahmebericht verwendet abweichende Zuordnungen. Welche konkreten Prüfungen sind tatsächlich erfolgt und welche fehlen? C3 Wiederanlauf bleibt laut Bericht offen.
-- B2: Nachweise für T7 (Firewall) und T8 (Netzlaufwerk X: beim Anmelden) sowie echten Windows-Autostart zusammentragen, soweit nicht schon erfolgt. Lokale Konfiguration nur ohne Zugangsdaten dokumentieren.
+- B2: Nachweise für T7 (Firewall) und T8 (Netzlaufwerk beim Anmelden) sowie echten Windows-Autostart zusammentragen, soweit nicht schon erfolgt. Lokale Konfiguration nur ohne Zugangsdaten dokumentieren.
 - B3: Tag stufe-2a dem tatsächlich abgenommenen Stand zuordnen und den noch offenen B9-Vermerk später abgleichen. stufe-3 bleibt bis zur bestätigten Vollabnahme eine Teilabnahmereferenz. Keine Tags ohne Freigabe ändern.
 - B4: Reihenfolge der nächsten Arbeiten gemeinsam festlegen: Ergänzung Stufe 3, Stufe 2b, Stufe 4 oder die gemäß Stufenkonzept unabhängig mögliche Stufe 5a. Keine Änderung des Vorgehensmodells ohne Freigabe.
 - B5: Referenztestlauf am übernommenen Stand und spätere erneute Sichtprüfung B5 aus Stufe 2a nach neuer Colorierung einplanen.

@@ -1,5 +1,7 @@
 # Abschlussnachweis 3C-09
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 Stand 03.12.2026. Konsolidiert von Codex zur Prüfung durch die Projektleitung.
 
 ## Ausgangsstand und Umfang
@@ -56,19 +58,19 @@ Neue Dateien unter docs/testnachweise/stufe-3-rc1/:
 
 - [bild.png](testnachweise/rc1-B5-bild.png)
 - [pruefprotokoll.md](testnachweise/rc1-B5-pruefprotokoll.md)
-- [BL-1-v2.ps1](testnachweise/rc1-BL-1-v2.ps1)
-- [BL-1.txt](testnachweise/rc1-BL-1.txt)
-- [BL-1.xml](testnachweise/rc1-BL-1.xml)
+- `docs/stufe-3/testnachweise/rc1-BL-1-v2.ps1` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-BL-1.txt` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-BL-1.xml` (lokal archiviert)
 - [pruefprotokoll.md](testnachweise/rc1-C4-pruefprotokoll.md)
-- [2026-12-03.log](testnachweise/rc1-K12-2026-12-03.log)
-- [arbeiter.stderr.txt](testnachweise/rc1-K12-arbeiter.stderr.txt)
-- [arbeiter.stdout.txt](testnachweise/rc1-K12-arbeiter.stdout.txt)
-- [K12.txt](testnachweise/rc1-K12.txt)
-- [start.stderr.txt](testnachweise/rc1-K12-start.stderr.txt)
-- [start.stdout.txt](testnachweise/rc1-K12-start.stdout.txt)
+- `docs/stufe-3/testnachweise/rc1-K12-2026-12-03.log` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-K12-arbeiter.stderr.txt` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-K12-arbeiter.stdout.txt` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-K12.txt` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-K12-start.stderr.txt` (lokal archiviert)
+- `docs/stufe-3/testnachweise/rc1-K12-start.stdout.txt` (lokal archiviert)
 - [test-k12-v2.ps1](testnachweise/rc1-K12-test-k12-v2.ps1)
 - [README.md](testnachweise/rc1-testnachweise.md)
-- [SHA256SUMS.txt](testnachweise/rc1-SHA256SUMS.txt)
+- `docs/stufe-3/testnachweise/rc1-SHA256SUMS.txt` (lokal archiviert)
 
 ## Empfehlung zur Vollabnahme
 

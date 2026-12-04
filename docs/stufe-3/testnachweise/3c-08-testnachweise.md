@@ -2,15 +2,15 @@
 
 03.12.2026 · Vorlage für ChatGPT und Projektleitung. Die unabhängige V&V und die Projektabnahme stehen aus.
 
-## Git-Stand und Prüfung des Lieferumfangs
+## Git-Stand und Prüfung des damaligen Lieferumfangs
 
-Repository `b-riched/KI-Mandelbrot`, Arbeitsbaum `C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08`. Lokal stehen `planung/3c-08` (ausgecheckt), `stufe-3-teil-c` und der lokale Tracking-Ref `origin/stufe-3-teil-c` auf `173d1fc1094540457d891e2e390358d93310c398`. GitHub meldet für `stufe-3-teil-c` dieselbe SHA, für `main` `14885c2058ccae4ab8fbd349c5860b88953fde64` und für `vv-stufe-3-teil-c` `0fa4e8f1c29dc72a784e30098c24ce87aa6a13ec`. GitHub kennt keinen Commit unter `planung/3c-08`. Der Index ist leer.
+Repository `b-riched/KI-Mandelbrot`, Arbeitsbaum `<ENTWICKLUNGSORDNER>`. Lokal stehen `planung/3c-08` (ausgecheckt), `stufe-3-teil-c` und der lokale Tracking-Ref `origin/stufe-3-teil-c` auf `173d1fc1094540457d891e2e390358d93310c398`. GitHub meldet für `stufe-3-teil-c` dieselbe SHA, für `main` `14885c2058ccae4ab8fbd349c5860b88953fde64` und für `vv-stufe-3-teil-c` `0fa4e8f1c29dc72a784e30098c24ce87aa6a13ec`. GitHub kennt keinen Commit unter `planung/3c-08`. Der Index ist leer.
 
 Der vollständige Diff gegen HEAD einschließlich der neuen Dateien wurde gegen AGENTS.md, die freigegebene Korrekturspezifikation, die Freigabe und den Implementierungsplan geprüft. Der Produktionsdiff beschränkt sich auf die jobspezifische Gerätenamenprüfung, ihre Anwendung bei Anlegen und Freigabe, die Behandlung blockierter Zustandswechsel und den CLI-Hilfetext. Die Teständerungen ergänzen die freigegebenen Fälle. Die bestehenden Tests blieben in ihren Prüfaussagen erhalten. Die Dokumentation ergänzt historische Statusbelege, Bedienung, Freigabe und Nachweis. Es gab keinen fachlichen oder funktionalen Eingriff im Rahmen der Versionsvorbereitung.
 
 Der erste Whitespace-Check für neue Dateien meldete einen Markdown-Zeilenumbruch mit zwei Leerzeichen im regulären Plan. Er wurde durch eine Leerzeile ersetzt. Die Freigabeentscheidung und das unversionierte Original blieben erhalten. `git diff --check` und der separate Whitespace-Check für neue Dateien sind ohne Befund.
 
-Alle 44 Quell- und Testdateien stimmen bytegleich mit [hashes-schlussstand.sha256](3c-08-hashes-schlussstand.sha256) des SMB- und Windows-Schlusslaufs überein. Das umfasst sämtliche neun zur Versionierung vorgesehenen Quell- und Testdateien. Gegenüber dem früheren gezielten und lokalen Abbild unterscheidet sich im Quell- und Testbestand ausschließlich die von der Projektleitung bestätigte SMB-Aliasänderung in `tests/test_k08_datentraeger.py`. Der Windows-Schlusslauf schloss die lokalen K08-Fälle mit dieser Änderung ein. Die 20 Fall-IDs entsprechen den 20 SMB-Fall-IDs. Dokumentationsänderungen nach dem Test sind von diesem Quell- und Testhashvergleich ausgenommen.
+Alle 44 Quell- und Testdateien stimmen bytegleich mit `hashes-schlussstand.sha256` (lokal archiviert) des SMB- und Windows-Schlusslaufs überein. Das umfasst sämtliche neun zur Versionierung vorgesehenen Quell- und Testdateien. Gegenüber dem früheren gezielten und lokalen Abbild unterscheidet sich im Quell- und Testbestand ausschließlich die von der Projektleitung bestätigte SMB-Aliasänderung in `tests/test_k08_datentraeger.py`. Der Windows-Schlusslauf schloss die lokalen K08-Fälle mit dieser Änderung ein. Die 20 Fall-IDs entsprechen den 20 SMB-Fall-IDs. Dokumentationsänderungen nach dem Test sind von diesem Quell- und Testhashvergleich ausgenommen.
 
 ## Zur Versionierung vorgesehene Dateien
 
@@ -19,27 +19,31 @@ Alle 44 Quell- und Testdateien stimmen bytegleich mit [hashes-schlussstand.sha25
 | Produktionscode (4) | `src/mandelbrot/jobs.py`, `src/mandelbrot/server.py`, `src/mandelbrot/arbeiter.py`, `src/mandelbrot/kommandozeile.py` |
 | Tests (5) | `tests/test_jobs.py`, `tests/test_warteschlange.py`, `tests/test_arbeiter.py`, `tests/test_server.py`, `tests/test_k08_datentraeger.py` (neu) |
 | Projektdokumentation (7) | `README.md`, `docs/abnahme-stufe-2a-und-3.md`, `docs/implementierungsplan_stufe-3-teil-c.md`, `docs/implementierungsnachweis-stufe-3-teil-c.md`, `docs/bedienungsanleitung-stufe-2a-2b-3.md`, `docs/implementierungsplan-3c-08.md` (neu), `docs/korrekturnachweis-3c-08.md` (neu) |
-| Prüfprotokolle (20) | Die 19 Protokoll- und Nachweisdateien unter `docs/testnachweise/3c-08/` sind unten einzeln aufgeführt. Hinzu kommt dieser Bericht und Index `docs/testnachweise/3c-08/README.md`. |
+| Prüfprotokolle (20) | Die 19 Protokoll- und Nachweisdateien unter `docs/testnachweise/3c-08/` sind im lokalen Archiv zugeordnet. Hinzu kommt dieser Bericht und Index `docs/testnachweise/3c-08/README.md`. |
 
 Ausgeschlossene Dateien und Verzeichnisse sind das unversionierte Original `docs/implementierungsplan-3c-08-rev02-testfreigabe.md`, die außerhalb des Checkouts vorliegenden virtuellen Python-Umgebungen, Caches, vollständigen Quell- und Testabbilder, Testausgaben und redundanten Original-JUnit-Dateien zu Referenz, gezieltem Lauf, FIFO und Gesamtregression. Die Protokolle des ersten SMB-Anlaufs und der Zwischenregression mit Cachewarnung bleiben lokal dokumentiert. Geschützte Original- und Betriebsverzeichnisse gehören nicht zum Diff.
 
-## Prüfprotokolle
+## Veröffentlichte Zusammenfassung der Prüfungen
 
-| Prüfschritt | Dauerhafte Ablage in diesem Ordner | Bezug zum Quellstand |
-| --- | --- | --- |
-| Windows-Referenz, 772 bestanden | [01-referenz.txt](3c-08-01-referenz.txt) | Unveränderter Code bei `173d1fc`, [hashes-referenz.sha256](3c-08-hashes-referenz.sha256) |
-| Gezielte Tests, 250 bestanden | [02-gezielt.txt](3c-08-02-gezielt.txt) | Korrektur vor SMB-Aliasänderung, [hashes-gezielt-lokal.sha256](3c-08-hashes-gezielt-lokal.sha256) |
-| FIFO-Gegenprobe, erwarteter Fehlschlag | [03-fifo-gegenprobe.txt](3c-08-03-fifo-gegenprobe.txt) | Separates Abbild, [Hashliste vor Mutation](3c-08-hashes-gegenprobe-vor-mutation.sha256) und [Hash nach Mutation](3c-08-hash-mutation.txt). Nur `warteschlange.aeltester` wurde für diesen Lauf auf mtime-Sortierung umgestellt. |
-| FIFO-Nachprobe, 1 bestanden | [04-fifo-nachprobe.txt](3c-08-04-fifo-nachprobe.txt) | Abbild des gezielten Laufs ohne Mutation |
-| Abschlussregression, 826 bestanden | [05-regression-final.txt](3c-08-05-regression-final.txt) | [basis.txt](3c-08-basis.txt) und [hashes-schlussstand.sha256](3c-08-hashes-schlussstand.sha256) |
-| K08 lokal, 20 bestanden | [06-k08-lokal.txt](3c-08-06-k08-lokal.txt), [06-k08-lokal.xml](3c-08-06-k08-lokal.xml) | Separater lokaler Lauf vor Aliasänderung, Hashliste des gezielten Laufs. Alle 20 Fälle liefen erneut in der Abschlussregression. |
-| K08 SMB, 20 bestanden | [07-k08-smb.txt](3c-08-07-k08-smb.txt), [07-k08-smb.xml](3c-08-07-k08-smb.xml), [smb-zuordnung.txt](3c-08-smb-zuordnung.txt) | Schlussstand und bestätigte Zuordnung `X:\_Test` zu `\\FNSERVER001\fn-data\_Test` |
-| Modulherkunft | AP7-Zeilen in den jeweiligen TXT-Laufprotokollen | Modulpfade im selben pytest-Prozess vor Sammlung und nach Lauf |
-| Interpreter und Pakete | [paketstand.txt](3c-08-paketstand.txt) | AP7-Konsolenausgabe: Python 3.14.10 (AMD64), Build `b703b2c`, MSC v.1944. Der Paketstand stammt aus der kopierten Projekt-`.venv`. |
-| CLI-Hilfe | [cli-hilfe.txt](3c-08-cli-hilfe.txt) | Isolierter Korrekturstand des gezielten Laufs, Exitcode 0. Die Windows-Konsolenerfassung enthält drei Ersatzzeichen. Der geprüfte Solltext ist im Plan und Korrekturnachweis dokumentiert. |
-| Integrität der Protokolle | [protokoll-hashes.csv](3c-08-protokoll-hashes.csv) | SHA-256 des jeweiligen Originals und der Archivkopie |
+Die zugehörigen Text- und XML-Protokolle, Paketliste und historischen Prüfsummen
+sind seit NB07 anhand ihres bisherigen Dateinamens im lokalen Sicherungsbestand
+zugeordnet. Die archivierten Bytes des Ausgangsstands wurden erhalten. Die
+Prüfsummenlisten unterscheiden bereits zwischen damaligen Rohoriginalen und
+für GitHub aufbereiteten Kopien.
 
-Alle Originalprotokolle verbleiben unverändert in den vier im [Korrekturnachweis](../korrekturnachweis-3c-08.md) genannten Testabbildern. Die ausgewählten Kopien wurden in UTF-8 und LF überführt. Nachlaufender Whitespace wurde entfernt und der Windows-Profilname in absoluten Logpfaden durch `PROFIL` ersetzt. Der Prüflaufbezug und die Dateinamen blieben erhalten. Die Sichtprüfung und die Suche nach typischen Zugangsdaten, E-Mail-Adressen und IP-Adressen ergaben in den vorgesehenen Protokollen keine Hinweise auf Zugangsdaten oder nicht erforderliche personenbezogene Daten nach der Bereinigung. Der bestätigte technische UNC-Pfad bleibt als verlangter Nachweis erhalten. Die FIFO-Gegenprobe enthält die synthetische Standard-Bindeadresse des Testprojekts. Beide XML-Kopien sind weiterhin parsebar.
+| Prüfschritt | Ergebnis und Prüfbedingungen |
+|---|---|
+| Windows-Referenz | 772 bestanden, 0 Fehler und Skips, eine bekannte Warnung. Unveränderter Code bei 173d1fc. |
+| Gezielte Tests | 250 bestanden. Separates lokales Abbild, vor der abschließenden SMB-Aliasänderung. |
+| FIFO-Gegenprobe | Erwarteter Fehlschlag nach isolierter Änderung der Sortierung auf mtime. Keine Übernahme der Mutation. |
+| FIFO-Nachprobe | Ein Fall im unmutierten lokalen Abbild bestanden. |
+| Abschlussregression | 826 bestanden. Schlussstand 1867040, Modulherkunft und Hashliste der 44 Quell- und Testdateien abgeglichen. |
+| K08 lokal und auf SMB | Je 20 Fälle mit denselben Fall-IDs bestanden. Der lokale Lauf vor Aliasänderung und die erneute lokale Prüfung in der Regression sind getrennte Nachweise. SMB-Lauf auf dem Schlussstand, bestätigte Laufwerks- und UNC-Identität. SMB-Dialekt nicht ermittelt. |
+| CLI-Hilfe | Exitcode 0. Die Windows-Konsolenerfassung enthielt drei Ersatzzeichen. Der geprüfte Solltext ist im Plan und Korrekturnachweis dokumentiert. |
+
+Interpreter für diese Prüfungen war Python 3.14.10 (AMD64). Die Modulherkunft
+wurde im selben pytest-Prozess vor der Sammlung und nach dem Lauf geprüft.
+Zum Bestätigungslauf und den späteren Betriebsnachweisen siehe [RC1](rc1-testnachweise.md).
 
 ## Reviewfeststellungen
 

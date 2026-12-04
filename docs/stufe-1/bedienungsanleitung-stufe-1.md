@@ -32,7 +32,7 @@ Die Berechnung erfolgt mit NumPy auf dem Prozessor. Rastergröße (480 × 480) u
 Öffne PowerShell und wechsle in das Hauptverzeichnis des geklonten Repositorys. Beispiel für Richards Rechner:
 
 ```powershell
-cd "X:\privat Richard\eigene Programme\Fraktales\KI-Mandel"
+cd "<PROJEKTORDNER>"
 ```
 
 Falls das Repository noch nicht lokal vorhanden ist, kann es mit Git geklont und der Entwicklungsbranch ausgecheckt werden:

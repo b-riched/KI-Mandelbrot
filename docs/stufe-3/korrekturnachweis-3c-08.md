@@ -1,10 +1,12 @@
 # Korrekturnachweis 3C-08 – Stufe 3 Teil C
 
+> Veröffentlichungshinweis NB07. Individuelle Umgebungsangaben sind anonymisiert. Angaben zur früheren Verfügbarkeit von Rohprotokollen beschreiben den damaligen Stand. Die fachlichen Aussagen und Abnahmeentscheidungen bleiben erhalten.
+
 **Stand:** 03.12.2026 · Implementierungsstand zur unabhängigen V&V vorbereitet. SMB-Datenträgernachweis nach bestätigter UNC-Zuordnung bestanden.
 
 Der [freigegebene Implementierungsplan Rev. 02](implementierungsplan-3c-08.md) enthält Planreview, Implementierungsfreigabe und Freigabe beider Testwurzeln. Der Plan wurde zunächst bytegleich aus dem Freigabedokument übernommen und anschließend um die bestätigte SMB-Zuordnung ergänzt. Der Hash dokumentiert das ursprüngliche Freigabedokument. SHA-256 `55664cd699516f6f94a0568a627a0ebd40e859d14848296ae40f7aafbe29da3e`. Die ursprüngliche Freigabedatei verbleibt im lokalen Arbeitsbaum. Für die spätere Versionierung ist der reguläre Pfad vorgesehen.
 
-Entwicklungsordner `C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08`, Branch `planung/3c-08`, Basis `173d1fc1094540457d891e2e390358d93310c398`. Vor Codeänderungen entsprach der versionierte Bestand dem Basiscommit. Produktionscode und Tests der Basis entsprechen `aa2c544`. Die Arbeit fand in diesem Entwicklungsordner statt. Separat angelegte Testabbilder blieben unter der freigegebenen lokalen Testwurzel.
+Entwicklungsordner `<ENTWICKLUNGSORDNER>`, Branch `planung/3c-08`, Basis `173d1fc1094540457d891e2e390358d93310c398`. Vor Codeänderungen entsprach der versionierte Bestand dem Basiscommit. Produktionscode und Tests der Basis entsprechen `aa2c544`. Die Arbeit fand in diesem Entwicklungsordner statt. Separat angelegte Testabbilder blieben unter der freigegebenen lokalen Testwurzel.
 
 ## Arbeitspakete und Zuordnung
 
@@ -47,13 +49,13 @@ Die Regression umfasst 54 neue Fälle gegenüber dem Referenzlauf. Die Tests der
 
 AP7 hat im selben pytest-Prozess vor Sammlung und nach Lauf absolute Modulpfade für `mandelbrot`, `jobs`, `warteschlange`, `arbeiter`, `server` und `kommandozeile` geprüft. Alle Pfade führten in `quellabbild/src/mandelbrot` des jeweiligen Laufs. Vor den Läufen wurden die Quelldateien gegen das Abbild gehasht. Im Gegenproben-Abbild wurde ausschließlich der Sortierschlüssel in `warteschlange.aeltester` durch mtime ersetzt und der geänderte Dateihash protokolliert. Der manipulierte Code wurde nicht übernommen.
 
-Prüfprotokolle liegen unter der lokalen Testwurzel `C:\Users\Gaming\AppData\Local\Temp\KI-Mandelbrot-3c-08_Test`.
+Prüfprotokolle liegen unter der lokalen Testwurzel `<LOKALE-TESTWURZEL>`.
 
 - `abbild-fcfeeae0d82846829b845d604c7f3f10` enthält `referenz.txt`, `referenz.xml`, `paketstand.txt` und `dateien.sha256`.
 - `abbild-b22a57ab8ba548e68a5256be91a81884` enthält `gezielt`, `regression`, `lokal` und `fifo-nachprobe` als TXT und JUnit-XML, außerdem `cli-hilfe.txt`, `smb-vorpruefung.txt`, `basis.txt` und `dateien.sha256`. Die lokalen Fallprotokolle im JUnit-XML enthalten Fall-IDs, Anfragen, Antworten und Bestandsabgleiche.
 - `abbild-17f2bb26d57d4feaa82755681aab3c21` enthält `gegenprobe.txt`, `gegenprobe.xml`, `dateien.sha256` und `mutation-hash.txt`.
 
-Bei der SMB-Vorprüfung war `X:\_Test` als Verzeichnis erreichbar. `net use X:` und der PowerShell-Laufwerksanbieter meldeten `\\FNSERVER001\fn-data` als Verbindung, daraus folgt `\\FNSERVER001\fn-data\_Test`. Der im freigegebenen Plan genannte Alias `\\FNSERVER001\_Test` konnte nicht geöffnet werden. Der erste SMB-Anlauf endete entsprechend dem Abbruchkriterium vor Testzugriff. Die Projektleitung bestätigte anschließend die tatsächliche SMB-Zuordnung. Der Wiederholungslauf prüfte die Identität beider Pfade und bestand mit 20 Fällen. Der Sandbox-Prozess sah X: nicht; nur der SMB-Lauf erfolgte nach gesonderter Tool-Freigabe außerhalb der Sandbox und innerhalb der freigegebenen Testwurzel. Ein SMB-Dialekt war über Get-SmbConnection nicht verfügbar.
+Bei der SMB-Vorprüfung war `<SMB-TESTWURZEL>` als Verzeichnis erreichbar. `net use <NETZLAUFWERK>` und der PowerShell-Laufwerksanbieter meldeten `<SMB-FREIGABE>` als Verbindung, daraus folgt `<SMB-TESTWURZEL-UNC>`. Der im freigegebenen Plan genannte Alias `<SMB-TESTWURZEL-UNC-VORSCHLAG>` konnte nicht geöffnet werden. Der erste SMB-Anlauf endete entsprechend dem Abbruchkriterium vor Testzugriff. Die Projektleitung bestätigte anschließend die tatsächliche SMB-Zuordnung. Der Wiederholungslauf prüfte die Identität beider Pfade und bestand mit 20 Fällen. Der Sandbox-Prozess sah das SMB-Netzlaufwerk nicht; nur der SMB-Lauf erfolgte nach gesonderter Tool-Freigabe außerhalb der Sandbox und innerhalb der freigegebenen Testwurzel. Ein SMB-Dialekt war über Get-SmbConnection nicht verfügbar.
 
 ## Abgrenzung zu historischen und offenen Prüfungen
 
@@ -72,7 +74,7 @@ Bei der SMB-Vorprüfung war `X:\_Test` als Verzeichnis erreichbar. `net use X:` 
 | C8 | Gesamtlauf bestanden, Tests der Stufen 1 und 2a unverändert. |
 | C9 | Tag bezeichnet Teilabnahme A/B. Vollabnahme offen. |
 | C10–C11 | Aktuelle automatisierte Prüfungen zu Planung, Freigabe, FIFO und H10 bestanden. |
-| T7/T8 | Firewall-Erstfreigabe und Verhalten nach Anmeldung mit X: offen. POSIX separat nicht geprüft. |
+| T7/T8 | Firewall-Erstfreigabe und Verhalten nach Anmeldung mit dem SMB-Netzlaufwerk offen. POSIX separat nicht geprüft. |
 
 ## Dateien und Übergabe
 
@@ -88,9 +90,9 @@ Unter der lokalen Testwurzel enthält `abbild-9eeeb0057f724a4c8f2e920320a29b8a` 
 
 ## Versionsvorbereitung 3C-08.7 (03.12.2026)
 
-Der [Bericht und Protokollindex](testnachweise/3c-08-testnachweise.md) dokumentiert den geprüften Lieferumfang, R-01 bis R-06, die Branch-Übernahme zur Freigabe und die dauerhaft abgelegten Prüfprotokolle. Alle 44 Dateien unter `src/` und `tests/` entsprechen bytegleich der [SHA-256-Liste des Schlussprüfstands](testnachweise/3c-08-hashes-schlussstand.sha256). Das ursprüngliche Freigabedokument (SHA-256 `55664cd699516f6f94a0568a627a0ebd40e859d14848296ae40f7aafbe29da3e`) bleibt als unversionierte Originaldatei unverändert erhalten. Vorgesehen ist der reguläre Plan mit dokumentierter UNC-Ergänzung.
+Der [Bericht und Protokollindex](testnachweise/3c-08-testnachweise.md) dokumentiert den geprüften Lieferumfang, R-01 bis R-06, die Branch-Übernahme zur Freigabe und die dauerhaft abgelegten Prüfprotokolle. Alle 44 Dateien unter `src/` und `tests/` entsprechen bytegleich der [SHA-256-Liste des Schlussprüfstands – Zusammenfassung](testnachweise/3c-08-testnachweise.md) (Original lokal archiviert). Das ursprüngliche Freigabedokument (SHA-256 `55664cd699516f6f94a0568a627a0ebd40e859d14848296ae40f7aafbe29da3e`) bleibt als unversionierte Originaldatei unverändert erhalten. Vorgesehen ist der reguläre Plan mit dokumentierter UNC-Ergänzung.
 
-Der SMB-Lauf erhielt eine separate Tool-Freigabe, weil die Sandbox X: nicht bereitstellte. Die Ausnahme umfasste ausschließlich den erforderlichen Integrationslauf im isolierten `X:\_Test` bzw. `\\FNSERVER001\fn-data\_Test`. Die Projektleitung bestätigte die Zuordnung. Produktive Betriebsdaten wurden dabei nicht verändert. Der SMB-Dialekt war nicht ermittelbar, der Datenträgernachweis auf dem tatsächlich verwendeten Laufwerk bestand. Im Rahmen der Versionsvorbereitung erfolgten weder ein neuer SMB-Lauf noch die kombinierte manuelle Betriebsprüfung zu K12. K12 bleibt für die spätere Betriebsprüfung vorgemerkt. Übernahme, Commit und Push stehen zur gesonderten Freigabe aus.
+Der SMB-Lauf erhielt eine separate Tool-Freigabe, weil die Sandbox das SMB-Netzlaufwerk nicht bereitstellte. Die Ausnahme umfasste ausschließlich den erforderlichen Integrationslauf im isolierten `<SMB-TESTWURZEL>` bzw. `<SMB-TESTWURZEL-UNC>`. Die Projektleitung bestätigte die Zuordnung. Produktive Betriebsdaten wurden dabei nicht verändert. Der SMB-Dialekt war nicht ermittelbar, der Datenträgernachweis auf dem tatsächlich verwendeten Laufwerk bestand. Im Rahmen der Versionsvorbereitung erfolgten weder ein neuer SMB-Lauf noch die kombinierte manuelle Betriebsprüfung zu K12. K12 bleibt für die spätere Betriebsprüfung vorgemerkt. Übernahme, Commit und Push stehen zur gesonderten Freigabe aus.
 
 ## Zuordnung I-02 und I-05 zur Versionierung 3C-08.8 (03.12.2026)
 

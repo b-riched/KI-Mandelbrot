@@ -249,7 +249,7 @@ einstellbar.
 | H3 | Ist der Jobname der Dateiname? | Ja. Über den Job-Server angelegte Jobs ohne Namen heißen `job-JJJJMMTT-HHMMSS`. |
 | H4 | Soll ein unbekanntes Feld im Job ein Fehler sein? | Ja, damit Tippfehler auffallen. |
 | H5 | Unter welcher Portnummer läuft der Job-Server? | 8000, einstellbar. |
-| H6 | Wie soll der Autostart arbeiten? | Über den Autostart-Ordner von Windows, also beim Anmelden. Voraussetzung: Das Laufwerk X: ist dann schon verbunden. |
+| H6 | Wie soll der Autostart arbeiten? | Über den Autostart-Ordner von Windows, also beim Anmelden. Voraussetzung: Das Netzlaufwerk ist dann schon verbunden. |
 
 H2 ist mit dem Stufenkonzept vom 22.11.2026 überholt: Zu den vier
 Unterordnern kommt `geplant` (R27).
@@ -281,7 +281,7 @@ bestätigt. Die überarbeiteten Specs werden mit Übernahme von PR #11 freigegeb
       Ohne Bildgröße und ohne Elternbild wird er abgewiesen.
 - [ ] **C6** Das Protokoll nennt für jeden Job Anlegen, Start und Ende
       oder Fehler.
-- [ ] **C7** Der Autostart lässt sich auf Richards PC an- und ausschalten.
+- [ ] **C7** Der Autostart lässt sich auf dem Windows-Betriebsrechner an- und ausschalten.
       Nach dem Anmelden laufen Arbeiter und Job-Server von selbst.
 - [ ] **C8** Alle Tests aus den Stufen 1 und 2a laufen unverändert durch.
 - [ ] **C9** Der Stand trägt die Marke `stufe-3`.
