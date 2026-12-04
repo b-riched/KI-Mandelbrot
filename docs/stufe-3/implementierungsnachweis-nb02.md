@@ -97,3 +97,7 @@ Beim ersten Korrekturlauf hatte die SMB-Wurzel vor dem Start eine andere Identit
 - Die Abnahme durch die Projektleitung steht aus. FA-23 und NB07 bleiben getrennte Folgeaufgaben.
 - Die historische Beschreibung des Arbeiterhalts ist weiterhin ein offener redaktioneller Hinweis. Die aktuelle Anleitung beschreibt den Ist-Ablauf.
 - Die Pfadprüfung bleibt eine Plausibilitätsprüfung. Änderungen zwischen Prüfung und Zugriff, Grenzen von os.access sowie noch unbekannte externe Schutzpfade lassen sich nur im dokumentierten Umfang erfassen.
+
+## Abnahme durch die Projektleitung, 04.12.2026
+
+Die Projektleitung hat NB02 auf Grundlage des korrigierten PR-Stands 984c908c6c5c82cd495aa4e01db4bf04b5306b02, des Prüfcommits 56814ddcaabd7452f53c2029c76456d5b28cb1d3 und der dokumentierten Befundentscheidungen vollständig abgenommen und PR #17 zur Übernahme nach main freigegeben. Die dokumentierten Prüfgrenzen, der SMB-Zwischenlauf, FA-23 und der offene redaktionelle Hinweis zum Arbeiterhalt bleiben nachvollziehbar. NB07 bleibt ein gesonderter Arbeitsauftrag. Keine weitere routinemäßige V&V oder Wiederholung gültiger Prüfnachweise. Die Abnahme betrifft NB02, nicht eine neue produktive Funktionsstufe.

@@ -1,6 +1,6 @@
 # Projektstatus
 
-Stand: 03.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
+Stand: 04.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
 
 | Stufe | Status | Nachweis |
 |---|---|---|
@@ -40,4 +40,4 @@ Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand
 
 ## Verbleibende Arbeiten
 
-C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückgestellt. NB02 (Testpfade) und NB07 (Datenschutz) sind vor Stufe 4 zu bearbeiten. Die Dokumentationsreorganisation läuft separat; siehe [Folgeaufgaben](folgeaufgaben.md).
+C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückgestellt. NB02 (Testpfade) ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Implementierungs- und Abnahmenachweis](stufe-3/implementierungsnachweis-nb02.md). NB07 (Datenschutz) bleibt vor Stufe 4 zu bearbeiten. Die Dokumentationsreorganisation FA-21 ist abgeschlossen; siehe [Folgeaufgaben](folgeaufgaben.md).
