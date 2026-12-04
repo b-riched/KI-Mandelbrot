@@ -5,7 +5,7 @@ Status: Überarbeiteter Entwurf nach V&V-Vorschlägen und fachlicher Entscheidun
 Ausgangscommit: `214bd7c864ca1884635a58517fb562e6756a31e6`
 
 Übergeordnet: [Stufenkonzept](stufenkonzept.md)  
-Gegenstück: [technische Spec](stufe-4-technisch.md); [Ablage- und Identitätskonzept](stufe-4-ablage-und-identitaetskonzept.md)  
+Gegenstück: [technische Spec](stufe-4-technisch.md); [Schlankes Ablage- und Betriebskonzept](stufe-4-ablage-und-identitaetskonzept.md)  
 Baut auf: Stufen 1, 2a und 3 einschließlich NB02 und NB07.
 
 ## 1. Ziel
@@ -45,7 +45,15 @@ Der MandelManager schließt den Arbeitskreislauf Berechnen – Betrachten – Au
 13. Bildansicht und Bedienkonsole auf unterschiedlichen Monitoren nutzen.
 
 ## 4. Fachregeln
-R1–R27 gelten weiter, soweit die Stufe-4-Regeln und das Ablage- und Identitätskonzept die Ergebnisablage, Identität, Wiederanlauf, Validierung, Freigabe und administrative Bearbeitung ausdrücklich erweitern oder ersetzen. Diese Änderungen sind zur V&V und Freigabe vorgelegt. Die historische Abnahme von Stufe 3 bleibt bestehen. Stufe 4 wird nicht in 4a/4b geteilt.
+R1–R27 gelten weiter, soweit die Stufe-4-Regeln und das Ablage- und Betriebskonzept die Ergebnisablage, Identität, Wiederanlauf, Validierung, Freigabe und administrative Bearbeitung ausdrücklich erweitern oder ersetzen. Diese Änderungen sind zur V&V und Freigabe vorgelegt. Die historische Abnahme von Stufe 3 bleibt bestehen. Stufe 4 wird nicht in 4a/4b geteilt.
+
+| Frühere Regel | Ergänzung ab Stufe 4 |
+| --- | --- |
+| R17/R21 | Gemischte Ergebnisablage und Archivordner geloescht |
+| R18/R19 | Gemeinsamer Namensraum, Seriennamen als Ordnernamen, Elternauflösung und Überschneidung |
+| R20/R24/R27 | Optionale Revision bei Freigabe, Verwerfen, manuelle Änderungen nur im Wartungsfenster |
+| R23 | Wiederanlauf mit Nachholen eindeutig eigener veröffentlichter Ergebnisse |
+| R25 | Ereignis verworfen |
 
 ### R28 – MandelManager
 Deutschsprachige Web-App, ausgeliefert durch den Job-Server, erreichbar im vertrauenswürdigen Heimnetz auf Windows, macOS und iPadOS. Bestehende API bleibt verfügbar. Keine Mandelbrot-Berechnung oder Einfärbung im Browser.
@@ -70,7 +78,7 @@ _ERGEBNISSE/
   Bild-006/
 ```
 
-Jeder Bildordner enthält weiterhin die vollständigen Ergebnisdateien nach R21. Neue Ergebnisse ohne Serie werden unter <Jobname>/, neue Ergebnisse mit Serie unter <Serienordner>/<Jobname>/ abgelegt. Es gibt genau diese beiden Ablagetiefen, keinen beliebig rekursiven PNG-Import. Temporäre/unvollständige Ausgaben und zusätzliche PNG-Dateien sind keine eigenständigen Galerieergebnisse. Erkennbare Ergebnisordner mit fehlenden oder unlesbaren Dateien werden mit Fehlerhinweis dargestellt, nicht als intakte Ergebnisse. Serienzugehörigkeit ergibt sich aus den Job-/Laufmetadaten, nicht allein aus dem Ordnernamen. Jobnamen bleiben global eindeutig, auch über Serien und Ablagetiefen hinweg; Elternbeziehungen bleiben Jobnamen und funktionieren serienübergreifend. Serienordner und Bildordner dürfen nicht kollidieren; unsichere oder mehrdeutige Zuordnungen werden abgewiesen, nie überschrieben. Bestehende flache Ergebnisse, auch mit Serienmetadaten, bleiben lesbar und werden nicht automatisch verschoben. Eine etwaige Bestandsmigration benötigt eine eigene Freigabe. Namenszuordnung, Bestandsklassifizierung und Reservierung sind in AI02–AI05 konkretisiert. Unvollständige Sicht und Konflikte werden angezeigt; keine Neuvergabe bei nicht nachweisbarer globaler Eindeutigkeit.
+Jeder Bildordner enthält weiterhin die vollständigen Ergebnisdateien nach R21. Neue Ergebnisse ohne Serie werden unter <Jobname>/, neue Ergebnisse mit Serie unter <Serienordner>/<Jobname>/ abgelegt. Es gibt genau diese beiden Ablagetiefen, keinen beliebig rekursiven PNG-Import. Temporäre/unvollständige Ausgaben und zusätzliche PNG-Dateien sind keine eigenständigen Galerieergebnisse. Erkennbare Ergebnisordner mit fehlenden oder unlesbaren Dateien werden mit Fehlerhinweis dargestellt, nicht als intakte Ergebnisse. Serienzugehörigkeit ergibt sich aus den Job-/Laufmetadaten, nicht allein aus dem Ordnernamen. Jobnamen bleiben global eindeutig, auch über Serien und Ablagetiefen hinweg; Elternbeziehungen bleiben Jobnamen und funktionieren serienübergreifend. Jobnamen und Seriennamen teilen einen globalen Namensraum und dürfen nicht kollidieren; unsichere oder mehrdeutige Zuordnungen werden abgewiesen, nie überschrieben. Bestehende flache Ergebnisse, auch mit Serienmetadaten, bleiben lesbar und werden nicht automatisch verschoben. Eine etwaige Bestandsmigration benötigt eine eigene Freigabe. Namenszuordnung, Bestandsklassifizierung und Reservierung sind in §§2–4 des Ablage- und Betriebskonzepts konkretisiert. Unvollständige Sicht und Konflikte werden angezeigt; keine Neuvergabe bei nicht nachweisbarer globaler Eindeutigkeit.
 
 **R30.2 Darstellung.** Vorschaubild, Name, Bildgröße, Berechnungszeitpunkt, Schwelle (bei auto auch tatsächlich verwendeter Wert, sofern verfügbar), Serienname und relativer Zoomfaktor soweit bestimmbar. Neueste zuerst; ersatzweise Dateizeit als solche kennzeichnen. Alle Bilder gemeinsam anzeigen; nach Serie oder Einzelbildern filtern und Serien logisch gruppieren können. Fehlende Angaben kenntlich machen, keine Werte erfinden.
 
@@ -111,7 +119,7 @@ Warnung bei Breite unter 10⁻¹² und gemäß R15 bei unzureichendem Abstand be
 Nur ausdrückliches „Starten“ gibt einen geplanten Job frei. R20/R27 unverändert; kein automatischer Start, keine Änderung der Warteschlangenreihenfolge, keine eigenmächtige erneute Jobanlage. Bei Fehler tatsächlichen Zustand und Grund anzeigen.
 
 ### R38 – Job-Verwaltung
-Automatisch aktualisierte Liste mit geplant, neu (wartet), laeuft (wird berechnet), fertig, fehler. Geplante Jobs freigeben; Fehlergrund anzeigen, fertiges Ergebnis öffnen. Fehlerstatus und gegebenenfalls gleichzeitig vorhandenes Ergebnis müssen beide sichtbar bleiben (FA-16). Ein Job in geplant kann nach ausdrücklicher Bestätigung verworfen werden: Jobdatei entfernen, Namen freigeben (sofern kein anderer Bestand ihn belegt), Ereignis protokollieren. Freigabe und Verwerfen schließen sich gegenseitig aus. Beide beziehen sich auf die konkrete Jobinstanz und deren angezeigte Revision. Eine alte Bestätigung darf keinen neuen gleichnamigen Job treffen. Bei unklarem Ausgang tatsächlichen Instanzzustand ermitteln; keine automatische Wiederholung. Keine Bearbeitung, sonstige Löschung, Unterbrechung oder Umsortierung; Ergebnisse bleiben unangetastet.
+Automatisch aktualisierte Liste mit geplant, neu (wartet), laeuft (wird berechnet), fertig, fehler. Geplante Jobs freigeben; Fehlergrund anzeigen, fertiges Ergebnis öffnen. Fehlerstatus und gegebenenfalls gleichzeitig vorhandenes Ergebnis müssen beide sichtbar bleiben (FA-16). Ein Job in geplant kann nach ausdrücklicher Bestätigung verworfen werden: Jobdatei unverändert und kollisionssicher nach `_JOBS/geloescht/` verschieben, Namen freigeben (sofern kein anderer Bestand ihn belegt), Ereignis protokollieren. Freigabe und Verwerfen schließen sich gegenseitig aus. Der MM übermittelt bei beiden Aktionen die angezeigte Dateirevision (vollständiger SHA-256); bei abweichendem Hash keine Mutation. Andere API-Clients dürfen die Revision weglassen. Bytegleiche Neuanlagen sind anhand des Hashs allein nicht unterscheidbar. Bei unklarem Ausgang Bestand neu lesen; keine automatische Wiederholung. Der Arbeiter ignoriert geloescht; keine automatische Leerung oder UI-Wiederherstellung. Keine Bearbeitung, sonstige Löschung, Unterbrechung oder Umsortierung; Ergebnisse bleiben unangetastet.
 
 ### R39 – Betriebszustand
 Servererreichbarkeit, aktiver/inaktiver Arbeiter, Alter des letzten Lebenszeichens, laufender Job soweit verfügbar. Fehlendes/nicht auswertbares Lebenszeichen kenntlich machen. Servererreichbarkeit ist nicht gleich Arbeiterbereitschaft. Bei altem Lebenszeichen mit gespeichertem laufendem Job wird der Status als ungewiss/veraltet dargestellt, nicht als sicher aktiv. FA-14. Keine Prozesssteuerung.
@@ -129,7 +137,7 @@ Windows-PC mit Maus/Tastatur und Mehrmonitorbetrieb; Mac mit Maus/Trackpad/Tasta
 Serverausfall sichtbar; geladenes Bild und Entwurfsparameter soweit möglich erhalten. Lesende Abfragen automatisch wiederaufnehmen. Schreibende Anfragen niemals ohne erneute ausdrückliche Benutzerhandlung wiederholen. Unklaren Erfolg kenntlich machen und tatsächlichen Bestand nach Wiederverbindung abfragen. Erfolg nur bei Bestätigung oder eindeutigem Zustandsnachweis melden.
 
 ### R44 – Schutz vorhandener Daten
-Originale, Betriebsdaten und Schutzmechanismen bleiben erhalten. Anzeige, Navigation, Rahmen und Auswahl verändern keine bestehenden Daten. Schreibzugriffe nur ausdrücklich vorgesehen und über Server; Servervalidierung maßgeblich. NB02 und NB07 gelten für Anwendung, Konfiguration, Fehler, Tests, Screenshots und Dokumentation. Keine Entwicklung/Tests in produktiven Verzeichnissen. Job- und Ergebnisveröffentlichung, Wiederanlauf und Namensreservierung folgen AI01–AI13. Direkte manuelle Schreibzugriffe während des Betriebs sind nicht unterstützt; administrative Änderungen nur im kontrollierten Wartungsfenster gemäß AI09. Ein eindeutig eigener vollständiger veröffentlichter Bestand führt beim Wiederanlauf zum Nachholen des Jobabschlusses, nicht zur Neuberechnung. Fremde oder mehrdeutige Bestände bleiben erhalten.
+Originale, Betriebsdaten und Schutzmechanismen bleiben erhalten. Anzeige, Navigation, Rahmen und Auswahl verändern keine bestehenden Daten. Schreibzugriffe nur ausdrücklich vorgesehen und über Server; Servervalidierung maßgeblich. NB02 und NB07 gelten für Anwendung, Konfiguration, Fehler, Tests, Screenshots und Dokumentation. Keine Entwicklung/Tests in produktiven Verzeichnissen. Es gelten die Schutzziele S1–S4 des Ablage- und Betriebskonzepts: kein Überschreiben/Löschen vorhandener Ergebnisse, kein Jobverlust, keine Neuberechnung eindeutig eigener veröffentlichter Ergebnisse, eindeutige Job-/Seriennamen und nachvollziehbarer Wiederanlauf oder Konfliktdiagnose. Ein Windows-Betriebsrechner, ein Server und ein Arbeiter, lokale oder SMB-Ablage; Mac/iPad nur Browserclients. Keine unkoordinierten externen Schreiber, keine Garantie gegen absichtliche Manipulation oder physischen Speicher-/Stromausfall. Manuelle Jobablage und Änderungen nur bei gestopptem Server und Arbeiter; lesender Prüfbefehl vor Wiederaufnahme. Fremde oder mehrdeutige Bestände bleiben erhalten.
 
 ### R45 – Erweiterbarkeit
 Gemeinsame Bildansicht, erweiterbare Konsole, getrennte Darstellung vorhandener Bilder und zukünftiger Ausschnitte, mathematische Bildbereiche, Elternbeziehungen, Serien und serverseitige Funktionen als Grundlage für 5b/6. Keine vorgezogene Implementierung späterer Stufen.
@@ -148,7 +156,7 @@ Browserberechnung, GPU, Einfärber, neue Verläufe, Farb-Editor, Relief, Höhenl
 | MM-E06 | Kindbildparameter vorbelegen; jederzeit unabhängiger Modus, Einzelbild/neue Serie |
 | MM-E07 | Automatischer oder freier Name; Seriennamen nach R35.4 |
 | MM-E08 | Schwelle stets sichtbar; Serie, Notiz, max_bereiche erweitert |
-| MM-E09 | Keine nachträgliche Jobbearbeitung; geplante Jobs verwerfen |
+| MM-E09 | Keine nachträgliche Jobbearbeitung; geplante Jobs nach geloescht verschieben |
 | MM-E10 | Eltern-/Kindnavigation, ursprünglicher Vorschlag beibehalten |
 | MM-E11 | Deutsch |
 | MM-E12 | Einstellungen lokal im Browser |
@@ -176,16 +184,16 @@ Alle nachfolgenden Kriterien sind offen, keine Prüfergebnisse.
 | D06 | Teilweise außerhalb gültig, Clipping ohne mathematische Änderung; bloße Berührung und komplett außerhalb grafisch ungültig; neue Berechnung umfasst vollständigen Bereich; Kindmodus ohne positive Überschneidung gesperrt, Herauszoomen bei Überschneidung erlaubt. |
 | D07 | Numerische Dezimaltexte, korrekter Rahmen, grafisch/numerisch gleichwertig, unveränderte Eingaben ohne Stellenverlust, numerisch außerhalb nur unabhängig planbar; Warnung <10⁻¹², wirksame Werte, Punktabstand, Schrittweiten und Verhältnis korrekt; nachweisbarer Präzisionsverlust verständlich angezeigt, keine scheinbare Mehrgenauigkeit, R15-Fehler blockieren. |
 | D08 | Alle Parameter zugänglich, Schwelle stets sichtbar, auto/manuell; Vererbung bei Kindbildern, gleiches Seitenverhältnis; unabhängigen Modus jederzeit wählen, geometrische Auswahlgrundlage bleibt nutzbar, kein Elternbild im Job, freie Größe/Parameter, Einzelbild oder neue Serie; ohne Elternbild und gewählte Größe keine Anlage; Kindmodus ohne Überschneidung gesperrt. |
-| D09 | Namensvorschläge ohne/mit Serie und mit/ohne Elternbild, änderbar, gültig und kollisionssicher.; AI-T02–04 einschließlich Konkurrenz und oberstem Namensraum. |
-| D10 | Übernehmen plant, vollständiger Ausschnitt und richtige Elternzuordnung, keine Rechnung vor Freigabe; Starten gibt ausdrücklich frei; Verwerfen nur geplant nach Bestätigung, Name frei soweit unbelegt, Ereignis protokolliert; konkurrierende Freigabe/Verwerfen bewirken höchstens eine Zustandsänderung; verständliche Fehler.; Instanz-/Revisionsschutz, Namenswiederverwendung und HTTP-/Bestands-/Protokollmatrix AI10. |
+| D09 | Namensvorschläge ohne/mit Serie und mit/ohne Elternbild, änderbar, gültig und kollisionssicher; T2 einschließlich gemeinsamem Namensraum. |
+| D10 | Übernehmen plant, vollständiger Ausschnitt und richtige Elternzuordnung, keine Rechnung vor Freigabe; Starten gibt ausdrücklich frei; Verwerfen nur geplant nach Bestätigung, bytegleiche Archivierung in geloescht ohne Überschreiben, Name frei soweit unbelegt, Ereignis protokolliert; konkurrierende Freigabe/Verwerfen bewirken höchstens eine Zustandsänderung; verständliche Fehler; Revisionsschutz und Namenswiederverwendung gemäß T5/T6. |
 | D11 | Fünf Zustände, automatische Aktualisierung, Fehlergrund, Ergebnis öffnen; Fehler trotz vorhandenem Ergebnis sichtbar; verworfener Job verschwindet, andere Zustände und Ergebnisse bleiben unverändert. |
-| D12 | Servererreichbarkeit, Arbeiter aktiv/inaktiv, Alter/fehlendes Lebenszeichen, laufender Job korrekt.; altes Lebenszeichen mit Job wird als ungewiss angezeigt. |
+| D12 | Servererreichbarkeit, Arbeiter aktiv/inaktiv, Alter/fehlendes Lebenszeichen, laufender Job korrekt; altes Lebenszeichen mit Job wird als ungewiss angezeigt. |
 | D13 | Eltern-/Kindnavigation über beide Ablagetiefen und Seriengrenzen; fehlende Eltern gekennzeichnet; relativer Zoomfaktor korrekt bei Hinein-/Herauszoomen, ohne Eltern nicht verfügbar. |
-| D14 | Abdocken, zweiter Monitor, möglichst volle Bildfläche, synchrone Zustände, Andocken, keine ungewollte Schreibaktion.; Konsole nach Abdocken am Bildmonitor ausgeblendet. |
+| D14 | Abdocken, zweiter Monitor, möglichst volle Bildfläche, synchrone Zustände, Andocken, keine ungewollte Schreibaktion; Konsole nach Abdocken am Bildmonitor ausgeblendet. |
 | D15 | Windows-Fenster ohne Adressleiste, iPad Home-Bildschirm, Touch ohne Tastatur, lokale Einstellungen und Wiederöffnung. |
 | D16 | Verbindungswarnung, lesende Wiederaufnahme, keine automatische Schreibwiederholung, unklarer Erfolg und Bestandsabgleich. |
 | D17 | Praktisch auf Windows und iPad: Bild öffnen, Ausschnitt und Parameter wählen, planen, starten, verfolgen, fertiges Bild öffnen, Elternbild öffnen und Referenzrahmen anzeigen. Zusätzlich unabhängigen Job aus Anzeigebild planen und neue Serie prüfen. |
-| D18 | Änderungsauswirkungsanalyse, erforderliche Regression erfolgreich, Schutzmechanismen/Originale erhalten, isolierte Tests, Datenschutz und separate Originalprüfnachweise; neue Serienablage, globale Namenseindeutigkeit, Konflikte, atomare Veröffentlichung, Wiederanlauf, flache Altbestände und SMB geprüft; keine eigenmächtige Migration.; AI-T01–12 und Plattformnachweis AI13 vollständig. |
+| D18 | Änderungsauswirkungsanalyse, erforderliche Regression erfolgreich, Schutzmechanismen/Originale erhalten, isolierte Tests, Datenschutz und separate Originalprüfnachweise; neue Serienablage, globale Namenseindeutigkeit, Konflikte, atomare Veröffentlichung, Wiederanlauf, flache Altbestände und SMB geprüft; keine eigenmächtige Migration; T1–T8 des Ablage- und Betriebskonzepts vollständig. |
 | D19 | Bedienungsanleitung, Installation/Update/Test, Grenzen/Folgeaufgaben, unabhängige V&V und ausdrückliche Abnahme; Tag stufe-4 erst nach Freigabe. |
 | D20 | 500 synthetische Ergebnisse: Erstansicht und Aktualisierung gemäß Messprofil T §11a; kalter/warmer Cache, definierte Geräte und Netzbedingungen. |
 | D21 | 10.000 × 10.000 PNG am iPad öffnen, einpassen und zoomen; Browsergrenze nur nach unabhängigem Kontrollversuch akzeptabel, Fehleranzeige separat testen (T §11a). |
