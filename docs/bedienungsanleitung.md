@@ -443,7 +443,11 @@ Modulherkunft aus dem isolierten Quellstand belegen. Unter Windows benötigt
 eine vollständige Suite mit K08 die Laufzeitoptionen aus dem K08-Abschnitt.
 Ohne reale Datenträgertests kann die gezielte Auswahl beispielsweise
 mit tests/test_autostart.py und tests/test_nb02_pfade.py erfolgen. Für
-pytest-Artefakte einen neuen, freigegebenen Pfad mit --basetemp übergeben.
+pytest-Artefakte einen neuen, eindeutig geprüften und freigegebenen Pfad mit
+`--basetemp` übergeben. Die automatische Ausführungsortprüfung von NB02
+gilt für K08. Sie schützt `--basetemp` und die übrigen pytest-Fälle nicht.
+Die aufrufende Instanz prüft vor dem Start Arbeitsort, Pfadgrenzen, Identität
+und Bestand dieser Ziele.
 Erwartet sind Exitcode 0, keine Fehler und keine unerklärten Skips oder
 Warnungen. Außerhalb von Windows überspringt pytest die realen K08-Fälle.
 
@@ -494,11 +498,20 @@ genannten Pfade und sind keine Umgebungsvariablen:
 Das Skript meldet vorhandene Identitäten und unmittelbaren Bestand oder
 die Identität des vorhandenen Elternordners. Fehlende Ziele werden nach
 bestandener Vorprüfung und Freigabe gezielt angelegt und erneut geprüft.
-Bei vorhandenem Bestand diesen zuerst lesend prüfen und eine ausdrückliche
-Nutzungsentscheidung dokumentieren. Erst dann darf die Option
---k08-bestand-bestaetigt übergeben werden. Sie setzt keine Kollisions-
-oder Identitätsprüfung außer Kraft. Geänderte Identitäten, unerwarteten
-Bestand und Rechteprobleme mit der Projektleitung klären.
+Vorhandenen Bestand lesend prüfen und je Verzeichnis eine ausdrückliche
+Nutzungsentscheidung dokumentieren. Die drei Bestätigungen gelten getrennt:
+
+- `--k08-bestand-installation-bestaetigt` für die eigenständige Vorprüfung der Installation.
+- `--k08-bestand-lokal-bestaetigt` für die lokale Testwurzel.
+- `--k08-bestand-smb-bestaetigt` für die SMB-Testwurzel, auch bei direkter UNC-Ausführung.
+
+Bei einer bestehenden Installation prüft die aufrufende Instanz den
+aktuellen Bestand gegen den lokal festgehaltenen erwarteten
+Installationsbestand. Die K08-Fixture verlangt für die üblichen
+Installationsdateien keine erneute Bestätigung. Bei geänderten
+Identitäten oder unerwartetem Bestand erneut bei der Projektleitung
+nachfragen. Bestätigungen setzen keine Kollisions- oder
+Identitätsprüfung außer Kraft.
 
 Aus dem Wurzelverzeichnis der isolierten Installation mit deren .venv starten:
 
@@ -511,10 +524,17 @@ Für den SMB-Lauf verwendet pytest standardmäßig den gemappten Pfad.
 --k08-pfadtyp unc wählt den bestätigten UNC-Alias. Erwartet sind je 20
 bestandene Fälle. Fehlende Pflichtparameter und falsche Pfadidentitäten
 stoppen die K08-Fixture vor dem Anlegen ihres Laufordners. Die Tests
-verwenden nur einen selbst erzeugten Laufordner. Bei geänderten Grenzen,
-Umleitungen oder unerwartetem Bestand unterbleibt die Bereinigung.
-Die lesende Rechteprüfung erfasst nicht alle später wirksamen ACL- und
-Sandbox-Grenzen. Die Prüfungen reduzieren versehentliche Fehlbedienungen,
+verwenden nur einen selbst erzeugten Laufordner. Scheitert dessen Prüfung
+unmittelbar nach Anlage, wird nur ein eindeutig identifizierter leerer
+Laufordner entfernt. Scheitert die automatische Bereinigung, meldet die
+Ausgabe die betroffenen Pfade und die Ursache. Verzeichnisse prüfen und
+eindeutig eigene Testartefakte gegebenenfalls manuell löschen.
+
+`os.access` liefert unter Windows lediglich eine begrenzte Vorprüfung.
+Aus dem Ergebnis lassen sich wirksame ACLs, SMB- und Sandbox-Rechte oder
+spätere Schreibzugriffe nicht zuverlässig ableiten. Bei einem
+Zugriffsfehler den gemeldeten Pfad und die Operation prüfen, einen anderen
+freigegebenen Pfad angeben oder die Berechtigung mit der Projektleitung klären. Die Prüfungen reduzieren versehentliche Fehlbedienungen,
 können Änderungen zwischen Prüfung und Zugriff aber nicht ausschließen.
 
 Historische Ergebnisse stehen in den [RC1-Nachweisen](stufe-3/testnachweise/rc1-testnachweise.md).

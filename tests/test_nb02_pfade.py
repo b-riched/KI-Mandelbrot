@@ -50,7 +50,7 @@ def freigabe(tmp_path, monkeypatch):
     installation = tmp_path / "installation"
     wurzel = nb02.lokale_wurzel(installation)
     optionen = {"medium": "lokal", "installation": str(installation), "produktiv": str(produktiv),
-                "geschuetzt": [], "bestand-bestaetigt": False}
+                "geschuetzt": [], "bestand-lokal-bestaetigt": False}
     monkeypatch.setattr(nb02, "pfadsyntax", Path)
     windows = SimpleNamespace(laufwerk=lambda p: 3)
     return optionen, windows, produktiv, installation, wurzel
@@ -93,7 +93,7 @@ def test_nichtleerer_bestand_braucht_entscheidung(freigabe):
     fremd.write_text("erhalten")
     with pytest.raises(nb02.Pfadfehler, match="Nutzungsentscheidung"):
         nb02.pruefe(optionen.get, windows=windows)
-    optionen["bestand-bestaetigt"] = True
+    optionen["bestand-lokal-bestaetigt"] = True
     assert nb02.pruefe(optionen.get, windows=windows)[1] == wurzel
     assert fremd.read_text() == "erhalten"
 
@@ -146,7 +146,6 @@ def test_abweichender_smb_alias_verhindert_schreiben(tmp_path):
     assert not list(wurzel.iterdir())
 
 
-
 def test_fremde_modulherkunft(tmp_path, monkeypatch):
     installation = tmp_path / "installation"
     venv = installation / ".venv"
@@ -177,3 +176,126 @@ def test_loopback_alias_abgelehnt(monkeypatch):
     monkeypatch.setattr(nb02.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.2", 0))])
     with pytest.raises(nb02.Pfadfehler, match="Loopback"):
         nb02.Windows.entfernter_host(PureWindowsPath("//surrogat.example/freigabe/test"))
+
+def test_installations_und_lokalbestand_getrennt(freigabe):
+    optionen, windows, _, installation, wurzel = freigabe
+    installation.mkdir()
+    wurzel.mkdir()
+    (installation / "quellstand.txt").touch()
+    (wurzel / "nachweis.txt").touch()
+    optionen["bestand-lokal-bestaetigt"] = True
+    with pytest.raises(nb02.Pfadfehler, match="Rolle installation"):
+        nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)
+    assert nb02.pruefe(optionen.get, windows=windows)[1] == wurzel
+    optionen.update({"bestand-installation-bestaetigt": True, "bestand-lokal-bestaetigt": False})
+    with pytest.raises(nb02.Pfadfehler, match="Rolle lokal"):
+        nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)
+
+
+def test_bestandsbestaetigung_erlaubt_keine_kollision(freigabe):
+    optionen, windows, _, _, wurzel = freigabe
+    optionen.update({"geschuetzt": [str(wurzel)], "bestand-lokal-bestaetigt": True})
+    with pytest.raises(nb02.Pfadfehler, match="Überschneidung"):
+        nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)
+
+
+@pytest.mark.parametrize("vorhanden,meldung", [(True, "SMB-Laufwerk"), (False, "SMB-Eltern")])
+def test_smb_abweichende_identitaeten(tmp_path, vorhanden, meldung):
+    eltern = [tmp_path / name for name in ("laufwerk", "unc")]
+    for p in eltern:
+        p.mkdir()
+        if vorhanden:
+            (p / "test").mkdir()
+    with pytest.raises(nb02.Pfadfehler, match=meldung):
+        nb02.pruefe_smb_identitaet(*(p / "test" for p in eltern), not vorhanden)
+    assert all((p / "test").exists() == vorhanden for p in eltern)
+
+
+def test_startfehler_entfernt_identifizierten_leeren_ordner(tmp_path, monkeypatch):
+    lauf = nb02.Laufordner(tmp_path, None)
+    pruefe = lauf.pruefe
+
+    def fehler_nach_anlage():
+        pruefe()
+        if lauf.pfad is not None:
+            raise ValueError("ursprüngliche Vorprüfung fehlgeschlagen")
+
+    monkeypatch.setattr(lauf, "pruefe", fehler_nach_anlage)
+    with pytest.raises(ValueError, match="ursprüngliche Vorprüfung"):
+        with lauf.nutze():
+            pytest.fail("Lauf darf nicht beginnen")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("identitaet_bekannt", [True, False])
+def test_startfehler_erhaelt_unklaren_oder_nichtleeren_ordner(tmp_path, monkeypatch, identitaet_bekannt):
+    lauf = nb02.Laufordner(tmp_path, None)
+    if identitaet_bekannt:
+        def pruefe():
+            if lauf.pfad is not None:
+                (lauf.pfad / "bestand.txt").touch()
+                raise ValueError("ursprünglicher Fehler")
+        monkeypatch.setattr(lauf, "pruefe", pruefe)
+    else:
+        umleitung = nb02.ohne_umleitung
+        def status(p):
+            if p == lauf.pfad:
+                raise ValueError("ursprünglicher Fehler")
+            return umleitung(p)
+        monkeypatch.setattr(nb02, "ohne_umleitung", status)
+
+    with pytest.raises(ValueError, match="ursprünglicher Fehler") as fehler:
+        with lauf.nutze():
+            pytest.fail("Lauf darf nicht beginnen")
+    assert lauf.pfad.is_dir()
+    assert "manuell löschen" in nb02.fehlermeldung(fehler.value)
+
+
+@pytest.mark.parametrize("lauf_scheitert", [False, True])
+def test_bereinigungsfehler_nennt_pfad_und_erhaelt_ursache(tmp_path, monkeypatch, lauf_scheitert):
+    lauf = nb02.Laufordner(tmp_path, None)
+    ursache = RuntimeError("ursprünglicher Testfehler")
+
+    def gesperrt(_):
+        raise PermissionError("Schreibzugriff verweigert")
+
+    monkeypatch.setattr(nb02.shutil, "rmtree", gesperrt)
+    with pytest.raises((nb02.Pfadfehler, RuntimeError)) as fehler:
+        with lauf.nutze():
+            if lauf_scheitert:
+                raise ursache
+    if lauf_scheitert:
+        assert fehler.value is ursache
+    meldung = nb02.fehlermeldung(fehler.value)
+    for teil in (str(lauf.pfad), str(tmp_path), "Eigenen Laufordner entfernen",
+                 "Schreibzugriff verweigert", "Berechtigung klären", "manuell löschen"):
+        assert teil in meldung
+    assert lauf.pfad.is_dir()
+
+@pytest.mark.parametrize("datentraegertyp", [3, 4])
+def test_smb_medium_und_bestandsfreigabe(freigabe, tmp_path, monkeypatch, datentraegertyp):
+    optionen, windows, _, _, lokal = freigabe
+    smb = tmp_path / "smb-bereich"
+    unc_text = "//surrogat.example/freigabe/test"
+    smb.mkdir()
+    lokal.mkdir()
+    (smb / "smb-nachweis.txt").touch()
+    (lokal / "lokaler-nachweis.txt").touch()
+    optionen.update({"medium": "smb", "smb-wurzel": str(smb), "unc": unc_text,
+                     "bestand-lokal-bestaetigt": True})
+    monkeypatch.setattr(nb02, "Path", lambda wert: PureWindowsPath(wert) if wert == Path(unc_text) else Path(wert))
+    monkeypatch.setattr(nb02, "pruefe_smb_identitaet", lambda *args: None)
+    windows.laufwerk = lambda p: datentraegertyp if p == smb else 3
+    windows.entfernter_host = lambda p: None
+
+    if datentraegertyp != 4:
+        with pytest.raises(nb02.Pfadfehler, match="DRIVE_REMOTE"):
+            nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)
+        return
+    with pytest.raises(nb02.Pfadfehler, match="Rolle smb"):
+        nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)
+    optionen.update({"bestand-smb-bestaetigt": True, "bestand-lokal-bestaetigt": False})
+    with pytest.raises(nb02.Pfadfehler, match="Rolle lokal"):
+        nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)
+    optionen["bestand-lokal-bestaetigt"] = True
+    assert nb02.pruefe(optionen.get, vorinstallation=True, windows=windows)[1] == smb

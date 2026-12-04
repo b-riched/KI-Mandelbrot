@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 import mandelbrot
 from mandelbrot import arbeiter, jobs, kommandozeile, server, warteschlange
-from nb02_pfade import Laufordner, ausfuehrung, pruefe
+from nb02_pfade import Laufordner, ausfuehrung, fehlermeldung, pruefe
 from stufe3 import KLEIN, projekt
 
 LOG = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ def laufordner(pytestconfig):
         with Laufordner(wurzel, alias).nutze() as lauf:
             yield lauf
     except (OSError, ValueError) as fehler:
-        pytest.fail(f"K08-Pfadprüfung oder Bereinigung abgebrochen: {fehler}", pytrace=False)
+        pytest.fail(f"K08-Pfadprüfung oder Bereinigung abgebrochen: {fehlermeldung(fehler)}", pytrace=False)
 
 
 @pytest.fixture

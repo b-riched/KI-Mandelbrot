@@ -89,6 +89,7 @@ Tests sind in isolierten, temporären Arbeitsverzeichnissen durchzuführen, sofe
 - Fehlerfälle, Grenzfälle und Wiederanlaufverhalten sind zu berücksichtigen.
 - Nach Änderungen die direkt und indirekt betroffenen Funktionen und Tests prüfen. Testwiederholungen und die Weiterverwendung vorhandener Nachweise begründen. Vollständige Regression erforderlich, wenn die Auswirkungen nicht zuverlässig eingrenzbar sind oder übergreifende Funktionen betroffen sind. Prüfumfang im Plan festlegen; Abweichungen von ausdrücklich freigegebenen stufenspezifischen Prüfvorgaben der Projektleitung vorlegen.
 - Testfehler dürfen nicht durch Abschwächung oder Entfernung von Tests verborgen werden.
+- Abschließende Tests erst nach sämtlichen Änderungen einschließlich kosmetischer Korrekturen ausführen. Den geprüften Stand danach nicht verändern. Sind nachträgliche Änderungen unvermeidbar, betroffene Nachweise anhand einer Auswirkungsanalyse neu erbringen. Die Identität des geprüften und des zur Abnahme vorgelegten Stands nachweisen.
 - Die Herkunft der beim Testlauf importierten Projektmodule ist bei isolierten Testumgebungen zu prüfen.
 
 ## 8. Dokumentationspflicht
