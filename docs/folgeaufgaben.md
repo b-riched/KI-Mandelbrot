@@ -7,7 +7,7 @@ Stand: 04.12.2026. Die Kennungen FA-01 usw. sind eigenständige Folgeaufgaben, n
 | FA-01 | Autostart einschließlich Netzlaufwerk beim Anmelden praktisch prüfen | C7/T8; zurückgestellt |
 | FA-02 | Firewall-Erstfreigabe praktisch prüfen | T7; zurückgestellt |
 | FA-03 | Manuellen Start von Arbeiter und Server in folgenden Stufen erneut prüfen | Aktuell positiv geprüft; wiederkehrende Regression |
-| FA-04 | Testwurzeln lokal/SMB durch menschliche Pfadfreigabe und explizite Laufzeitparameter festlegen; Plausibilitäts-, Bestands-, Kollisions- und Identitätsprüfungen; keine festen individuellen Pfade oder Umgebungssteuerung | NB-02; Korrekturauftrag nach Implementierungs-V&V freigegeben, Abnahme ausstehend |
+| FA-04 | Testwurzeln lokal/SMB durch menschliche Pfadfreigabe und explizite Laufzeitparameter festlegen; Plausibilitäts-, Bestands-, Kollisions- und Identitätsprüfungen; keine festen individuellen Pfade oder Umgebungssteuerung | NB-02; Korrekturen umgesetzt und gezielt geprüft, Abnahme ausstehend |
 | FA-05 | Testprotokollierung mit exakten Aufrufen und Fallnamen standardisieren | NB-03 |
 | FA-06 | Private Pfade, Rechner-/Servernamen und andere private Angaben aus veröffentlichten Tests/Dokumenten entfernen; Repository bleibt öffentlich; Git-Historie separat bewerten, keine eigenmächtige Umschreibung | NB-07; gesonderter Datenschutzauftrag |
 | FA-07 | Datenschutzregel in AGENTS.md ergänzen | NB-07 |

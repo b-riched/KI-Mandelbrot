@@ -61,3 +61,39 @@ Die technische Spezifikation Stufe 3, Abschnitt „Abbruch und Wiederanlauf“, 
 Die lesende Vorprüfung vor der Abhängigkeitsinstallation erfolgte aus dem bereits geklonten Quellstand mit der Standardbibliothek. Die leere lokale .venv war zu diesem Zeitpunkt bereits angelegt. Der gemappte SMB-Pfad war das tatsächlich verwendete Laufmedium. Die optionale UNC-Pfadwahl wurde durch die Alias- und Pfadprüfungen abgedeckt. Ein zweiter vollständiger K08-Lauf mit UNC als ausgewähltem Ausführungspfad wurde nicht durchgeführt. Reale gefährliche Reparse- oder Gerätezugriffe wurden durch Surrogate ersetzt. Die Prüfung kann spätere ACL-/Sandbox-Änderungen und Race-Fenster nicht ausschließen.
 
 Unabhängige Implementierungs-V&V und Abnahme stehen aus. Bestehende produktive Konfiguration, Betriebsdaten und Originaldaten wurden für die Implementierung nicht geändert. Die Produktionsinstallation wurde ausschließlich zur Ermittlung der Schutzgrenzen gelesen.
+
+## Korrekturnachweis nach Implementierungs-V&V, 04.12.2026
+
+Grundlage ist der [freigegebene Korrekturauftrag](korrekturauftrag-nb02.md). Ausgangscommit bc0d37c. Prüfcommit 56814ddcaabd7452f53c2029c76456d5b28cb1d3. Der vorstehende Implementierungsnachweis beschreibt weiterhin den früheren Prüfstand eb89ae7.
+
+| Befund | Korrektur und Status |
+|---|---|
+| I-01 | Separate Bestandsfreigaben für Installation, lokale Testwurzel und SMB-Testwurzel, ohne globale Freigabe. Eigenständige Vorprüfung berücksichtigt auch schon vorhandene Installationen. Die K08-Fixture verlangt keine erneute Freigabe gewöhnlicher Installationsdateien. Die aufrufende Instanz prüft erwartete Identitäten und Bestand vor Verwendung. Freigaben können Kollisionen nicht aufheben. Positiv- und Negativfälle automatisiert geprüft. |
+| I-02 | Lokale K08-Fälle, gemappter SMB-Lauf und direkter UNC-Lauf am Korrekturstand bestanden. Falscher Datenträgertyp, verschiedene SMB-Zielidentitäten und abweichende Elternidentitäten mit isolierten Surrogaten geprüft. Der frühere Lauf belegt die historische Ausführbarkeit. Wegen gemeinsamer Pfadlogik und der später geänderten SMB-Identität ersetzt er keinen neuen Medienlauf. |
+| I-03 | Schutz gilt ab Anlage. Schlägt die anschließende Prüfung fehl, entfernt das Programm nur einen eindeutig identifizierten leeren Ordner. Unklarer oder nichtleerer Laufbestand bleibt erhalten. Bei einem Bereinigungsfehler nennt die Meldung Laufordner, Wurzel, Ursache und den Hinweis zur gezielten manuellen Prüfung. Der ursprüngliche Fehler bleibt erhalten. Positive und negative Bereinigungswege automatisiert geprüft. |
+| I-04 | AGENTS.md §7 verlangt abschließende Tests erst nach sämtlichen Änderungen und einen Identitätsnachweis für den vorgelegten Stand. Die Projektleitung akzeptierte die frühere reine Leerzeilenänderung ohne Wiederholung allein hierfür. Ein unabhängiger Dateivergleich wird nicht behauptet. |
+| I-05 | Zurückgestellt unter FA-23 bis zur nächsten relevanten Konfigurationsänderung. Die Doppelimplementierung bleibt bestehen. Kein neuer Konsistenztest allein hierfür und kein Diff in src. |
+| I-06 | Lesende Rechteprüfung weiterhin begrenzt. Bedienungsanleitung erläutert os.access unter Windows, SMB, ACL und Sandbox. Zugriffs- und Bereinigungsfehler nennen den Pfad, die Operation, die ermittelbare Ursache und die Möglichkeiten zur Klärung. |
+| I-07 | Bedienungsanleitung grenzt die automatische K08-Ausführungsortprüfung gegenüber --basetemp und übrigen pytest-Fällen ab. Deren Vorprüfung liegt bei der aufrufenden Instanz. |
+| I-08 | Pauschale Regression abgelehnt. Die risikobasierte Regel in AGENTS.md bleibt bestehen. |
+| A01/A14 | 27 versionierte Testdateien sowie alle neuen oder geänderten Veröffentlichungsinhalte mit Mustersuche und Sichtprüfung geprüft. Synthetische Beispielpfade bleiben im Testcode. Es wurden keine individuellen Pfadangaben gefunden. Private Rohprotokolle, XML und Bestandsinformationen wurden lokal belassen. Keine neuen Archive. NB07 bleibt für unveränderte historische Inhalte zuständig. |
+
+### Auswirkungsanalyse und Endprüfung
+
+Geändert wurden AGENTS.md, die zentrale Bedienungsanleitung, die gemeinsame NB02-Pfadprüfung, die K08-Fehlerausgabe sowie die NB02-Pfadtests. K08-Fixtures hängen direkt von der geänderten Pfadlogik ab. Die Server-Tests wurden wegen der Wiederverwendung des API-Schutzwächters ebenfalls ausgeführt. Alle 20 K08-IDs stimmen mit dem bisherigen Nachweis überein. Schutzwächter und fachliche Prüfaussagen sind textgleich. Die übrigen Tests einschließlich Autostart sowie Produktionscode und Abhängigkeitsdeklarationen blieben seit eb89ae7 unverändert. Dieselbe virtuelle Umgebung wurde verwendet. Damit wird die frühere Regression mit 856 bestandenen Tests für die unberührten Bereiche weiterverwendet.
+
+| Lauf | Ergebnis |
+|---|---|
+| Windows lokal | 154 bestanden, davon 41 NB02-Pfadtests, 20 lokale K08-Datenträgerfälle und 93 Server-Tests. 3,97 Sekunden. |
+| Entferntes SMB, gemapptes Laufwerk | 20 bestanden, 8,35 Sekunden. |
+| Entferntes SMB, direkter UNC-Pfad | 20 bestanden, 8,19 Sekunden. |
+
+Alle drei Endläufe hatten Exitcode 0, keine Fehler oder Skips und je eine bekannte StarletteDeprecationWarning. Sechs Module wurden vor der Sammlung und nach jedem Lauf aus dem isolierten Prüfstand bestätigt. Die 48 SHA-256-Prüfsummen für Produktionsquellen, Tests und die beiden Abhängigkeitsdateien stimmen in den lokalen und SMB-Nachweisen und mit der anschließenden Arbeitskopie überein. Das Git-Tree-Objekt für src ist 4713cf90530d76cf04f8960eb326b9348dffa059, für tests 8e41c81ad2e774e717bdd414e9478ab9adab36e7. Der Nachweis und die Statusaktualisierung wurden separat nach dem Prüfcommit ergänzt.
+
+Beim ersten Korrekturlauf hatte die SMB-Wurzel vor dem Start eine andere Identität als im historischen Lauf. Der gemappte Lauf wurde dennoch in derselben Befehlsfolge gestartet. Die Schutzprüfung erkannte dann einen weiteren Identitätswechsel und verweigerte weitere Schreibzugriffe sowie die Bereinigung. Ergebnis dieses Zwischenlaufs waren 4 bestandene Fälle und 17 Setup-/Teardown-Fehler. Ein Laufordner blieb erhalten. Die Projektleitung bestätigte anschließend die weitere Benutzung der jetzt nichtleeren SMB-Wurzel. Vor und nach jedem erfolgreichen Endlauf stimmten beide Alias-Identitäten sowie der vorhandene Bestand überein. Der zurückgelassene Ordner blieb dabei unangetastet.
+
+### Offene Punkte
+
+- Die Abnahme durch die Projektleitung steht aus. FA-23 und NB07 bleiben getrennte Folgeaufgaben.
+- Die historische Beschreibung des Arbeiterhalts ist weiterhin ein offener redaktioneller Hinweis. Die aktuelle Anleitung beschreibt den Ist-Ablauf.
+- Die Pfadprüfung bleibt eine Plausibilitätsprüfung. Änderungen zwischen Prüfung und Zugriff, Grenzen von os.access sowie noch unbekannte externe Schutzpfade lassen sich nur im dokumentierten Umfang erfassen.
