@@ -1,6 +1,6 @@
 # KI-Mandelbrot: Stufenkonzept
 
-Stand: 22.11.2026 · Überarbeitete Version unter Berücksichtigung der Kommentare aus Review (PullRequest #7)
+Stand: 04.12.2026 · Stufe 4 nach fachlichen Entscheidungen konsolidiert; Entwurf zur unabhängigen V&V in PR #19. Frühere Stufen bleiben historisch unverändert.
 
 Änderungen gegenüber dem Stand vom 12.11.2026: MandelManager (MM) als Bedienoberfläche eingeführt. Stufe 4 wird zur Bildwahl im MM, Stufe 5 wird in 5a (Einfärber) und 5b (Farb-Editor) geteilt, Stufe 6 bekommt einen Pfad-Editor im MM. Stufe 3 bekommt den Job-Status `geplant`. Die Originalpaletten sind auf drei verschiedene berichtigt.
 
@@ -181,13 +181,15 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 **Umfang**
 
 - **Zwei Bereiche:** Bildansicht und Bedienkonsole. Am PC lässt sich die Konsole als eigenes Fenster abdocken und auf einen anderen Monitor ziehen, während das Bild den Hauptmonitor füllt. Am iPad bleibt sie ein Seitenbereich neben dem Bild. Beide Bereiche zeigen denselben Stand (Bild, Auswahl).
-- **Galerie** aller fertigen Bilder, neueste zuerst.
-- **Bildansicht** mit Vergrößern und Verschieben.
+- **Galerie** aller regulären fertigen Bilder, neueste zuerst, mit Serienfilter und Gruppierung. Ab Stufe 4 liegen neue Einzelbilder unter `_ERGEBNISSE/<Jobname>/`, Serienbilder unter `_ERGEBNISSE/<Serie>/<Jobname>/`. Job- und Seriennamen teilen einen globalen Namensraum; flache Altbestände bleiben lesbar und werden nicht automatisch verschoben.
+- **Bildansicht** mit Vergrößern, Verkleinern, Einpassen und Verschieben; schaltbarer Referenzrahmen für vorhandene Bildbereiche.
 - **Ausschnittwahl:** Ein Rahmen im Seitenverhältnis des Bildes, das entstehen soll. Position und Breite sind per Maus oder Finger frei wählbar. Alternativ gibt man `mitte_x`, `mitte_y` und Breite als Dezimaltext in der Konsole ein. Der Rahmen erscheint dann im Bild und lässt sich weiter verschieben, die Zahlen folgen.
-- **Job planen:** „Übernehmen“ legt eine Job-Datei in `_JOBS/geplant` ab. Das Bild, in dem gewählt wurde, wird als Elternbild eingetragen. Ein abgeleitetes Bild hat immer dasselbe Seitenverhältnis wie sein Elternbild, voreingestellt auch dieselbe Bildgröße. Ohne Elternbild ist das Format frei wählbar. Dazu kommen Abbruchgrenze und Palette. Bei Bildbreite unter 10⁻¹² erscheint eine Warnung.
-- **Job-Liste** mit Status (geplant, neu, läuft, fertig, Fehler), die sich selbst aktualisiert. Ein geplanter Job wird mit „Starten“ freigegeben.
-- **Zoom-Kette:** Jedes abgeleitete Bild kennt sein Elternbild. Das ist die Grundlage für die Videos in Stufe 6.
+- **Job planen:** „Übernehmen“ legt eine Job-Datei in `_JOBS/geplant` ab. Im Kindmodus wird das Bild, in dem gewählt wurde, als Elternbild eingetragen; der unabhängige Modus erlaubt eine freie Bildgröße und eine neue Serie oder ein Einzelbild. Kindbilder müssen den Elternbereich mit positiver Fläche schneiden; Herauszoomen ist zulässig. Ein abgeleitetes Bild hat immer dasselbe Seitenverhältnis wie sein Elternbild, voreingestellt auch dieselbe Bildgröße. Ohne Elternbild ist das Format frei wählbar. Dazu kommen Abbruchgrenze und Palette. Bei Bildbreite unter 10⁻¹² erscheint eine Warnung.
+- **Job-Liste** mit Status (geplant, neu, läuft, fertig, Fehler), die sich selbst aktualisiert. Ein geplanter Job wird mit „Starten“ freigegeben oder nach Bestätigung unverändert und kollisionssicher nach `_JOBS/geloescht/` verschoben. Der Arbeiter ignoriert diesen Archivordner; keine automatische Leerung.
+- **Zoom-Kette:** Jedes abgeleitete Bild kennt sein Elternbild. Der relative Zoomfaktor zum Elternbild wird angezeigt. Serienbezogene Zoomstufen kommen erst in Stufe 6.
 - Auf dem iPad lässt sich die Web-App auf den Home-Bildschirm legen.
+
+- **Betriebsmodell:** ein Windows-Betriebsrechner, ein Server und ein Arbeiter, lokale oder SMB-Ablage. Dateisystem als Informationsquelle; kontrollierter Wiederanlauf, kein Überschreiben vorhandener Ergebnisse. Manuelle Jobablage nur bei gestoppten Prozessen; lesender Prüfbefehl vor Wiederaufnahme. Details: [fachliche Spec](stufe-4-fachlich.md), [technische Spec](stufe-4-technisch.md), [schlankes Ablage- und Betriebskonzept](stufe-4-ablage-und-identitaetskonzept.md).
 
 **Nicht in dieser Stufe:** Berechnung im Browser, Einfärben und Farbverläufe (Stufe 5b), Pfade und Videos (Stufe 6), Anmeldung, native App, Zugriff von außen.
 
