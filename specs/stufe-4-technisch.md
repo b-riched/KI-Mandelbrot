@@ -1,14 +1,14 @@
 # Stufe 4: MandelManager (MM) – technische Spezifikation
 
 Stand: 04.12.2026  
-Status: Entwurf zur unabhängigen V&V, keine Implementierungsfreigabe.  
+Status: Überarbeiteter Entwurf nach V&V-Vorschlägen; erneute unabhängige Prüfung und Freigabe ausstehend.  
 Ausgangscommit: `214bd7c864ca1884635a58517fb562e6756a31e6`
 
-Grundlagen: [fachliche Spec](stufe-4-fachlich.md), [Stufenkonzept](stufenkonzept.md), [Stufe 2a](stufe-2a-technisch.md), [Stufe 3](stufe-3-technisch.md), [Entwicklungsanweisungen](../AGENTS.md). R28–R45 und D01–D19 sind maßgeblich. Technische Entscheidungen in diesem Dokument sind Vorschläge zur Prüfung, keine vorgezogene Implementierung.
+Grundlagen: [fachliche Spec](stufe-4-fachlich.md), [Stufenkonzept](stufenkonzept.md), [Stufe 2a](stufe-2a-technisch.md), [Stufe 3](stufe-3-technisch.md), [Entwicklungsanweisungen](../AGENTS.md). R28–R45 und D01–D22 sind maßgeblich. Verbindliche fachliche Entscheidungen sind umgesetzt; verbleibende technische Entscheidungen sind in Abschnitt 12 getrennt dokumentiert. Keine Implementierungsfreigabe.
 
 ## 1. Architektur und Umfang
 
-TypeScript-Web-App, ausgeliefert vom vorhandenen FastAPI-Server, gleicher Origin für Oberfläche und API. Kein zusätzlicher produktiver Node-Server, keine externe CDN-Abhängigkeit, kein Rechenkern im Browser. Vorschlag: TypeScript im Strict-Modus, Vite als Buildwerkzeug, modulare Komponenten ohne Festlegung auf ein großes UI-Framework; geeignete Dezimalbibliothek (z.B. decimal.js) nach Prüfung von Lizenz, Kompatibilität und Präzisionsgrenzen. Versionen vor Implementierung festlegen und Lockfile versionieren. Build reproduzierbar, statische Artefakte in der Python-Installation verfügbar, kein Node zur Laufzeit erforderlich. Build-Ausgabe und Paketierung in der Implementierungsplanung festlegen.
+TypeScript-Web-App, ausgeliefert vom vorhandenen FastAPI-Server, gleicher Origin für Oberfläche und API. Kein zusätzlicher produktiver Node-Server, keine externe CDN-Abhängigkeit, kein Rechenkern im Browser. Vorschlag: TypeScript im Strict-Modus, Vite als Buildwerkzeug, modulare Komponenten ohne Festlegung auf ein großes UI-Framework; geeignete Dezimalbibliothek (z.B. decimal.js) nach Prüfung von Lizenz, Kompatibilität und Präzisionsgrenzen. Versionen vor Implementierung festlegen und Lockfile versionieren. Der Build erfolgt lokal auf dem Installationsrechner mit festgelegter Node.js-LTS-Version (.nvmrc/engines), npm ci anhand des Lockfiles und npm run build. Ausgabe in Git-ignoriertem Ordner innerhalb der Python-Installation; keine gebauten Dateien im Repo. Betrieb ohne Node und Internet; Registry nur beim Build. Ohne Build liefert GET / eine deutsche Hinweisseite; API und /docs bleiben funktionsfähig. Freizügige npm-Lizenzen (MIT, BSD, Apache-2.0), Versionen und Lizenzen dokumentieren.
 
 | Bereich | Verantwortung |
 | --- | --- |
@@ -20,7 +20,7 @@ TypeScript-Web-App, ausgeliefert vom vorhandenen FastAPI-Server, gleicher Origin
 | Fensterkoordination | Ein maßgeblicher Zustand für Bild und Konsole |
 | Server | Datenzugriff, Validierung, Namensreservierung, unveränderte Jobverarbeitung soweit möglich |
 
-Vorgeschlagene Struktur: `frontend/` für TypeScript, Tests und Build; `src/mandelbrot/` für Serverintegration und getrennte Hilfsmodule für Galerie/Präzision; statische Build-Artefakte in einem explizit paketierten Unterordner. Keine Änderung an Originalen, Jobzuständen oder Rechenalgorithmus ohne dokumentierte Notwendigkeit und Freigabe.
+Vorgeschlagene Struktur: `frontend/` für TypeScript, Tests und Build; `src/mandelbrot/` für Serverintegration und getrennte Hilfsmodule für Galerie/Präzision; statische Build-Artefakte in einem explizit paketierten Unterordner. Keine Änderung an Originalen, Jobzuständen oder Rechenalgorithmus ohne dokumentierte Notwendigkeit und Freigabe. Die gemischte Ablage erfordert ausdrücklich eine Erweiterung der Ergebnisauflösung und der betroffenen Arbeiter-/Warteschlangenpfade.
 
 ## 2. Bestehende Schnittstellen und Änderungsbedarf
 
@@ -28,12 +28,13 @@ Statische Analyse von server.py, jobs.py, ablage.py, berechnen.py, typen.py, sta
 
 | Bestehender Aufruf | Verwendung |
 | --- | --- |
-| GET /api/ergebnisse | Reguläre Ergebnisse, neueste zuerst |
+| GET /api/ergebnisse | Reguläre Ergebnisse beider Ablagetiefen, neueste zuerst; additiv erweitern |
 | GET /api/ergebnisse/{name} | lauf.json |
 | GET /api/ergebnisse/{name}/bild.png | Originalbild |
 | POST /api/jobs | Anlage in geplant; 201, 400, 409, 500 |
 | POST /api/jobs/{name}/freigeben | Explizite Freigabe; 400, 404, 409, 500 möglich |
 | GET /api/jobs, GET /api/jobs/{name} | Status und Fehler |
+| POST /api/jobs/{name}/verwerfen (neu) | Nur geplant verwerfen; 404 unbekannt, 409 anderer Stand/Konflikt, 500 Dateisystemfehler |
 | GET /api/zustand | Server-/Arbeiterstatus |
 | GET /, GET /docs | Heute Weiterleitung auf API-Testseite bzw. API-Testseite |
 
@@ -41,12 +42,23 @@ Vorschlag: GET / liefert MM (oder Weiterleitung auf /mm/), /docs bleibt erreichb
 
 ## 3. Galerie und Metadaten (R30, R38, R40)
 
-### 3.1 Ergebnisbestand
-Der vorhandene Ergebnisindex berücksichtigt nur direkte Unterordner mit lauf.json; das genügt nicht für die vorgeschlagene rekursive Galerie. Separater lesender Galerieindex, z.B. GET /api/galerie, ohne Änderung der bisherigen Ergebnis-ID und Elternbildsemantik. Durchsuche ausschließlich die konfigurierte Ergebniswurzel nach PNG-Dateien; keine .teil-Unterbäume, keine Symlinks/Junctions/Reparse-Point-Umleitungen oder Pfade außerhalb der Wurzel. Bei Zugriffsausfällen keine scheinbar vollständige leere Liste melden; Teilfehler anzeigen. Keine rekursive Suche über Job-, Original- oder Ereignisordner. Regelmäßige Aktualisierung mit begrenzter Parallelität und Ressourcenverbrauch, stabile IDs und Reihenfolge.
+### 3.1 Ergebnisbestand und gemeinsame Ergebnisauflösung
+Die Galerie nutzt GET /api/ergebnisse, additiv erweitert um Vorschau, Serie, Metadatenstatus, Zeitquelle und relativen Zoomfaktor soweit verfügbar. Kein beliebig rekursiver PNG-Index. Ergebnis-ID bleibt der global eindeutige Jobname; sämtliche bisherigen Ergebnis-/Bild-URLs und elternbild-Felder behalten diese Bedeutung.
 
-Jeder Galerieeintrag erhält eine stabile, serverseitig kontrollierte ID, Anzeigename, Bildgröße, Zeit samt Herkunft, Vorschau-/Bild-URL, Metadatenstatus, gegebenenfalls regulären Jobnamen, Elternbild, Serie und Zoomstufe. Identität über einen validierten relativen Dateipfad bzw. dessen reversible kodierte ID; keine absoluten Pfade an den Browser. Server validiert IDs bei jeder Auflösung; keine beliebigen Pfadparameter. Vor Zugriff tatsächliche Wurzelzugehörigkeit und zulässigen Dateityp prüfen; Pfadwechsel/Links nicht als Sicherheitsgrenze voraussetzen. Galerie und API liefern keine Rohdateien oder Verzeichnislisten außerhalb des vorgesehenen Bereichs.
+Zwei erlaubte Ablagetiefen gemäß R30:
+- Einzelbild: Ergebniswurzel/<Jobname>/.
+- Serienbild: Ergebniswurzel/<Serienordner>/<Jobname>/.
+- Flacher Altbestand mit Serienmetadaten bleibt lesbar; keine automatische Migration.
 
-Reguläres bild.png mit zugehöriger lauf.json: Zuordnung eindeutig. Zusätzliche PNG-Dateien oder verschachtelte Ergebnisse können betrachtet werden. Metadaten nur bei nachweislich passender Zuordnung verwenden (kein blindes Übertragen von lauf.json auf jedes PNG eines Ordners). Ohne verlässliche Geometrie keine Referenz-/Auswahlrahmen; unabhängige numerische Jobanlage bleibt möglich. Bilder außerhalb der bisherigen Job-ID-Semantik dürfen nicht als Elternbild an POST /api/jobs übergeben werden; Status sichtbar. Falls Projektleitung auch solche Bilder als Elternbilder verwenden will, ist die bestehende Job-/Ergebnisidentität gesondert zu erweitern und freizugeben. Keine Bestandsmigration im Entwurf.
+Ein gemeinsamer serverseitiger Resolver muss von Galerie, API, Elternvalidierung, Namensprüfung, Freigabe, Arbeiter, temporärer Ablage, Wiederanlauf und Fehlerbehandlung verwendet werden. Keine verstreuten Annahmen ergebnisse/name. Inventarisiere vor Implementierung sämtliche direkten Pfadzugriffe und dokumentiere die Auswirkungsmatrix. Erkenne reguläre Ergebnisordner anhand der erwarteten Dateien und Metadaten, Seriencontainer anhand konsistenter Struktur/Zuordnung; mehrdeutige oder beschädigte Bestände kenntlich machen und betroffene Schreibzugriffe sperren. Keine willkürliche Auswahl bei doppelter ID, auch nicht bei Windows-Groß-/Kleinschreibung. Serienzuordnung anhand der Metadaten; Ordner allein ist kein Nachweis. Keine zusätzlichen PNGs als Galerieeinträge. Kein Verschieben oder Umbenennen vorhandener Ergebnisse.
+
+Neue Serienordner müssen durch eine sichere, eindeutige, plattformübergreifende Zuordnung vom Seriennamen entstehen. Keine ungeprüfte Übernahme freier Texte als Dateipfade. Bestehende freie Seriennamen und Kollisionsfälle werden lesend unterstützt, neue nicht abbildbare Namen verständlich abgewiesen. Details der Namensabbildung, Normalisierung und Klassifizierung von Serienordnern in OE-01/02 vor Implementierung entscheiden. Globale Jobnamenseindeutigkeit über alle Jobs, reguläre Ergebnisse beider Ebenen und reservierte temporäre Ergebnisidentitäten. Auch Kollision Seriencontainer gegen Einzelbildordner prüfen; kein Überschreiben.
+
+Atomare Veröffentlichung: temporärer Ergebnisordner auf demselben Datenträger und im selben Ziel-Elternordner wie das endgültige Ergebnis; vollständige Dateien vor kollisionssicherem Umbenennen, keine sichtbaren Teilergebnisse. Wiederanlauf und Bereinigung ausschließlich eindeutig zugeordneter eigener temporärer Artefakte; Seriencontainer mit fremdem Bestand niemals pauschal löschen. Bestehende SMB-Schutzmechanismen und Fehlersemantik erhalten. Gemeinsame Resolver-/Reservierungslogik muss Race Conditions zwischen Server und Arbeiter berücksichtigen; Prozesslokaler Lock allein genügt nicht für prozessübergreifende Ablagekonflikte. Bei unsicherem Bestand stoppen statt überschreiben.
+
+Dateizugriffe nur innerhalb konfigurierter Wurzel, validierte Namen und geprüfte tatsächliche Verzeichnisidentität; Links/Junctions/Reparse Points ablehnen, auch auf der Serienebene; keine beliebigen Pfadparameter. Prüfe Kollisionen, Alias-/Case-Konflikte, Pfadwechsel und SMB-Verhalten. Keine absoluten Pfade an Browser oder öffentliche Protokolle. Beschädigte Ergebnisordner mit Fehler anzeigen, nicht als intakt behandeln. Bei unvollständiger Bestandsabfrage Warnung statt scheinbar vollständiger leerer Liste.
+
+Keine Schemaänderung für Serienzoomstufen; bestehende serie- und elternbild-Felder bleiben erhalten. Änderungen an R17/R21/R18 und API-Ablageverhalten sind ausdrücklich als Stufe-4-Erweiterung zu dokumentieren; historische Stufe-3-Spec nicht rückwirkend umschreiben.
 
 ### 3.2 Metadaten
 Vorhandene lauf.json: bild.mitte_x, bild.mitte_y, bild.breite, bild.lage; raster=[Breite,Höhe]; abbruchgrenze, palette; statistik.schwelle und statistik.schwelle_automatisch; job.name, job.elternbild, job.serie, job.fertig; erzeugt. Historische Lage ggf. ausschnitt und lage gesondert behandeln. Unbekannte oder inkonsistente Geometrie als nicht nutzbar kennzeichnen; PNG-Abmessungen mit raster abgleichen. Schwelle als z.B. „auto (123)“ oder „123“; keine erdachten Werte. Bei Vererbung bevorzugt ursprüngliche Jobangaben; auto als Modus erhalten, nicht durch berechneten Wert ersetzen. max_bereiche nur aus eindeutiger Quelle übernehmen, sonst dokumentierter R18-Standard. Abgeleitete Galerieinformationen dürfen bestehende Metadaten nicht umschreiben.
@@ -55,7 +67,7 @@ Vorhandene lauf.json: bild.mitte_x, bild.mitte_y, bild.breite, bild.lage; raster
 Original-PNG über validierte Bildroute; verkleinerte Vorschau serverseitig mit vorhandener Pillow-Abhängigkeit, ohne Änderung des Originals. Vorschlag: längste Kante höchstens 320 Pixel, Seitenverhältnis erhalten, lazy loading, begrenzte parallele Erzeugung und Cache im Speicher außerhalb der Ergebnisdateien. Cache bei Änderung der Datei invalidieren; Speichergrenzen, Dekompressionsgrenzen und Fehlermeldungen spezifizieren. Keine Ausführung fremder Bildinhalte, nur erlaubte PNGs. Kein ungefragtes Nachladen aller Originale. Sortierung nach validierter Berechnungszeit, ersatzweise gekennzeichnete Dateizeit; stabiler ID-Tiebreaker.
 
 ### 3.4 Fehler mit Ergebnis
-Jobstatus und Galerieindex getrennt halten; verknüpfen über reguläre Job-ID, nicht bloßen Dateinamen beliebiger Bilder. Fehlerzustand hat Vorrang als Status; vorhandenes Bild separat als verfügbar kennzeichnen und öffnen. Keine Korrektur der Jobdatei.
+Jobstatus und Ergebnisindex getrennt halten; verknüpfen über global eindeutige Job-ID nach gemeinsamer Ergebnisauflösung. Fehlerzustand hat Vorrang als Status; vorhandenes Bild separat als verfügbar kennzeichnen und öffnen. Keine Korrektur der Jobdatei.
 
 ## 4. Bildgeometrie und Interaktion (R31–R34)
 
@@ -83,25 +95,26 @@ Tests für R10-Pixelzentren, linke/rechte Kanten, y-Richtung, unterschiedliche R
 
 Serverseitige Prüfung als einzige maßgebliche Instanz. Aktueller Rechenweg berechnet a=float(Decimal(W)/B), mx=float(Mx), my=float(My) und Koordinatenfelder mit NumPy; R15 prüft daraus die Abstände. Daher ist eine pauschale Grenze von 15 oder 16 Dezimalstellen ungeeignet, insbesondere für W und Werte nahe Null.
 
-Vorschlag einer schreibfreien Schnittstelle POST /api/validiere-ausschnitt mit Dezimaltexten und Zielraster. Liefert je Feld eingegebenen Wert (oder unveränderten Clientwert), wirksamen Rechenwert, aussagekräftige Präzisionsdiagnose, ggf. Anzahl nicht wirksamer letzter Stellen, R15-Warnungen und Fehler. Keine Jobdatei oder Ergebnisdatei erzeugen. Bestehende Prüfroutine pruefe_genauigkeit wiederverwenden, nicht im Browser duplizieren; zusätzliche Diagnose darf den Rechenweg nicht ändern. Validierung bei Eingabe entprellen; verspätete Antworten nicht einem neueren Entwurf zuordnen. Server prüft erneut bei Anlage und Freigabe.
+Schreibfreie Schnittstelle POST /api/validiere-ausschnitt mit Dezimaltexten und Zielraster. Liefert je Feld eingegebenen Wert (oder unveränderten Clientwert), wirksamen Rechenwert, aussagekräftige Präzisionsdiagnose, Punktabstand, Schrittweiten X/Y, Schritte pro Punkt je Achse, R15-Warnungen und Fehler. Keine Jobdatei oder Ergebnisdatei erzeugen. Bestehende Prüfroutine pruefe_genauigkeit wiederverwenden, nicht im Browser duplizieren; zusätzliche Diagnose darf den Rechenweg nicht ändern. Validierung bei Eingabe entprellen; verspätete Antworten nicht einem neueren Entwurf zuordnen. Server prüft erneut bei Anlage und Freigabe.
 
-Präzisionsdiagnose: Dezimalwerte und die tatsächlich verwendeten binären64-Werte bzw. für W den resultierenden Punktabstand vergleichen. Wirksame Werte menschenlesbar mit Roundtrip-Darstellung und gegebenenfalls Abstand/Feinheit ausgeben; nicht den exakten langen Dezimalausdruck eines Float als nutzbare Genauigkeit missverstehen. Für N die Eingabe in ihrer dezimalen Stellenwertdarstellung analysieren und prüfen, welche Suffixstellen bei geeigneter dezimaler Rundung entfernt werden können, ohne den tatsächlich verwendeten Rechenwert zu ändern. Keine einfache Subtraktion von Stellenzahlen; Rundungsübertrag, führende/nachlaufende Nullen, Exponenten, Null, Grenzwerte und Mittelpunkt/Breite getrennt behandeln. Für W ist der effektive Punktabstand entscheidend. Ein gleiches Eingabe-Float bedeutet nicht, dass alle zusätzlichen Stellen grundsätzlich irrelevant sind; N ist auf die konkrete Eingabe und den aktuellen Raster/Rechenweg bezogen. Falls keine eindeutige oder belastbare N-Aussage möglich, wirksamen Wert und Grenze anzeigen (R34). Der genaue Algorithmus und die Aussagegrenzen sind vor Implementierung durch V&V zu bestätigen. Grafisch generierte Werte auf den nachweislich wirksamen Bereich begrenzen, ohne manuell eingegebene Texte still zu ändern. Kein Versprechen einer pixelgenauen grafischen Auswahl über die Auflösung des sichtbaren Bildes hinaus.
+Präzisionsdiagnose: unveränderte Eingabetexte und Roundtrip-Darstellung von tatsächlich verwendetem float64-Mittelpunkt X/Y sowie effektivem Punktabstand a=float(Decimal(W)/B). Für W zusätzlich daraus abgeleitete effektive Breite als solche kennzeichnen, nicht behaupten, dass W direkt als float verwendet wird. Je Achse numerische Schrittweite am Mittelpunkt (z.B. abs(np.spacing(abs(m)))) und Verhältnis a/Schrittweite, nicht endliche oder nicht darstellbare Diagnosen kenntlich machen. Die strengere bestehende R15-Prüfung über die tatsächlichen Koordinatenfelder bleibt maßgeblich; Mittelpunkt-Schrittweite ist eine zusätzliche Diagnose, kein Ersatz. Nachweisbare Umwandlungsverluste verständlich anzeigen, keine feste Anzahl N. Grafisch erzeugte Werte an wirksamer Darstellung orientieren, manuelle Eingaben unverändert erhalten. Keine zusätzliche Warnschwelle ohne vorab freigegebenen objektiven Testmaßstab. Tests vergleichen mit dem tatsächlichen Rechenweg einschließlich nahe Null, Rundungsgrenzen, Rasteränderung, zusammenfallenden Punkten und unverändertem Text.
 
 Warnungen nach R15 und <10⁻¹² sichtbar vor Übernehmen; R15-Fehler, nicht endliche Werte, ungültige Raster blockieren. Warnung allein erlaubt Anlage. Keine Berechnung durch Validierungsroute außer notwendiger Koordinaten-/Genauigkeitsprüfung; Ressourcen begrenzen. Fehlertexte deutsch. Testfälle: gleiche Rechenwerte trotz längerer Texte, Rundungsübertrag, unterschiedliche Größenordnungen, Punktabstand nahe Grenze, zusammenfallende Punkte, Rasterwechsel, unveränderte Übertragung.
 
 ## 6. Jobentwurf, unabhängiger Modus, Serien (R35–R37, R40)
 
-Entwurf im UI getrennt von persistenten Jobs. Umschalter Kindbild / unabhängig. Im Kindmodus gültige reguläre Eltern-ID, R19-Seitenverhältnis und Vorbelegung; im unabhängigen Modus kein elternbild-Feld, Bildgröße explizit wählen, sämtliche R18-Parameter frei. Anzeige-ID bleibt als geometrische Grundlage erhalten, nicht als Eltern-ID übertragen. Einzelbild ohne serie; neue Serie mit eigener Referenz. Bei Rückwechsel R19 neu prüfen. Kein Umschreiben der Ausgangsdaten.
+Entwurf im UI getrennt von persistenten Jobs. Umschalter Kindbild / unabhängig. Im Kindmodus gültige reguläre Eltern-ID, R19-Seitenverhältnis und Vorbelegung; im unabhängigen Modus kein elternbild-Feld, Bildgröße explizit wählen, sämtliche R18-Parameter frei. Anzeige-ID bleibt als geometrische Grundlage erhalten, nicht als Eltern-ID übertragen. Einzelbild ohne serie; neue Serie mit frei gewähltem zulässigem Namen, ohne Serienreferenz. Bei Rückwechsel R19 und positive Überschneidungsfläche neu prüfen. Kindmodus ohne positive Schnittfläche sperrt Übernehmen; unabhängiger Modus bleibt möglich. Größerer Ausschnitt bei Überschneidung erlaubt, Hinweis anzeigen. Kein Umschreiben der Ausgangsdaten.
 
 POST /api/jobs akzeptiert weiterhin R18 und optional name. Keine verwalteten Zeitfelder mitsenden. Koordinaten als Strings; Zahlenparameter als zulässige Integer bzw. auto. Validierung und Fehlervertrag beibehalten. Namensvorschlag ohne Serie entsprechend Serverstandard, mit Serie Präfix Elternname oder Serienname plus laufender Nummer (Vorschlag Bindestrich und mindestens drei Stellen ab 001; Details zur V&V). Server prüft Windows-Namensregeln und Eindeutigkeit über alle Zustände und Ergebnisse. Vorschlag einer schreibfreien Namensvorschlagsroute, finale Reservierung beim POST unter bestehendem Server-Lock mit bestehendem Dateisystemschutz; Vorschlag allein ist keine Reservierung. Bei Kollision 409 und neuen Vorschlag anzeigen, kein stilles Überschreiben oder automatisches erneutes Anlegen. Benutzernamen nie ungefragt ändern; ungültige Serienpräfixe verständlich melden bzw. explizit gültigen Namen verlangen.
 
-### 6.1 Zoomstufe
-R40: z=log2(W0/W), W=W0*2^(-z). Dezimalarithmetik für Breite und Referenz, kontrollierte Genauigkeit bei log/pow; Anzeige von z gerundet und als solche erkennbar, Änderung der Ansicht beeinflusst z nicht. Nur explizite Eingabe der Stufe ändert W. Neue Serie: erste Breite definiert Stufe 0. Serienstart unabhängig vom zuvor betrachteten Bild; keine alte Serienreferenz übernehmen. Bei bestehender Serie Referenz über eindeutigen serieninternen Startjob/-ergebnis ermitteln, inklusive geplant/neu/laeuft, soweit verlässlich. Kein implizites Überschreiben der Referenz durch spätere Bilder.
+### 6.1 Relativer Zoomfaktor
+W_Eltern/W_Kind bzw. W_Eltern/W_Auswahl mit Dezimalarithmetik berechnen, Anzeige gerundet und eindeutig als relativer Faktor gekennzeichnet. Bei gültigem Elternbild über gemeinsame Ergebnisauflösung, sonst nicht verfügbar. Keine Änderung der Bildbreite durch bloße Anzeige, keine neue persistente Serienreferenz, keine neuen Job-/Lauf-Felder. Serienzoomstufen und deren Eingabe erst in Stufe 6.
 
-**Offener Architekturpunkt:** Die vorhandenen Felder serie und elternbild allein garantieren keine eindeutige Referenz über Neustarts und unabhängige Jobs. Vorschlag: additive, optionale Serienreferenz (stabile Startjob-ID und Referenzbreite als Dezimaltext) in Job und Laufmetadaten, nach Prüfung von R18-Erweiterung, Leser-/Schreiberkompatibilität, Validierung bei Planung und Freigabe, Namenskollisionen, Fehlerzuständen und konkurrierender Serienanlage. Alternativ ein separater serverseitiger Serienindex, wenn damit geringere Änderungsauswirkungen nachweisbar sind. Vor Implementierung verbindlich entscheiden; keine stille Erweiterung des R18-Schemas oder Migration alter Bestände. Alte Serien mit eindeutig ableitbarer Referenz lesend unterstützen, andernfalls Zoomstufe unbekannt. Seriennamen nicht als sicherer Dateipfad verwenden. Eindeutigkeit innerhalb des konfigurierten Bestands serverseitig gewährleisten. Keine automatische Serienjob-Erzeugung.
+### 6.2 Geplanten Job verwerfen
+POST /api/jobs/{name}/verwerfen ausschließlich nach ausdrücklicher Bestätigung in der UI. Validierter Jobname, unter gemeinsamem Server-Lock mit Anlage/Freigabe; Zustand und Konflikte unmittelbar vor Löschung erneut prüfen, ausschließlich identifizierte geplante Jobdatei entfernen. 404 unbekannt, 409 nicht geplant oder mehrdeutiger Konflikt; 500 bei Dateisystemfehler, tatsächlichen Zustand danach abfragen. Keine Ergebnisdatei löschen. Ereignis „verworfen“ gemäß R25 protokollieren. Schlägt Protokollierung nach erfolgreicher Löschung fehl, keine falsche Rückabwicklung oder erneute Löschung behaupten; tatsächlichen Zustand und Protokollierungsfehler melden. Gleichzeitiges Freigeben/Verwerfen darf nur eine erfolgreiche Mutation bewirken. Manuelle Dateizugriffe außerhalb des Server-Locks als bestehende Betriebsgrenze berücksichtigen; keine Löschung einer inzwischen ersetzten Datei zulassen. Namen nur freigeben, wenn kein anderer Bestand ihn belegt. Keine automatische Wiederholung bei Verbindungsverlust.
 
 ## 7. Job- und Betriebsstatus (R38–R39, R43)
-Vorschlag lesende Abfragen alle 2 Sekunden für Jobs/Zustand, Galerie alle 5 Sekunden bzw. nach Statusänderung, bei Fehler begrenztes Backoff; keine überlappenden Abfragen pro Ressource. Zeitintervalle nach Lastmessung bestätigen. Browser-Tab-Hintergrunddrosselung berücksichtigen; erneuter Fokus löst Aktualisierung aus. Zustandsanzeige bei veralteten Daten kennzeichnen.
+Lesende Abfragen als Ausgangswert alle 2 Sekunden für Jobs/Zustand, Galerie alle 5 Sekunden bzw. nach Statusänderung, bei Fehler begrenztes Backoff; keine überlappenden Abfragen pro Ressource. Zeitintervalle nach Lastmessung bestätigen. Browser-Tab-Hintergrunddrosselung berücksichtigen; erneuter Fokus löst Aktualisierung aus. Zustandsanzeige bei veralteten Daten kennzeichnen.
 GET /api/zustand additiv um Lebenszeichenzeit und serverseitig ermitteltes Alter in Sekunden (nullable) erweitern; vorhandene arbeiter.lies_lebenszeichen liefert zeit, aktiv und job. Bestehende Semantik aktiv nicht unbesehen als garantierten Prozessnachweis darstellen: ein gespeicherter Job kann aktiv auch bei altem Zeitstempel ergeben. Alter und Unsicherheit deutlich zeigen, fehlende/ungültige/zukunftsdatierte Zeit behandeln. Keine Änderung der Arbeiterlogik ohne gesonderte Auswirkungsanalyse. Kein neuer Prozessmanager.
 Schreibaktionen nur explizit, während laufender Anfrage sperren. Bei Timeout oder Verbindungsverlust keine automatische Wiederholung; durch erneute lesende Abfrage den tatsächlichen Bestand prüfen. Bei nicht eindeutig zuordenbarer Anlage keine Erfolgsmeldung. Für zuverlässige Zuordnung vorgeschlagen: eindeutigen Namen vor POST kennen; gleichnamigen Bestand nicht allein als Beweis der eigenen Anlage behandeln, Parameter und Antwortstatus berücksichtigen. Keine offline gespeicherten Schreibwarteschlangen.
 
@@ -120,47 +133,56 @@ NB02: Test-/Installationspfade pro Auftrag ausdrücklich durch Projektleitung fr
 ## 10. Implementierungsplanung (Vorschlag)
 | Paket | Umfang |
 | --- | --- |
-| 4-A | App-Grundgerüst, Build/Paketierung, Serverauslieferung |
-| 4-B | Galerieindex, Metadaten, Vorschauen, Bildbetrachter |
+| 4-A | Frühe Machbarkeitsprüfung, App-Grundgerüst, lokaler Build, Serverauslieferung |
+| 4-B | Gemeinsame Ergebnisauflösung, Serienablage, Arbeiter/Warteschlange, Galerie, Metadaten, Vorschauen, Bildbetrachter |
 | 4-C | Dezimalgeometrie, Rahmen, Clipping, Präzisionsprüfung |
-| 4-D | Jobentwurf, Modi, Namensvorschlag, Job- und Betriebsstatus |
-| 4-E | Genealogie und Serienzoom nach Entscheidung zur Referenzspeicherung |
+| 4-D | Jobentwurf, Modi, Namensvorschlag, Verwerfen, Job- und Betriebsstatus |
+| 4-E | Genealogie, Serienfilter und relativer Zoomfaktor |
 | 4-F | Fensterkoordination, Touch, Plattformintegration |
 | 4-G | Integration, Änderungsauswirkungsanalyse, Tests, Dokumentation, V&V |
-Pakete dienen der Planung; keine Teilimplementierung ohne freigegebene Spezifikation und Plan. Abhängigkeiten und unabhängige Prüfgrenzen im Plan konkretisieren.
+Stufe 4 bleibt eine einzige Abnahmestufe. Vor Fensterimplementierung in 4-A praktisch prüfen: Windows-App-Fenster über localhost und HTTP-Heimnetzadresse, separates Konsolenfenster und BroadcastChannel über HTTP, iPad-Home-Bildschirm, Touch und große PNGs. Keine Secure-Context-Funktion (z.B. automatische Monitorplatzierung) voraussetzen; localhost und HTTP-LAN unterscheiden. Ergebnis als Entscheidungsvorlage vor 4-F dokumentieren. Pakete dienen der Planung; keine Teilimplementierung ohne freigegebene Spezifikation und Plan. Abhängigkeiten und unabhängige Prüfgrenzen im Plan konkretisieren.
 
 ## 11. Verifikation und Abnahme
-Frontend-Unit-Tests für Geometrie, Entwurfszustand, Serienrechnung und Präzisionsanzeige; Backend-Tests mit FastAPI TestClient und isolierten Daten; Browser-Integration/E2E (Vorschlag Playwright, Chromium/WebKit, ergänzend tatsächliche Plattformen). Browseremulation ersetzt keine iPad-/Mac-Abnahme. Keine alten Tests entfernen oder abschwächen. Testdaten synthetisch, reproduzierbar, keine produktiven Pfade. Vor Implementierung dokumentierte Auswirkungsanalyse; bei gemeinsamem Server/Job-Schema oder nicht eingrenzbaren Auswirkungen vollständige Regression. Abschließende Tests auf identischem Stand nach allen Änderungen. Vorhandene Prüfnachweise nur bei nachweislich unverändertem Prüfgegenstand, Abhängigkeiten und Bedingungen wiederverwenden.
+Frontend-Unit-Tests nach lokalem Build für Geometrie, Entwurfszustand, relativen Zoomfaktor und Präzisionsanzeige; Test der Hinweisseite ohne Build; Node-/Paketversionen, Lizenzen und Build-Aufruf im Nachweis; Backend-Tests mit FastAPI TestClient und isolierten Daten; Browser-Integration/E2E (Vorschlag Playwright, Chromium/WebKit, ergänzend tatsächliche Plattformen). Browseremulation ersetzt keine iPad-/Mac-Abnahme. Keine alten Tests entfernen oder abschwächen. Testdaten synthetisch, reproduzierbar, keine produktiven Pfade. Vor Implementierung dokumentierte Auswirkungsanalyse; bei gemeinsamem Server/Job-Schema oder nicht eingrenzbaren Auswirkungen vollständige Regression. Abschließende Tests auf identischem Stand nach allen Änderungen. Vorhandene Prüfnachweise nur bei nachweislich unverändertem Prüfgegenstand, Abhängigkeiten und Bedingungen wiederverwenden.
 
 | Kriterium | Geplanter Nachweis |
 | --- | --- |
 | D01 | Server-/Paketierungsintegration, reale Plattformen |
-| D02 | Index-Tests direkt/verschachtelt, fehlende Metadaten, temporäre Ordner, Sortierung/Aktualisierung, Schwelle/Zoomstufe |
+| D02 | Beide Ablagetiefen, flache Altbestände, Serienfilter, defekte Metadaten, temporäre Ordner, Sortierung/Aktualisierung, Schwelle/relativer Zoomfaktor |
 | D03 | Dezimal-Geometrie, vollständige Einbettung, getrennte Auswahl/Öffnen, Tastatur/Touch |
 | D04 | Fit, Originalgröße, Zoom <1/>1, Pan, großes Raster |
 | D05–D06 | Pointer-/Touch-E2E, Überschneidung/Clipping, tatsächlicher Jobbereich |
 | D07 | Dezimal-Roundtrip, wirksame Rechenwerte, Stellenhinweise, R15-Grenzfälle |
 | D08 | Moduswechsel, Parametervererbung, freies Zielformat, R19, fehlende Größe |
 | D09 | Namensbildung, ungültige Namen, Kollisionen und Konkurrenz |
-| D10 | Anlage/Freigabe getrennt, tatsächliche Zustände, isolierter Arbeiter |
+| D10 | Anlage/Freigabe/Verwerfen getrennt, Bestätigung, Protokoll, Namensfreigabe, Konkurrenztest, isolierter Arbeiter |
 | D11–D12 | Status-/Fehlerfälle, vorhandenes Ergebnis bei Fehler, Lebenszeichenalter und Unsicherheit |
-| D13 | Genealogie, fehlende Eltern, Serienstart/-referenz, beliebige Zoomstufen, Neustart |
+| D13 | Genealogie über beide Ebenen und Seriengrenzen, fehlende Eltern, relativer Zoomfaktor |
 | D14 | Fenster-E2E und tatsächlicher zweiter Monitor, Schließen/Wiederanbindung, keine doppelte Mutation |
 | D15 | Windows-App-Modus, iPad Home-Bildschirm, lokale Einstellungen, Touch |
 | D16 | Ausfall und Wiederverbindung, keine automatische Mutation, unklarer Erfolg |
 | D17 | Praktischer End-to-End-Arbeitskreislauf Windows/iPad, unabhängiger Job und Serienstart |
-| D18 | Auswirkungsanalyse, Regression, Daten-/Pfadschutz, Veröffentlichungsprüfung |
+| D18 | Auswirkungsanalyse, vollständige Regression wegen gemeinsamer Ablagelogik, lokale/SMB-Tests zu beiden Ebenen, globalen Namen, Kollisionen, Links, atomarer Veröffentlichung und Wiederanlauf; keine Migration; Datenschutz |
 | D19 | Bedienungsanleitung, Test-/Installationsanleitung, Nachweise, unabhängige V&V, Projektleitungsabnahme und separate Tagfreigabe |
+
+| D20 | 500 synthetische Ergebnisse beider Ablagetiefen, messbare Lade-/Aktualisierungsgrenzen vorab festlegen |
+| D21 | Maximales Raster am realen iPad, Fit/Zoom oder verständliche Browsergrenzenmeldung |
+| D22 | Reproduzierbare Touch-Gesten, Sichtprüfung und vorab festgelegte Mess-/Bewertungsgrenzen |
 
 FA-03 manuellen Start von Server/Arbeiter nach Integration prüfen; FA-05 Testprotokoll mit exaktem Aufruf, Fallnamen, Stand, Umgebung und Ergebnis; FA-14/16 umsetzen; FA-18 Abhängigkeiten prüfen; FA-23 nur bei relevanter Konfigurationsänderung. Keine erneute Abnahme bereits abgenommener Stufen ohne Änderungsauswirkung.
 
-## 12. Offene Prüfpunkte für Claude und Projektleitung
-1. Galerieumfang: alle PNGs im Ergebnisbestand, Metadatenzuordnung, reguläre Eltern-ID vs. verschachtelte Bestände.
-2. Zoomdefinition Basis 2 und eindeutige persistente Serienreferenz; Entscheidung zur minimalen kompatiblen Schema-/Indexerweiterung.
-3. Belastbare Semantik der N letzten nicht wirksamen Stellen und grafische Präzisionsbegrenzung unter tatsächlichem Rechenweg; keine falsche Genauigkeitszusage.
-4. Unabhängiger Modus, Auswahl bei Formatwechsel, R19 auch bei Kindbildern außerhalb einer Serie.
-5. Frontend-/Build-Werkzeuge, Windows/iPad im HTTP-Heimnetz, Fenstersynchronisation und Sicherheitskonzept.
-6. Namensvorschlag/-reservierung, Lebenszeichen-Semantik, Wiederverbindung, Schutz vor doppelten Mutationen.
-7. Prüfbarkeit und Vollständigkeit D01–D19, Auswirkungen auf Stufe 3 und erforderlicher Testumfang.
+## 12. Offene technische Entscheidungen (vor Implementierungsfreigabe schließen)
+Die fachliche Entscheidung zur gemischten Ablage, Verwerfen, Präzisionsdiagnostik ohne N, Verschiebung der Serienzoomstufen und einheitlichen Stufe 4 ist getroffen. Die folgenden technischen Vorschläge sind keine stillschweigenden Festlegungen.
 
-Keine konkreten Bibliotheksversionen, Testpfade oder endgültige Serien-Persistenz festgelegt. Diese Punkte vor Implementierung entscheiden. Kein Code geändert, keine Laufzeittests ausgeführt. Freigabe beider Spezifikationen nach unabhängiger V&V gemäß AGENTS.md; keine eigenmächtige Genehmigung oder Merge.
+| ID | Entscheidung | Vorschlag / Prüfbedarf |
+| --- | --- | --- |
+| OE-01 | Serienname → sicherer Ordnername | Validierte Windows-kompatible Namen oder eindeutige kodierte Zuordnung; Altbestände, Case-Konflikte, reservierte Namen, Länge, Namensraum Einzelbilder prüfen. |
+| OE-02 | Gemeinsame Ergebnisauflösung | Klassifizierung der zwei Ablagetiefen, global eindeutige IDs, Konflikt-/Fehlerverhalten, prozessübergreifende Reservierung und SMB-Atomarität konkretisieren; vollständige Auswirkungsanalyse. |
+| OE-03 | Build und Frontend | Vite/TypeScript strict, Dezimalbibliothek, Node-LTS-Version und ignorierter Build-Ordner konkret festlegen. |
+| OE-04 | Oberfläche und Fenstersynchronisation | Hauptfenster als Zustandsinhaber, BroadcastChannel/postMessage, Tastenkürzel, Touch-Gesten; nach frühem Plattformtest entscheiden. |
+| OE-05 | Präzisionsdiagnose | Vergleich mit tatsächlichem Rechenweg, belastbare Hinweisschwelle und grafische Quantisierung vorab prüfen. Keine N-Stellenzahl. |
+| OE-06 | Namensvorschläge | Bindestrich, mindestens drei Stellen ab 001; Konfliktbehandlung und Reservierung bestätigen. |
+| OE-07 | Performance und Abnahme | Abfrageintervalle, Vorschaugröße/Cache, Grenzwerte D20/D22, Browser-/Gerätematrix und D21-Fehlerverhalten festlegen. |
+| OE-08 | Sicherheit | Origin-/Host-Prüfung, DNS-Rebinding, CSP, bestehende API-Kompatibilität und Verwerfen bei konkurrierenden Dateizugriffen konkretisieren. |
+
+Unabhängige V&V insbesondere für OE-01/02 und die Auswirkungen der Ablageänderung auf Stufe 3 erforderlich. Testpfade werden erst pro Auftrag ausdrücklich freigegeben. Keine Implementierung, keine Laufzeittests, keine Mergefreigabe.
