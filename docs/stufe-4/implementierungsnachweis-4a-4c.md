@@ -134,3 +134,134 @@ auf. Die API-Anlage ging direkt zur neuen gemeinsamen Namensprüfung und
 umging damit den bestehenden Einstieg `name_vergeben`, den die K08-Gegenrechnung
 überwacht. Die Anlage nutzt diesen Einstieg wieder. Er prüft den vollständigen
 Job- und Seriennamensraum.
+
+## NB02 und K08 nach Freigabe des lesenden Produktivzugriffs
+
+Geprüfter Programmstand `ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`.
+Die NB02-Vorprüfung wurde für die freigegebene lokale K08-Installation mit
+beiden produktiven Pfadangaben gestartet. Beide Aufrufe endeten mit Status 2
+vor erfolgreicher Pfadprüfung. Das gemappte Produktivlaufwerk war in der
+Sitzung nicht verfügbar. Beim UNC-Alias verweigerte Windows schon den
+lesenden Zugriff auf die Freigabewurzel (WinError 5). Die K08-Installation
+war leer. Die lokale Testwurzel enthielt Nachweise aus den vorangegangenen
+isolierten Läufen. Die 20 K08-Fälle wurden in diesem Auftrag nicht gestartet.
+Aus diesem Nachtrag ergeben sich keine Änderungen am getesteten Programmstand.
+
+### Lesende Vorprüfung und lokaler K08-Lauf
+
+Die folgenden PowerShell-Befehle in einer Windows-Sitzung mit lesendem
+Produktivzugriff ausführen. Pfadangaben und Rohprotokolle lokal halten.
+Mit dem gemappten Produktivpfad beginnen. Bei einem Fehler den bestätigten
+UNC-Alias als Wert für `$Produktiv` verwenden und die Vorprüfung wiederholen.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$Dev = Read-Host 'Freigegebener Entwicklungscheckout'
+$Installation = Read-Host 'Freigegebene isolierte K08-Installation'
+$Produktiv = Read-Host 'Produktivinstallation, nur lesend'
+$Testwurzel = "${Installation}_test"
+$DevPython = Join-Path $Dev '.venv\Scripts\python.exe'
+$Nachweis = 'ddb121fcb7f950586e87cf17b30e4e58c94c5ac7'
+
+$Schutz = '_JOBS','_ERGEBNISSE','_EVENTS','Org_Daten','Org_Sourcen','ausgabe'
+$Pfade = @($Produktiv, $Installation, $Testwurzel) +
+    @($Schutz | ForEach-Object { Join-Path $Produktiv $_ })
+Get-Item -LiteralPath $Pfade -Force | Select-Object Name, Attributes, LinkType
+Get-ChildItem -LiteralPath $Installation, $Testwurzel -Force |
+    Select-Object Name, Attributes
+
+$Lokal = @('--k08-installation', $Installation, '--k08-produktiv', $Produktiv,
+           '--k08-medium', 'lokal')
+# Nur nach Sichtprüfung und Bestätigung des vorhandenen Testbestands:
+$Lokal += '--k08-bestand-lokal-bestaetigt'
+& $DevPython -B (Join-Path $Dev 'tests\nb02_pfade.py') @Lokal
+if ($LASTEXITCODE -ne 0) { throw 'NB02-Vorprüfung fehlgeschlagen.' }
+```
+
+Nach positiver Vorprüfung den exakt geprüften Quellstand in der leeren
+K08-Installation auschecken. Vor der Installation den erwarteten Bestand
+prüfen. Bei Abweichungen die Ursache klären. Die folgende Sequenz gilt für
+die noch leere Installation.
+
+```powershell
+if (Get-ChildItem -LiteralPath $Installation -Force) {
+    throw 'Die K08-Installation ist nicht leer.'
+}
+git -C $Dev worktree add --detach $Installation $Nachweis
+if ($LASTEXITCODE -ne 0) { throw 'K08-Checkout fehlgeschlagen.' }
+Push-Location -LiteralPath $Installation
+try {
+    & $DevPython -B -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw 'Erstellung der virtuellen Umgebung fehlgeschlagen.' }
+    $K08Python = Join-Path $Installation '.venv\Scripts\python.exe'
+    & $K08Python -B -m pip install -r requirements.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Installation der Abhängigkeiten fehlgeschlagen.' }
+    # Nur für die soeben geprüfte isolierte Installation bestätigen.
+    & $K08Python -B tests/nb02_pfade.py @Lokal --k08-bestand-installation-bestaetigt
+    if ($LASTEXITCODE -ne 0) { throw 'NB02-Vorprüfung nach Installation fehlgeschlagen.' }
+    & $K08Python -B -m pytest -q -p no:cacheprovider tests/test_k08_datentraeger.py @Lokal
+    if ($LASTEXITCODE -ne 0) { throw 'Lokaler K08-Lauf fehlgeschlagen.' }
+} finally {
+    Pop-Location
+}
+```
+
+Erwartet sind 20 bestandene Fälle. Nur den Kurzbericht, den Prüfcommit,
+Medium, Gesamtzahl und anonymisierte Diagnosen in den versionierten
+Nachweis übernehmen. Pfadwerte, Verzeichnisidentitäten und vollständige
+Rohprotokolle verbleiben lokal.
+
+### Praktische SMB-Prüfung vorbereiten
+
+Die Projektleitung benennt eine freigegebene Testwurzel außerhalb der
+Produktivinstallation, deren gemappten Laufwerkspfad und den zugehörigen
+UNC-Alias. Etwaigen Fremdbestand vorab prüfen und gesondert bestätigen.
+Beide Aliasse in derselben Windows-Sitzung für NB02 angeben. K08 und T4
+aus derselben isolierten Installation ausführen. Für T4 einen neuen
+Laufordner unter der geprüften Wurzel verwenden und dessen Identität vor
+Schreibzugriffen und etwaiger Bereinigung prüfen. Die folgende Sequenz aus
+der isolierten Installation starten, sobald die SMB-Werte freigegeben sind.
+
+```powershell
+$SmbPfad = Read-Host 'Freigegebene gemappte SMB-Testwurzel'
+$UncAlias = Read-Host 'UNC-Alias derselben SMB-Testwurzel'
+$Smb = @('--k08-installation', $Installation, '--k08-produktiv', $Produktiv,
+         '--k08-medium', 'smb', '--k08-smb-wurzel', $SmbPfad, '--k08-unc', $UncAlias,
+         '--k08-bestand-lokal-bestaetigt')
+# Bei bestätigtem vorhandenem SMB-Bestand zusätzlich:
+# $Smb += '--k08-bestand-smb-bestaetigt'
+& $K08Python -B tests/nb02_pfade.py @Smb --k08-bestand-installation-bestaetigt
+if ($LASTEXITCODE -ne 0) { throw 'SMB-Vorprüfung fehlgeschlagen.' }
+& $K08Python -B -m pytest -q -p no:cacheprovider tests/test_k08_datentraeger.py @Smb
+if ($LASTEXITCODE -ne 0) { throw 'SMB-K08 fehlgeschlagen.' }
+
+# T4 innerhalb eines NB02-überwachten Laufordners auf dem SMB-Ziel ausführen.
+@'
+import argparse
+import subprocess
+import sys
+
+sys.path.insert(0, "tests")
+from nb02_pfade import Laufordner, argumente, pruefe
+
+parser = argparse.ArgumentParser()
+argumente(parser.add_argument)
+args = parser.parse_args()
+_, wurzel, alias = pruefe(lambda name: getattr(args, "k08_" + name.replace("-", "_")))
+with Laufordner(wurzel, alias).nutze() as lauf:
+    fall = lauf.fall()
+    subprocess.run(
+        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         "--basetemp", str(fall / "pytest"), "tests/test_stufe4_ablage.py", "-k", "t4_windows"],
+        check=True,
+    )
+    lauf.pruefe()
+'@ | & $K08Python -B - @Smb
+if ($LASTEXITCODE -ne 0) { throw 'T4 auf SMB fehlgeschlagen.' }
+```
+
+T4 erwartet zwei bestandene Fälle. Leere und befüllte Ziele bleiben bei
+Kollision unverändert. Die Veröffentlichung an ein freies Ziel gelingt und
+bewahrt die Testbytes. Für einen zusätzlichen UNC-Lauf denselben geprüften
+Alias mit `--k08-pfadtyp unc` wählen. K08 auf SMB und T4 auf SMB bleiben bis
+zur Ausführung offen.
