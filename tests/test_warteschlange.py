@@ -94,13 +94,14 @@ def test_aufraeumen_nach_neustart(werte):
     unbekannt = warteschlange.teilordner(werte, "unbekannt")
     unbekannt.mkdir()
 
-    assert warteschlange.raeume_auf(werte) == ["unterbrochen"]
-    assert warteschlange.stand_von(werte, "unterbrochen") == "neu"
+    assert arbeiter.arbeite(werte, soll_enden=lambda: True) == 0
+    assert warteschlange.stand_von(werte, "unterbrochen") == "fertig"
     assert warteschlange.stand_von(werte, "wartet") == "neu"
     assert warteschlange.stand_von(werte, "erledigt") == "fertig"
     assert not halb.exists() and ganz.is_dir()
+    assert (werte.ergebnisse / "unterbrochen" / "bild.png").is_file()
     assert unbekannt.is_dir()
-    assert ereignisse(werte, "unterbrochen") == ["entdeckt", "gestartet", "fertig", "zurueckgestellt"]
+    assert ereignisse(werte, "unterbrochen") == ["entdeckt", "gestartet", "fertig", "fertig"]
     assert warteschlange.raeume_auf(werte) == []
 
 

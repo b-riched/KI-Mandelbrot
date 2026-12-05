@@ -325,10 +325,12 @@ installieren. Nur die für die isolierte Installation vorgesehenen Betriebsordne
 verwenden. Vor einer Aktualisierung Server und Arbeiter beenden.
 
 Mit `python -m mandelbrot pruefe` bei gestoppten Prozessen den Bestand lesen.
-Der Befehl meldet Konflikte, defekte Ergebnisse und temporäre Reste. Ein leerer
-Serienordner belegt seinen Namen. Flache Altbestände bleiben lesbar und können
-weiterhin Serienmetadaten tragen. Bilder werden anhand des Jobnamens abgerufen,
-unabhängig von ihrer Ablagetiefe.
+Der Befehl meldet relevante Konflikte, defekte Ergebnisse und temporäre Reste.
+Irrelevante Dateien und Unterordner werden ignoriert. Umleitungen werden nicht
+verfolgt. Ein leerer Serienordner belegt seinen Namen. Der Jobname löst Bilder
+in beiden Ablagetiefen auf. Flache historische Serienbilder werden nach ihren
+Metadaten gruppiert. Ein Konflikt sperrt das betroffene Bild oder die betroffene
+Operation, soweit andere Ergebnisse noch sicher aufgelöst werden können.
 
 `GET /api/jobs/{name}` liefert in `revision` den SHA-256-Wert der Jobdatei.
 Bei `POST /api/jobs/{name}/freigeben` und
@@ -342,8 +344,10 @@ Die automatisierte Prüfung der Ablage aus der isolierten Umgebung mit
 `python -m pytest tests/test_stufe4_ablage.py` ausführen. Für lokale
 Dateisystemtests `--basetemp` auf einen neuen Unterordner der freigegebenen
 Testwurzel setzen. Die Tests erwarten unter anderem eine bytegleiche
-Archivdatei und unveränderte Zielordner bei Veröffentlichungskollisionen.
-Den Stand der SMB- und Geräteprüfungen enthält der
+Archivdatei, unveränderte Kollisionsziele und einen sicheren Wiederanlauf
+ohne Neuberechnung eines vollständigen temporären Ergebnisses. Die getrennten
+K08- und SMB-Abläufe setzen die lesende NB02-Vorprüfung voraus. Den Stand der
+SMB- und Geräteprüfungen enthält der
 [Implementierungsnachweis](stufe-4/implementierungsnachweis-4a-4c.md).
 Ein ungültiger geplanter Job bleibt bei HTTP 400 geplant. HTTP 404
 meldet einen unbekannten Namen, HTTP 409 einen anderen Stand
@@ -506,7 +510,14 @@ Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jo
 
 Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
 
-Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben. Dann Konsole und Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Der Arbeiter übernimmt ein eindeutig zugeordnetes, vollständiges Endergebnis und holt den Jobabschluss nach. Bei vollständiger Sicht und fehlendem Endergebnis kann er den Job nach `neu` zurückstellen. Unklare temporäre Reste bleiben erhalten.
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben. Dann Konsole und Prozessstatus zur Diagnose heranziehen. Bei einem vorübergehenden Dateisystemfehler versucht der Arbeiter die Veröffentlichung insgesamt höchstens dreimal mit kurzer Pause und prüft vor jeder Wiederholung den Bestand. Kann er nicht sicher veröffentlichen, hält er an und erhält das vollständige temporäre Ergebnis.
+
+Vor dem Neustart die Ursache klären und unklare Bestände sichern. Der Arbeiter
+holt für ein eindeutig eigenes Endergebnis den Abschluss nach. Ein eindeutig
+zuordenbares vollständiges temporäres Ergebnis veröffentlicht er bei sicherem
+Ziel ohne Neuberechnung. Einen eindeutig zuordenbaren unvollständigen Rest
+kann er unter der exklusiven Worker-Sperre bereinigen und den Auftrag nach
+`neu` zurückstellen. Unklare Bestände bleiben erhalten.
 
 ### Lokale und SMB-Prüfung für K08
 

@@ -43,7 +43,9 @@ Vorschlag: GET / liefert MM (oder Weiterleitung auf /mm/), /docs bleibt erreichb
 ## 3. Galerie und Metadaten (R30, R38, R40)
 
 ### 3.1 Ergebnisbestand und gemeinsame Ergebnisauflösung
-Das schlanke Ablage- und Betriebskonzept §§1–5 definiert die beiden Ablagetiefen, gemeinsamen Namensraum, Bestandsklassifizierung, Reservierung durch Jobdateien, Veröffentlichung und Wiederanlauf. Das Modul ergebnisse liefert eine einheitliche Auflösung für alle Verbraucher. Die API verwendet weiterhin den Jobnamen als ID; bestehende URLs bleiben gültig. GET /api/ergebnisse additiv um Vorschau, Serie, Metadatenstatus, Zeitquelle und relativen Zoomfaktor erweitern. Fehler und unvollständige Sicht gemäß §3 des Ablagekonzepts. Keine Migration und kein Überschreiben. Keine zusätzlichen Identitäten oder persistente Koordinationsinfrastruktur; lokale Startsperre des Arbeiters und Serversperre gemäß Betriebsvertrag. Praktischer No-Replace-Nachweis T4 auf Windows und SMB.
+Das Ablage- und Betriebskonzept §§1–5 definiert die gleichberechtigten Ablagetiefen, den gemeinsamen Namensraum, funktional relevante Bestandsmerkmale, Reservierung, Veröffentlichung und Wiederanlauf. Das Modul ergebnisse liefert die Auflösung für alle Verbraucher. Ergebnis-URLs nutzen weiterhin den Jobnamen. GET /api/ergebnisse additiv um Vorschau, Serie, Metadatenstatus, Zeitquelle und relativen Zoomfaktor erweitern. Fehlende Sicht wird bei der betroffenen Prüfung ausgewiesen. Gemeinsame Windows-Namensvalidierung vor namensabhängigen Pfadoperationen prüft auch NUL, Steuerzeichen, Gerätebezeichner, Zeichen und Endungen nach Windows-Regeln sowie den Platz für Dateiendungen des Betriebsvertrags.
+
+Der Worker prüft Quelle, Ziel und Identität unter seiner exklusiven Startsperre. Er erhält fertige temporäre Ergebnisse bei Veröffentlichungsfehlern und kann sie beim Neustart ohne Neuberechnung veröffentlichen. E14 und E15 begrenzen Bereinigung und Wiederholungen gemäß §5. Die Umbenennung unter Windows ersetzt keine Ziele. Spezifische Ablagefehler werden als kontrollierter Halt weitergereicht. Keine Migration oder zusätzliche Identitäts- und Koordinationsinfrastruktur. Praktischer No-Replace-Nachweis T4 auf Windows und SMB.
 
 ### 3.2 Metadaten
 Vorhandene lauf.json: bild.mitte_x, bild.mitte_y, bild.breite, bild.lage; raster=[Breite,Höhe]; abbruchgrenze, palette; statistik.schwelle und statistik.schwelle_automatisch; job.name, job.elternbild, job.serie, job.fertig; erzeugt. Historische Lage ggf. ausschnitt und lage gesondert behandeln. Unbekannte oder inkonsistente Geometrie als nicht nutzbar kennzeichnen; PNG-Abmessungen mit raster abgleichen. Schwelle als z.B. „auto (123)“ oder „123“; keine erdachten Werte. Bei Vererbung bevorzugt ursprüngliche Jobangaben; auto als Modus erhalten, nicht durch berechneten Wert ersetzen. max_bereiche nur aus eindeutiger Quelle übernehmen, sonst dokumentierter R18-Standard. Abgeleitete Galerieinformationen dürfen bestehende Metadaten nicht umschreiben.
@@ -135,7 +137,7 @@ Frontend-Unit-Tests nach lokalem Build für Geometrie, Entwurfszustand, relative
 | Kriterium | Geplanter Nachweis |
 | --- | --- |
 | D01 | Server-/Paketierungsintegration, reale Plattformen |
-| D02 | Beide Ablagetiefen, flache Altbestände, Serienfilter, defekte Metadaten, temporäre Ordner, Sortierung/Aktualisierung, Schwelle/relativer Zoomfaktor |
+| D02 | Beide Ablagetiefen, flache Altbestände, irrelevante Fremdobjekte und lokal begrenzte Konflikte, Serienfilter, defekte Metadaten, temporäre Ordner, Sortierung/Aktualisierung, Schwelle/relativer Zoomfaktor |
 | D03 | Dezimal-Geometrie, vollständige Einbettung, getrennte Auswahl/Öffnen, Tastatur/Touch |
 | D04 | Fit, Originalgröße, Zoom <1/>1, Pan, großes Raster |
 | D05–D06 | Pointer-/Touch-E2E, Überschneidung/Clipping, tatsächlicher Jobbereich |
@@ -169,7 +171,7 @@ Gemeinsame Bedingungen: reale Windows-, Mac- und iPad-Clients für D20, reales i
 **D22**: iPad mit FullHD-Anzeigebild, Rahmen im mittleren Bildbereich, jeweils fünf Wiederholungen von 2 s horizontalem Drag über 50 % der sichtbaren Bildbreite, 2 s diagonalem Skalieren über 25 %, 2 s Pinch-Ansichtszoom; Start-/Endpositionen und Geschwindigkeit im Testablauf festhalten. Reale Touch-Eingabe, Browserinstrumentierung mit Pointer-Event-Zeit und requestAnimationFrame bzw. verfügbarer Frame-Timeline; Instrumentierung misst Verarbeitung/Frame-Bereitschaft, nicht tatsächliche Display-Photonenlatenz. Vorschlag pro Gestenart und Durchlauf p95 Event-bis-nächstem-aktualisierten-Frame ≤ 50 ms, p95 Frameintervall ≤ 34 ms, kein Frameintervall > 100 ms im Messfenster, Endposition geometrisch korrekt. Mindestens 30 Messwerte je Gestenart und Durchlauf; sonst Messung als unzureichend wiederholen. Ergänzende Sichtprüfung und dokumentierte Aufzeichnung, keine ausschließlich subjektive Bewertung. Falls reale Browserinstrumentierung die Messung nicht belastbar liefert, vor P1 alternative Methode freigeben, nicht nachträglich Bestehen behaupten.
 
 ## 12. Offene technische Entscheidungen und Freigabezeitpunkt
-E1–E9 zum schlanken Ablage- und Betriebskonzept sind fachlich angenommen. Die Umsetzung bleibt Gegenstand der unabhängigen V&V und späteren Planung.
+E1–E16 zum schlanken Ablage- und Betriebskonzept sind fachlich angenommen. E10–E16 gelten für die Korrektur von 4-B und 4-C und werden unabhängig nachgeprüft.
 
 | ID | Entscheidung / Vorschlag | Zeitpunkt |
 | --- | --- | --- |

@@ -27,12 +27,22 @@ DATEI_VERGLEICH = "vergleich.png"
 
 
 def pruefe_name(name: str) -> str:
-    if not name or name in (".", "..") or any(z in name for z in '/\\:*?"<>|'):
+    if (not name or name.endswith((".", " "))
+            or any(ord(z) < 32 or 0xD800 <= ord(z) <= 0xDFFF or z in '/\\:*?"<>|' for z in name)
+            or len(name.encode("utf-16-le")) // 2 > 255):
         raise Eingabefehler(
-            f"Der Name '{name}' ist als Ordnername nicht erlaubt. "
-            'Nicht erlaubt sind die Zeichen / \\ : * ? " < > |'
+            f"Der Name {name!r} ist als Windows-Ordnername nicht erlaubt."
         )
+    if ist_windows_geraetename(name):
+        raise Eingabefehler(f"{name!r} ist ein reservierter Windows-Gerätename.")
     return name
+
+
+def ist_windows_geraetename(name: str) -> bool:
+    basis = name.partition(".")[0].rstrip(" ").upper()
+    return basis in {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} or (
+        len(basis) == 4 and basis[:3] in {"COM", "LPT"} and basis[3] in "123456789¹²³"
+    )
 
 
 def beschreibung(

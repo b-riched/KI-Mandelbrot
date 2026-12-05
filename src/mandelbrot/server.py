@@ -310,7 +310,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                 except OSError as fehler:
                     raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
             else:
-                name = jobs.pruefe_name(name.strip())
+                name = jobs.pruefe_name(name)
             job = jobs.pruefe(angaben, name, einstellungen)
             try:
                 if warteschlange.name_vergeben(einstellungen, name, job.serie):
@@ -365,6 +365,8 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                 warteschlange.verschiebe(einstellungen, name, "geplant", "neu")
             except FileExistsError as fehler:
                 raise _Antwortfehler(409, f"Namenskonflikt für '{name}': {fehler}") from fehler
+            except warteschlange.NamensbestandNichtLesbar as fehler:
+                raise _Antwortfehler(503, str(fehler)) from fehler
             except OSError as fehler:
                 raise _Antwortfehler(500, f"Freigabe für '{name}' gescheitert: {fehler}") from fehler
             try:

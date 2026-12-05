@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 import time
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +20,10 @@ from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 ENDUNG = ".json"
 TEIL = ".teil"
 MINDESTALTER = 2.0  # Sekunden, die eine neue Datei liegen bleibt (R20)
+
+
+class NamensbestandNichtLesbar(OSError):
+    """Der gemeinsame Namensraum kann für diese Operation nicht geprüft werden."""
 
 
 def datei(einstellungen: Einstellungen, stand: str, name: str) -> Path:
@@ -85,7 +90,7 @@ def ohne_ueberschreiben(quelle: Path, ziel: Path) -> None:
             os.rename(quelle, ziel)
         except PermissionError as fehler:
             # SMB kann bei einem belegten Ziel WinError 5 statt 183 liefern.
-            if ziel.exists():
+            if ergebnisse.modus(ziel):
                 raise FileExistsError(f"Zieldatei bereits vorhanden: {ziel}") from fehler
             raise
     else:
@@ -115,13 +120,29 @@ def name_vergeben(einstellungen: Einstellungen, name: str, serie: str | None = N
     return False
 
 
+def ergebnisziel(einstellungen: Einstellungen, name: str, serie: str | None) -> Path:
+    basis = einstellungen.ergebnisse
+    wurzelmodus = ergebnisse.modus(basis)
+    if wurzelmodus and not stat.S_ISDIR(wurzelmodus):
+        raise OSError("Ergebniswurzel ist kein regulärer Ordner.")
+    if serie:
+        basis /= serie
+        typ = ergebnisse.modus(basis)
+        if typ and not stat.S_ISDIR(typ):
+            raise FileExistsError(f"Der benötigte Serienpfad '{serie}' ist belegt.")
+    return basis / name
+
+
 def pruefe_namensraum(
     einstellungen: Einstellungen, name: str, serie: str | None = None, *,
     eigener_job: Path | None = None, eigenes_ergebnis: bool = False,
 ) -> None:
     bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
     if bestand.teilsicht:
-        raise OSError("Ergebnisbestand ist nicht vollständig lesbar.")
+        raise NamensbestandNichtLesbar("Ergebnisbestand ist nicht vollständig lesbar.")
+    for schluessel in (name.casefold(), (serie or "").casefold()):
+        if any(bild.unlesbar for bild in bestand.bilder.get(schluessel, ())):
+            raise NamensbestandNichtLesbar("Betroffener Ergebnisbestand ist nicht zuverlässig lesbar.")
     bildnamen = set(bestand.bilder)
     if eigenes_ergebnis and len(bestand.bilder.get(name.casefold(), [])) == 1:
         bildnamen.discard(name.casefold())
@@ -158,16 +179,19 @@ def pruefe_namensraum(
     if serie and (serie.casefold() == name.casefold()
                   or serie.casefold() in bildnamen | jobnamen | bestand.konflikte):
         raise FileExistsError(f"Der Serienname '{serie}' kollidiert mit einem Job oder Ergebnis.")
+    ziel = ergebnisziel(einstellungen, name, serie)
+    if not eigenes_ergebnis and ergebnisse.modus(ziel):
+        raise FileExistsError(f"Der benötigte Ergebnispfad für '{name}' ist belegt.")
 
 
-def raeume_auf(einstellungen: Einstellungen) -> list[str]:
+def raeume_auf(einstellungen: Einstellungen, *, exklusiv: bool = False) -> list[str]:
     """Prüft unterbrochene Jobs und liefert die zurückgestellten Namen."""
     from .arbeiter import _wiederanlauf
 
     lege_ordner_an(einstellungen)
     zurueck = []
     for job_datei in jobs_im_stand(einstellungen, "laeuft"):
-        if _wiederanlauf(einstellungen, job_datei) == "neu":
+        if _wiederanlauf(einstellungen, job_datei, exklusiv=exklusiv) == "neu":
             protokoll.schreibe(einstellungen, job_datei.stem, "zurueckgestellt", "nach Neustart")
             zurueck.append(job_datei.stem)
     return zurueck

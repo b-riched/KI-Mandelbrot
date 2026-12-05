@@ -341,3 +341,24 @@ beide Aliasse leer. Ein separater direkter UNC-Testlauf war optional und
 wurde nicht ausgeführt. Die Produktivumgebung wurde ausschließlich lesend
 verwendet. Da der Quell- und Teststand unverändert ist, wurde die vollständige
 Regression nicht wiederholt.
+
+
+## Änderungsauswirkungsanalyse zur unabhängigen V&V
+
+Ausgangsstand ist der Programmcommit `ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`
+mit dokumentierten lokalen und SMB-Nachweisen bis `974f13c`. Die Projektleitung
+hat 4-B und 4-C vor Abschluss der offenen gerätebezogenen Machbarkeitsprüfungen
+aus 4-A zur Bearbeitung vorgezogen.
+
+| Änderung | Betroffene Aufrufer und Nachweise |
+| --- | --- |
+| Ergebnisindex und Namensraum | Galerie, Ergebnisdateien, Joblinks, Elternprüfung, Serveranlage und Freigabe, Arbeiteraufnahme und lesender Prüfbefehl. T1, T2 und T8 prüfen reguläre und konfliktbehaftete Bestände gemeinsam. |
+| Wiederanlauf und Veröffentlichung | Laufende Aufträge, teilweise und vollständig geschriebene Ergebnisse, atomare Umbenennung und kontrollierter Halt. T3 und T4 prüfen Zugehörigkeit, begrenzte Versuche, Neustart und Kollisionsschutz. |
+| Zentrale Windows-Namen | Jobs, Serien, Eltern- und Ergebnisnamen sowie Ausgabeordner. Die bestehende Datenträgerprüfung K08 bleibt für lokale und SMB-Pfade maßgeblich. |
+| Ergänzte Betriebsnachweise | T5 bis T8 prüfen Dateibestand nach konkurrierenden Aktionen, Archivkollision, abgewiesenen Worker und alle Eintrittspfade von R35.5. |
+
+Die gemeinsamen Pfad-, Job- und Arbeiterfunktionen erfordern nach Abschluss
+aller Code- und Teständerungen die vollständige lokale Regression,
+sämtliche Stufe-4-Backendtests, K08 auf beiden Medien und T4 auf SMB nach
+erneuter NB02-Vorprüfung. Änderungen an abgenommenen Alttests sind nicht
+vorgesehen. Produktivzugriffe beschränken sich auf die lesende Vorprüfung.

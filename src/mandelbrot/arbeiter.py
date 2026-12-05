@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import ctypes
+import errno
 import json
 import os
-import shutil
+import stat
 import time
 import traceback
 from contextlib import suppress
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -82,64 +84,218 @@ def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = 
     protokoll.schreibe(einstellungen, name, "fehler", grund)
 
 
-def _passt(beschreibung: dict, job: jobs.Job) -> bool:
-    daten = beschreibung.get("job", {})
-    statistik = beschreibung.get("statistik", {})
-    if not isinstance(statistik, dict):
+def _identitaet(job: jobs.Job) -> dict:
+    statistik = {"max_bereiche": job.max_bereiche, "schwelle_automatisch": job.schwelle == "auto"}
+    if job.schwelle != "auto":
+        statistik["schwelle"] = job.schwelle
+    return {
+        "job": {"angelegt": job.angelegt, "name": job.name, "serie": job.serie,
+                "elternbild": job.elternbild},
+        "bild": job.bild.als_text(), "raster": [job.bild.pixel_b, job.bild.pixel_h],
+        "palette": job.palette, "abbruchgrenze": job.abbruchgrenze, "statistik": statistik,
+    }
+
+
+def _stimmt(daten, erwartet, *, vollstaendig: bool) -> bool:
+    if not isinstance(erwartet, dict):
+        return type(daten) is type(erwartet) and daten == erwartet
+    if not isinstance(daten, dict):
         return False
-    return (
-        job.angelegt is not None
-        and daten.get("angelegt") == job.angelegt
-        and daten.get("name") == job.name
-        and daten.get("serie") == job.serie
-        and daten.get("elternbild") == job.elternbild
-        and beschreibung.get("bild") == job.bild.als_text()
-        and beschreibung.get("raster") == [job.bild.pixel_b, job.bild.pixel_h]
-        and beschreibung.get("palette") == job.palette
-        and beschreibung.get("abbruchgrenze") == job.abbruchgrenze
-        and statistik.get("max_bereiche") == job.max_bereiche
-        and (statistik.get("schwelle_automatisch") is True if job.schwelle == "auto"
-             else statistik.get("schwelle_automatisch") is False
-             and statistik.get("schwelle") == job.schwelle)
+    return all(
+        _stimmt(daten[key], wert, vollstaendig=vollstaendig)
+        if key in daten else not vollstaendig
+        for key, wert in erwartet.items()
     )
 
 
-def _wiederanlauf(einstellungen: Einstellungen, datei: Path) -> str:
-    name = datei.stem
-    if datei.is_symlink() or datei.is_junction():
-        raise JobAblagefehler(f"{name}: Umleitung an der Jobdatei.")
-    job = jobs.pruefe(jobs.lies(datei), name, einstellungen)
+def _passt(beschreibung: dict, job: jobs.Job) -> bool:
+    return job.angelegt is not None and _stimmt(beschreibung, _identitaet(job), vollstaendig=True)
+
+
+def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
+    """Prüft die vorhandenen Felder eines beim Schreiben abgeschnittenen JSON-Objekts."""
+    decoder = json.JSONDecoder(object_pairs_hook=ergebnisse.eindeutige_felder)
+
+    def objekt(rest: str, felder: dict) -> None:
+        rest = rest.lstrip()
+        if not rest:
+            return
+        if not rest.startswith("{"):
+            raise ValueError("Kein JSON-Objekt.")
+        rest = rest[1:].lstrip()
+        gesehen = set()
+        while rest:
+            try:
+                key, ende = decoder.raw_decode(rest)
+            except json.JSONDecodeError as fehler:
+                if rest.startswith('"') and fehler.msg.startswith("Unterminated string"):
+                    return
+                raise
+            if not isinstance(key, str) or key in gesehen:
+                raise ValueError("Mehrdeutiges Metadatenfeld.")
+            gesehen.add(key)
+            rest = rest[ende:].lstrip()
+            if not rest:
+                return
+            if not rest.startswith(":"):
+                raise ValueError("Ungültiges Metadatenfeld.")
+            rest = rest[1:].lstrip()
+            if not rest:
+                return
+            try:
+                wert, ende = decoder.raw_decode(rest)
+            except json.JSONDecodeError as fehler:
+                if rest.startswith("{"):
+                    erwartet = felder.get(key, {})
+                    if not isinstance(erwartet, dict):
+                        raise ValueError("Widersprüchliche Identität.") from fehler
+                    objekt(rest, erwartet)
+                elif key in felder:
+                    erwarteter_text = json.dumps(felder[key], ensure_ascii=False)
+                    if not erwarteter_text.startswith(rest):
+                        raise ValueError("Widersprüchliche Identität.") from fehler
+                elif not (fehler.pos == len(rest) or fehler.msg.startswith("Unterminated string")
+                          or any(s.startswith(rest) for s in ("null", "true", "false", "-1"))):
+                    raise
+                return
+            nach_wert = rest[ende:].lstrip()
+            if key in felder and not _stimmt(wert, felder[key], vollstaendig=False):
+                # Eine am Dateiende abgeschnittene Zahl kann ein gültiger Präfix sein.
+                if nach_wert or not json.dumps(felder[key], ensure_ascii=False).startswith(rest):
+                    raise ValueError("Widersprüchliche Identität.")
+            if not nach_wert:
+                return
+            if not nach_wert.startswith(","):
+                raise ValueError("Abbruch am unerwarteten Metadatenzeichen.")
+            rest = nach_wert[1:].lstrip()
+
+    objekt(text, erwartet)
+
+
+def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
+    if not stat.S_ISDIR(ergebnisse.modus(teil)):
+        raise ValueError("Temporärer Pfad ist kein regulärer Ordner.")
+    signaturen = {name: b"\x93NUMPY" for name in (*ergebnisse.BERECHNUNGSDATEN, ablage.DATEI_STUFEN)}
+    signaturen[ablage.DATEI_BILD] = b"\x89PNG\r\n\x1a\n"
+    eintraege = list(teil.iterdir())
+    metadaten = None
+    for pfad in eintraege:
+        if pfad.name not in ergebnisse.BILDMERKMALE or not stat.S_ISREG(ergebnisse.modus(pfad)):
+            raise ValueError("Unerwarteter Eintrag im temporären Ergebnis.")
+        if pfad.name == ablage.DATEI_BESCHREIBUNG:
+            roh = pfad.read_bytes()
+            try:
+                text = roh.decode("utf-8")
+            except UnicodeDecodeError as fehler:
+                if fehler.end != len(roh) or fehler.reason != "unexpected end of data":
+                    raise
+                _abgebrochene_metadaten(roh[:fehler.start].decode("utf-8"), _identitaet(job))
+                continue
+            try:
+                metadaten = json.loads(text, object_pairs_hook=ergebnisse.eindeutige_felder)
+            except json.JSONDecodeError:
+                _abgebrochene_metadaten(text, _identitaet(job))
+            else:
+                if not _stimmt(metadaten, _identitaet(job), vollstaendig=False):
+                    raise ValueError("Widersprüchliche Identität.")
+        else:
+            signatur = signaturen[pfad.name]
+            with pfad.open("rb") as datei:
+                if not signatur.startswith(datei.read(len(signatur))):
+                    raise ValueError("Datei ist kein erkennbarer Ergebnisrest.")
+    if {pfad.name for pfad in eintraege} == ergebnisse.BILDMERKMALE and metadaten is not None:
+        bild = ergebnisse.lies_temporaer(teil, job.name, job.serie)
+        if bild.fehler or not _passt(metadaten, job):
+            raise ValueError(bild.fehler or "Fremdes temporäres Ergebnis.")
+        return eintraege, True
+    return eintraege, False
+
+
+def _eigenes_endziel(einstellungen: Einstellungen, job: jobs.Job) -> bool:
+    name = job.name
     bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    ziel = warteschlange.ergebnisziel(einstellungen, name, job.serie)
     try:
         ergebnis = bestand.aufloesen(name)
     except ergebnisse.Aufloesungsfehler as fehler:
-        if fehler.status == 503:
-            raise JobAblagefehler(str(fehler)) from fehler
         if fehler.status != 404 or name.casefold() in bestand.serien:
-            _scheitere(einstellungen, name, str(fehler))
-            return "fehler"
-    else:
-        erwartet = einstellungen.ergebnisse
-        if job.serie:
-            erwartet /= job.serie
-        if ergebnis.ordner == erwartet / name and _passt(ergebnis.beschreibung, job):
-            warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
-            with suppress(OSError):
-                protokoll.schreibe(einstellungen, name, "fertig", "nach Wiederanlauf")
-            return "fertig"
-        _scheitere(einstellungen, name, "Vorhandenes Ergebnis gehört nicht eindeutig zum Job.")
-        return "fehler"
+            raise JobAblagefehler(f"{name}: {fehler}") from fehler
+        if ergebnisse.modus(ziel):
+            raise JobAblagefehler(f"{name}: Benötigtes Endziel ist belegt.")
+        return False
+    if ergebnis.ordner != ziel or not _passt(ergebnis.beschreibung, job):
+        raise JobAblagefehler(f"{name}: Vorhandenes Ergebnis gehört nicht eindeutig zum Job.")
+    return True
+
+
+def _voruebergehend(fehler: OSError) -> bool:
+    return (getattr(fehler, "winerror", None) in {5, 32, 33, 54, 59, 64, 121, 1237}
+            or fehler.errno in {errno.EACCES, errno.EAGAIN, errno.EBUSY, errno.EINTR,
+                                errno.ETIMEDOUT})
+
+
+def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -> None:
+    if os.name != "nt":
+        raise JobAblagefehler("Ergebnisveröffentlichung erfordert Windows.")
+    name = job.name
     teil = warteschlange.teilordner(einstellungen, name)
-    if teil.is_symlink() or teil.is_junction():
-        raise JobAblagefehler(f"{name}: Umleitung am temporären Ergebnis.")
-    if teil.exists():
+    for versuch in range(3):
         try:
-            daten = ergebnisse.lies_temporaer(teil, name, job.serie)
-        except (OSError, ValueError, Eingabefehler) as fehler:
-            raise JobAblagefehler(f"{name}: Temporäres Ergebnis nicht eindeutig zuordenbar.") from fehler
-        if not _passt(daten, job):
-            raise JobAblagefehler(f"{name}: Fremdes temporäres Ergebnis.")
-        shutil.rmtree(teil)
+            if _eigenes_endziel(einstellungen, job):
+                return
+            warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=datei)
+            if not _temporaerer_bestand(teil, job)[1]:
+                raise ValueError("Temporäres Ergebnis ist nicht vollständig.")
+            ziel = warteschlange.ergebnisziel(einstellungen, name, job.serie)
+        except JobAblagefehler:
+            raise
+        except (OSError, ValueError) as fehler:
+            raise JobAblagefehler(f"{name}: Veröffentlichung nicht sicher: {fehler}") from fehler
+        try:
+            if job.serie:
+                ziel.parent.mkdir(exist_ok=True)
+            warteschlange.ohne_ueberschreiben(teil, ziel)
+            return
+        except (JobAblagefehler, FileExistsError) as fehler:
+            raise JobAblagefehler(f"{name}: Veröffentlichung abgebrochen: {fehler}") from fehler
+        except OSError as fehler:
+            try:
+                if _eigenes_endziel(einstellungen, job):
+                    return
+            except OSError as prueffehler:
+                raise JobAblagefehler(f"{name}: Veröffentlichung nicht sicher: {prueffehler}") from fehler
+            if versuch == 2 or not _voruebergehend(fehler):
+                raise JobAblagefehler(f"{name}: Veröffentlichung gescheitert: {fehler}") from fehler
+            time.sleep(min(0.1, einstellungen.pause_sekunden))
+
+
+def _wiederanlauf(einstellungen: Einstellungen, datei: Path, *, exklusiv: bool) -> str:
+    name = datei.stem
+    if not stat.S_ISREG(ergebnisse.modus(datei)):
+        raise JobAblagefehler(f"{name}: Jobdatei ist keine reguläre Datei.")
+    job = jobs.pruefe(jobs.lies(datei), name, einstellungen)
+    fertig = _eigenes_endziel(einstellungen, job)
+    if not fertig:
+        warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=datei)
+        teil = warteschlange.teilordner(einstellungen, name)
+        if ergebnisse.modus(teil):
+            if not exklusiv or datei != warteschlange.datei(einstellungen, "laeuft", name):
+                raise JobAblagefehler(f"{name}: Temporärer Bestand erfordert exklusive Worker-Sperre.")
+            try:
+                eintraege, fertig = _temporaerer_bestand(teil, job)
+            except (OSError, ValueError) as fehler:
+                raise JobAblagefehler(f"{name}: Temporäres Ergebnis nicht eindeutig: {fehler}") from fehler
+            if fertig:
+                _veroeffentliche(einstellungen, datei, job)
+            else:
+                for eintrag in eintraege:
+                    eintrag.unlink()
+                teil.rmdir()
+    if fertig:
+        warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
+        with suppress(OSError):
+            protokoll.schreibe(einstellungen, name, "fertig", "nach Wiederanlauf")
+        return "fertig"
     warteschlange.verschiebe(einstellungen, name, "laeuft", "neu")
     return "neu"
 
@@ -147,8 +303,8 @@ def _wiederanlauf(einstellungen: Einstellungen, datei: Path) -> str:
 def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
     """Rechnet einen Job aus 'neu'. Rückgabe: True bei Erfolg, False bei Fehler."""
     name = job_datei.stem
-    if job_datei.is_symlink() or job_datei.is_junction():
-        raise JobAblagefehler(f"{name}: Umleitung an der Jobdatei.")
+    if not stat.S_ISREG(ergebnisse.modus(job_datei)):
+        raise JobAblagefehler(f"{name}: Jobdatei ist keine reguläre Datei.")
     for versuch in range(3):
         try:
             zeiten = job_datei.stat()
@@ -182,6 +338,7 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         if "angelegt" not in angaben:
             angaben["angelegt"] = angelegt_fallback
             jobs.schreibe(laeuft, angaben, zeiten=zeiten)
+            job = replace(job, angelegt=angelegt_fallback)
         try:
             warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=laeuft)
         except FileExistsError as fehler:
@@ -189,6 +346,9 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         except OSError as fehler:
             raise JobAblagefehler(str(fehler)) from fehler
 
+        teil = warteschlange.teilordner(einstellungen, name)
+        if ergebnisse.modus(teil):
+            raise JobAblagefehler(f"{name}: Temporärer Ergebnispfad ist bereits belegt.")
         beginn = time.perf_counter()
         roh, glatt, warnungen = berechnen.berechne_bild(job.bild, job.abbruchgrenze)
         stufen, statistik = bilde_farbstufen(
@@ -212,26 +372,18 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         }
         # Erst vollständig unter einem vorläufigen Namen schreiben, dann
         # umbenennen. So ist nie ein halbes Ergebnis sichtbar (R21).
-        teil = warteschlange.teilordner(einstellungen, name)
-        ablage.schreibe_lauf(
-            teil,
-            beschreibung=angaben_lauf,
-            stufen=stufen,
-            bild=faerbe(stufen, palette(job.palette)),
-            roh=roh,
-            glatt=glatt,
-        )
         try:
-            warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=laeuft)
-            zielbasis = einstellungen.ergebnisse
-            if job.serie:
-                zielbasis /= job.serie
-                zielbasis.mkdir(exist_ok=True)
-            if os.name != "nt":
-                raise JobAblagefehler("Ergebnisveröffentlichung erfordert Windows.")
-            warteschlange.ohne_ueberschreiben(teil, zielbasis / name)
-        except OSError:
-            return _wiederanlauf(einstellungen, laeuft) == "fertig"
+            ablage.schreibe_lauf(
+                teil,
+                beschreibung=angaben_lauf,
+                stufen=stufen,
+                bild=faerbe(stufen, palette(job.palette)),
+                roh=roh,
+                glatt=glatt,
+            )
+        except OSError as fehler:
+            raise JobAblagefehler(f"{name}: Temporäres Ergebnis nicht fertig geschrieben: {fehler}") from fehler
+        _veroeffentliche(einstellungen, laeuft, job)
         try:
             warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
         except OSError as fehler:
@@ -283,7 +435,7 @@ def arbeite(
     try:
         if fehler == 183:
             raise JobAblagefehler("Ein Mandelbrot-Arbeiter läuft bereits.")
-        return _arbeite(einstellungen, einmal, soll_enden, mindestalter)
+        return _arbeite(einstellungen, einmal, soll_enden, mindestalter, exklusiv=True)
     finally:
         kernel.CloseHandle(griff)
 
@@ -293,14 +445,18 @@ def _arbeite(
     einmal: bool = False,
     soll_enden=lambda: False,
     mindestalter: float = warteschlange.MINDESTALTER,
+    *,
+    exklusiv: bool = False,
 ) -> int:
     """Arbeitet die Warteschlange ab. Rückgabe: Zahl der bearbeiteten Jobs.
 
     einmal=True: endet, sobald kein Job mehr wartet.
     """
     try:
-        for name in warteschlange.raeume_auf(einstellungen):
+        for name in warteschlange.raeume_auf(einstellungen, exklusiv=exklusiv):
             print(f"Zurückgestellt nach Neustart: {name}")
+    except JobAblagefehler:
+        raise
     except (OSError, Eingabefehler) as fehler:
         raise JobAblagefehler(f"Rückstellung gescheitert: {fehler}") from fehler
     protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter gestartet")

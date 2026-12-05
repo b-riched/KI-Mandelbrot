@@ -16,6 +16,7 @@ class Ergebnis:
     serie: str | None = None
     beschreibung: dict | None = None
     fehler: str | None = None
+    unlesbar: bool = False
 
 
 class Aufloesungsfehler(Exception):
@@ -29,8 +30,16 @@ def _modus(pfad: Path) -> int:
     if stat.S_ISLNK(info.st_mode) or (
         getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
     ):
-        raise OSError("Link oder Umleitung im Ergebnisbestand")
+        return stat.S_IFLNK
     return info.st_mode
+
+
+def modus(pfad: Path) -> int:
+    """Typ eines vorhandenen Pfads, ohne dessen letztes Glied aufzulösen."""
+    try:
+        return _modus(pfad)
+    except FileNotFoundError:
+        return 0
 
 
 @dataclass
@@ -53,21 +62,41 @@ class Bestand:
             raise Aufloesungsfehler(404, "Ergebnis nicht vorhanden.")
         bild = bilder[0]
         if bild.fehler:
-            raise Aufloesungsfehler(409, bild.fehler)
+            raise Aufloesungsfehler(503 if bild.unlesbar else 409, bild.fehler)
         return bild
 
 
-def _inhalt(ordner: Path) -> dict[str, int]:
-    return {pfad.name: _modus(pfad) for pfad in ordner.iterdir()}
+KERNDATEN = (ablage.DATEI_BESCHREIBUNG, ablage.DATEI_BILD, ablage.DATEI_STUFEN)
+BERECHNUNGSDATEN = (ablage.DATEI_ROH, ablage.DATEI_GLATT)
+BILDMERKMALE = frozenset((*KERNDATEN, *BERECHNUNGSDATEN))
 
 
-def _bild(ordner: Path, inhalt: dict[str, int], serie: str | None, *,
+def _bildmerkmale(eintraege: list[Path]) -> bool:
+    for pfad in eintraege:
+        if pfad.name.casefold() in BILDMERKMALE:
+            try:
+                typ = modus(pfad)
+            except OSError:
+                return True  # Der Kandidat erhält eine lokale Lesediagnose.
+            if stat.S_ISREG(typ):
+                return True
+    return False
+
+
+def eindeutige_felder(paare):
+    felder = dict(paare)
+    if len(felder) != len(paare):
+        raise ValueError("Mehrdeutige Metadatenfelder.")
+    return felder
+
+
+def _bild(ordner: Path, serie: str | None, *,
           jobname_erwartet: str | None = None) -> Ergebnis:
     try:
-        erwartet = (ablage.DATEI_BESCHREIBUNG, ablage.DATEI_BILD, ablage.DATEI_STUFEN)
-        if not all(stat.S_ISREG(inhalt.get(name, 0)) for name in erwartet):
-            raise ValueError("Ergebnisdateien fehlen.")
-        daten = json.loads((ordner / ablage.DATEI_BESCHREIBUNG).read_text(encoding="utf-8"))
+        if not all(stat.S_ISREG(modus(ordner / name)) for name in KERNDATEN):
+            raise ValueError("Ergebnisdateien fehlen oder sind keine regulären Dateien.")
+        daten = json.loads((ordner / ablage.DATEI_BESCHREIBUNG).read_text(encoding="utf-8"),
+                           object_pairs_hook=eindeutige_felder)
         if not isinstance(daten, dict) or daten.get("format") not in ablage.FORMATE_LESBAR:
             raise ValueError("Ungültiges Laufdateiformat.")
         job = daten.get("job", {})
@@ -82,23 +111,26 @@ def _bild(ordner: Path, inhalt: dict[str, int], serie: str | None, *,
             raise ValueError("Ungültige Serienmetadaten.")
         if serie is not None and (metaserie or "").casefold() != serie.casefold():
             raise ValueError("Serienmetadaten und Serienordner widersprechen einander.")
-        if "job" in daten and not all(
-            stat.S_ISREG(inhalt.get(name, 0)) for name in (ablage.DATEI_ROH, ablage.DATEI_GLATT)
-        ):
-            raise ValueError("Berechnungsdateien fehlen.")
+        dateien = (ablage.DATEI_BILD, ablage.DATEI_STUFEN)
+        if "job" in daten:
+            dateien += BERECHNUNGSDATEN
+        for name in dateien:
+            pfad = ordner / name
+            if not stat.S_ISREG(modus(pfad)):
+                raise ValueError("Ergebnisdateien fehlen oder sind keine regulären Dateien.")
+            with pfad.open("rb") as datei:
+                if not datei.read(1):
+                    raise ValueError("Eine erforderliche Ergebnisdatei ist leer.")
         return Ergebnis(ordner, serie or metaserie, daten)
-    except (ValueError, UnicodeError) as fehler:
+    except OSError:
+        return Ergebnis(ordner, serie, fehler="Ergebnisdateien nicht zuverlässig lesbar.",
+                        unlesbar=True)
+    except (ValueError, RecursionError) as fehler:
         return Ergebnis(ordner, serie, fehler=str(fehler))
 
 
-def lies_temporaer(ordner: Path, name: str, serie: str | None) -> dict:
-    inhalt = _inhalt(ordner)
-    if any(not stat.S_ISREG(modus) for modus in inhalt.values()):
-        raise ValueError("Temporäres Ergebnis enthält unerwartete Einträge.")
-    bild = _bild(ordner, inhalt, serie, jobname_erwartet=name)
-    if bild.fehler:
-        raise ValueError(bild.fehler)
-    return bild.beschreibung
+def lies_temporaer(ordner: Path, name: str, serie: str | None) -> Ergebnis:
+    return _bild(ordner, serie, jobname_erwartet=name)
 
 
 def erfasse(wurzel: Path) -> Bestand:
@@ -110,47 +142,37 @@ def erfasse(wurzel: Path) -> Bestand:
             bestand.serien.add(bild.serie.casefold())
 
     try:
-        if not stat.S_ISDIR(_modus(wurzel)):
+        wurzelmodus = modus(wurzel)
+        if not wurzelmodus:
+            return bestand
+        if not stat.S_ISDIR(wurzelmodus):
             bestand.teilsicht = True
             return bestand
-    except FileNotFoundError:
-        return bestand
-    except OSError:
-        bestand.teilsicht = True
-        return bestand
-
-    try:
         for ordner in wurzel.iterdir():
             name = ordner.name.casefold()
+            if name.endswith(".teil"):
+                bestand.teilreste.add(ordner.name)
+                continue
             try:
-                modus = _modus(ordner)
-                if name.endswith(".teil"):
-                    bestand.teilreste.add(ordner.name)
+                if not stat.S_ISDIR(modus(ordner)):
                     continue
-                if not stat.S_ISDIR(modus):
-                    bestand.konflikte.add(name)
-                    continue
-                inhalt = _inhalt(ordner)
-                unterordner = [n for n, m in inhalt.items() if stat.S_ISDIR(m)]
-                bildmerkmale = any(n.casefold().endswith((".png", ".npy")) or
-                                    n == ablage.DATEI_BESCHREIBUNG for n in inhalt)
-                if bildmerkmale:
-                    bild_eintragen(_bild(ordner, inhalt, None) if not unterordner else
-                                   Ergebnis(ordner, fehler="Bild und Serie im selben Ordner."))
-                elif len(unterordner) == len(inhalt):
+                inhalt = list(ordner.iterdir())
+                if _bildmerkmale(inhalt):
+                    bild_eintragen(_bild(ordner, None))
+                if not inhalt:
                     bestand.serien.add(name)
-                    if not inhalt:
-                        bestand.leere_serien.add(ordner.name)
-                    for kind in unterordner:
-                        pfad = ordner / kind
-                        eintraege = _inhalt(pfad)
-                        if any(stat.S_ISDIR(m) for m in eintraege.values()):
-                            bild_eintragen(Ergebnis(pfad, ordner.name, fehler="Zu tiefe Ablage."))
-                        else:
-                            bild_eintragen(_bild(pfad, eintraege, ordner.name))
-                else:
-                    bestand.konflikte.add(name)
+                    bestand.leere_serien.add(ordner.name)
+                for kind in inhalt:
+                    try:
+                        if stat.S_ISDIR(modus(kind)) and _bildmerkmale(list(kind.iterdir())):
+                            bestand.serien.add(name)
+                            bild_eintragen(_bild(kind, ordner.name))
+                    except OSError:
+                        # Dieses Verzeichnis kann nur seine eigene ID belegen.
+                        bild_eintragen(Ergebnis(kind, ordner.name,
+                                               fehler="Ergebnisordner nicht lesbar.", unlesbar=True))
             except OSError:
+                # Ohne die direkte Auflistung können darin beliebige IDs fehlen.
                 bestand.teilsicht = True
     except OSError:
         bestand.teilsicht = True

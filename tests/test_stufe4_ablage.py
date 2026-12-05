@@ -1,21 +1,91 @@
+import errno
 import hashlib
+import json
 import os
+import shutil
+import stat
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from mandelbrot import arbeiter, ergebnisse, protokoll, server, warteschlange
+from mandelbrot import arbeiter, berechnen, ergebnisse, jobs, protokoll, server, warteschlange
 from mandelbrot.kommandozeile import main
-from stufe3 import KLEIN, lege_job, projekt
+from stufe3 import KLEIN, lege_ergebnis, lege_job, projekt
 
 
 @pytest.fixture
 def werte(tmp_path):
     return projekt(tmp_path)
+
+
+def _sicht(wurzel):
+    return {p.relative_to(wurzel): p.read_bytes() if p.is_file() else None
+            for p in wurzel.rglob("*")}
+
+
+def test_t1_fremdbestand_und_umleitungen(werte, monkeypatch):
+    for name in ("einzeln", "historisch", "serie"):
+        angaben = KLEIN if name == "einzeln" else {**KLEIN, "serie": "Reihe"}
+        lege_job(werte, name, angaben)
+    assert arbeiter.arbeite(werte, einmal=True) == 3
+    reihe = werte.ergebnisse / "Reihe"
+    (reihe / "historisch").rename(werte.ergebnisse / "historisch")
+    bild = reihe / "serie"
+    for pfad in (reihe / "notiz.txt", reihe / "weitere.png", bild / "extra.npy",
+                 werte.ergebnisse / "fremd.bin"):
+        pfad.write_bytes(b"fremd")
+    (reihe / "zusatz" / "tiefer").mkdir(parents=True)
+    (bild / "zusatz").mkdir()
+    aussen = lege_ergebnis(werte, "aussen")
+    aussen = aussen.rename(werte.projektordner / "aussen")
+    link = reihe / "link"
+    try:
+        link.symlink_to(aussen, target_is_directory=True)
+    except OSError as fehler:
+        if getattr(fehler, "winerror", None) != 1314:
+            raise
+        # Auf Windows ohne Symlink-Privileg dieselben lstat-Merkmale simulieren.
+        link.mkdir()
+        lstat = Path.lstat
+        monkeypatch.setattr(Path, "lstat", lambda p: SimpleNamespace(
+            st_mode=stat.S_IFLNK, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ) if p == link else lstat(p))
+    umleitungen = {link}
+    if os.name == "nt":
+        junction = werte.ergebnisse / "junction"
+        subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(junction), str(aussen)],
+                       capture_output=True, check=True)
+        assert junction.is_junction()
+        umleitungen.add(junction)
+
+    def sichtbar():
+        return {p.relative_to(werte.ergebnisse): (
+            ergebnisse.modus(p) if p in umleitungen else
+            p.read_bytes() if p.is_file() else None
+        ) for p in werte.ergebnisse.rglob("*") if not any(j in p.parents for j in umleitungen)}
+
+    vorher = sichtbar(), _sicht(aussen)
+    iterdir = Path.iterdir
+
+    def nicht_folgen(pfad):
+        assert pfad not in umleitungen and aussen not in pfad.parents and pfad != aussen
+        return iterdir(pfad)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "iterdir", nicht_folgen)
+        with TestClient(server.erzeuge_app(werte)) as client:
+            galerie = {b["name"]: b["serie"] for b in client.get("/api/ergebnisse").json()}
+            assert galerie == {"einzeln": None, "historisch": "Reihe", "serie": "Reihe"}
+            for name in galerie:
+                assert client.get(f"/api/ergebnisse/{name}/bild.png").status_code == 200
+            assert client.post("/api/jobs", json={**KLEIN, "name": "link", "serie": "Reihe"}).status_code == 409
+    assert (sichtbar(), _sicht(aussen)) == vorher
 
 
 def test_t1_serie_und_altbestand(werte):
@@ -53,11 +123,53 @@ def test_t2_mehrdeutige_bilder_und_defektes_ziel(werte):
     assert arbeiter.arbeite(werte, einmal=True) == 1
     (werte.ergebnisse / "Kind").mkdir()
     (werte.ergebnisse / "Kind" / "lauf.json").write_text("{}", encoding="utf-8")
+    zweite_serie = werte.ergebnisse / "AndereReihe" / "Kind"
+    shutil.copytree(werte.ergebnisse / "Reihe" / "Kind", zweite_serie)
+    datei = zweite_serie / "lauf.json"
+    daten = json.loads(datei.read_text(encoding="utf-8"))
+    daten["job"]["serie"] = "AndereReihe"
+    datei.write_text(json.dumps(daten), encoding="utf-8")
     with TestClient(server.erzeuge_app(werte)) as client:
         assert client.get("/api/ergebnisse/Kind").status_code == 409
         assert client.post("/api/jobs", json={**KLEIN, "name": "KIND"}).status_code == 409
         sichtbar = client.get("/api/ergebnisse").json()
-        assert len(sichtbar) == 2 and all(b["metadatenstatus"] == "defekt" for b in sichtbar)
+        assert len(sichtbar) == 3 and all(b["metadatenstatus"] == "defekt" for b in sichtbar)
+
+
+def test_t2_lokale_lesestoerung_und_namenspruefung_beim_uebergang(werte, monkeypatch):
+    lege_job(werte, "sicher", {**KLEIN, "serie": "Reihe"})
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    unsicher = werte.ergebnisse / "Reihe" / "blockiert"
+    unsicher.mkdir()
+    (unsicher / "lauf.json").write_text("{}", encoding="utf-8")
+    iterdir = Path.iterdir
+
+    def nicht_lesbar(pfad):
+        if pfad == unsicher:
+            raise PermissionError("Lesestörung")
+        return iterdir(pfad)
+
+    monkeypatch.setattr(Path, "iterdir", nicht_lesbar)
+    with TestClient(server.erzeuge_app(werte)) as client:
+        assert client.get("/api/ergebnisse/blockiert").status_code == 503
+        assert client.get("/api/ergebnisse/sicher/bild.png").status_code == 200
+        assert client.post("/api/jobs", json={**KLEIN, "name": "blockiert"}).status_code == 503
+        assert client.post("/api/jobs", json={**KLEIN, "name": "neu"}).status_code == 201
+        belegt = werte.ergebnisse / "neu"
+        belegt.write_bytes(b"belegt")
+        assert client.post("/api/jobs/neu/freigeben").status_code == 409
+        assert belegt.read_bytes() == b"belegt"
+        assert warteschlange.stand_von(werte, "neu") == "geplant"
+
+
+@pytest.mark.parametrize("name", ["vor\x00nach", "vor\x1fnach", "Bild. ", "CON .txt", "LPT¹", "CONOUT$"])
+def test_windows_namen_werden_vor_pfadaufruf_abgewiesen(werte, name, monkeypatch):
+    def unerlaubt(*args, **kwargs):
+        pytest.fail("Pfadzugriff mit ungültigem Namen")
+
+    monkeypatch.setattr(warteschlange, "name_vergeben", unerlaubt)
+    with TestClient(server.erzeuge_app(werte)) as client:
+        assert client.post("/api/jobs", json={**KLEIN, "name": name}).status_code == 400
 
 
 def test_t3_nach_veroeffentlichung_nicht_neu_rechnen(werte, monkeypatch):
@@ -106,6 +218,101 @@ def test_t3_unbekannter_temporärer_rest_bleibt_erhalten(werte):
     assert warteschlange.stand_von(werte, "Bild") == "laeuft"
 
 
+@pytest.mark.parametrize("restdateien", [
+    {},
+    {"roh.npy": b"\x93NUM", "lauf.json": b'{"job": {"name": "Bild", "ser'},
+], ids=["leer", "schreibabbruch"])
+def test_t3_eindeutiger_unvollstaendiger_rest_wird_neu_eingereiht(werte, restdateien):
+    lege_job(werte, "Bild", stand="laeuft")
+    rest = warteschlange.teilordner(werte, "Bild")
+    rest.mkdir()
+    for name, inhalt in restdateien.items():
+        (rest / name).write_bytes(inhalt)
+    assert arbeiter.arbeite(werte, soll_enden=lambda: True) == 0
+    assert not rest.exists()
+    assert warteschlange.stand_von(werte, "Bild") == "neu"
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "Bild") == "fertig"
+
+
+@pytest.mark.parametrize("hindernis", ["Identitaet", "Unterordner", "fremdes Ziel", "defektes Ziel"])
+def test_t3_unsichere_wiederaufnahme_erhaelt_bestand(werte, hindernis):
+    lege_job(werte, "Bild", stand="laeuft")
+    rest = warteschlange.teilordner(werte, "Bild")
+    rest.mkdir()
+    if hindernis == "Identitaet":
+        (rest / "lauf.json").write_bytes(b'{"job": {"name": "fremd", ')
+    elif hindernis == "Unterordner":
+        (rest / "fremd").mkdir()
+    elif hindernis == "fremdes Ziel":
+        lege_ergebnis(werte, "Bild")
+    else:
+        ziel = werte.ergebnisse / "Bild"
+        ziel.mkdir()
+        (ziel / "lauf.json").write_bytes(b"defekt")
+    vorher = _sicht(werte.ergebnisse)
+    with pytest.raises(arbeiter.JobAblagefehler):
+        arbeiter.arbeite(werte, einmal=True)
+    assert _sicht(werte.ergebnisse) == vorher
+    assert warteschlange.stand_von(werte, "Bild") == "laeuft"
+
+
+@pytest.mark.parametrize("dauerhaft", [False, True])
+def test_t3_veroeffentlichungsfehler_ohne_neuberechnung(werte, monkeypatch, dauerhaft):
+    lege_job(werte, "Bild", {**KLEIN, "serie": "Reihe"})
+    teil = warteschlange.teilordner(werte, "Bild")
+    verschiebe = warteschlange.ohne_ueberschreiben
+    berechne = berechnen.berechne_bild
+    versuche = []
+    berechnungen = []
+
+    def rechnen(*args):
+        berechnungen.append(True)
+        return berechne(*args)
+
+    def veroeffentlichen(quelle, ziel):
+        if quelle == teil:
+            versuche.append(_sicht(teil))
+            if dauerhaft or len(versuche) == 1:
+                raise PermissionError(errno.EACCES, "simulierte SMB-Freigabestörung")
+        return verschiebe(quelle, ziel)
+
+    monkeypatch.setattr(berechnen, "berechne_bild", rechnen)
+    with monkeypatch.context() as patch:
+        patch.setattr(warteschlange, "ohne_ueberschreiben", veroeffentlichen)
+        if dauerhaft:
+            with pytest.raises(arbeiter.JobAblagefehler, match="Veröffentlichung gescheitert"):
+                arbeiter.arbeite(werte, einmal=True)
+            assert warteschlange.stand_von(werte, "Bild") == "laeuft"
+            assert len(versuche) == 3 and _sicht(teil) == versuche[0]
+        else:
+            assert arbeiter.arbeite(werte, einmal=True) == 1
+            assert len(versuche) == 2
+    assert len(berechnungen) == 1 and all(v == versuche[0] for v in versuche)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert len(berechnungen) == 1
+    ziel = werte.ergebnisse / "Reihe" / "Bild"
+    assert not teil.exists() and _sicht(ziel) == versuche[0]
+    assert warteschlange.stand_von(werte, "Bild") == "fertig"
+
+
+def test_t3_windows_schutzwaechter_haelt_kontrolliert(werte, monkeypatch):
+    lege_job(werte, "Bild")
+    verschiebe = warteschlange.ohne_ueberschreiben
+
+    def keine_veroeffentlichung(quelle, ziel):
+        assert quelle.suffix != ".teil"
+        return verschiebe(quelle, ziel)
+
+    monkeypatch.setattr(arbeiter, "os", SimpleNamespace(name="posix", replace=os.replace))
+    monkeypatch.setattr(warteschlange, "ohne_ueberschreiben", keine_veroeffentlichung)
+    with pytest.raises(arbeiter.JobAblagefehler, match="erfordert Windows"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert warteschlange.stand_von(werte, "Bild") == "laeuft"
+    assert (warteschlange.teilordner(werte, "Bild") / "lauf.json").is_file()
+    assert not (werte.ergebnisse / "Bild").exists()
+
+
 @pytest.mark.skipif(os.name != "nt", reason="Windows-Veröffentlichungsprimitive")
 @pytest.mark.parametrize("befuellt", [False, True])
 def test_t4_windows_ersetzt_keinen_zielordner(tmp_path, befuellt):
@@ -125,7 +332,9 @@ def test_t4_windows_ersetzt_keinen_zielordner(tmp_path, befuellt):
     assert (freies_ziel / "neu").read_bytes() == b"synthetisch"
 
 
-def test_t5_revision_und_t6_archivierung(werte):
+def test_t5_revision_und_t6_archivierung(werte, monkeypatch):
+    jetzt = datetime(2026, 12, 4, 10, 0)
+    monkeypatch.setattr(protokoll, "jetzt", lambda: jetzt)
     with TestClient(server.erzeuge_app(werte)) as client:
         def plane():
             return client.post("/api/jobs", json={**KLEIN, "name": "Bild"})
@@ -142,8 +351,11 @@ def test_t5_revision_und_t6_archivierung(werte):
         archiv = quelle.parent.parent / "geloescht" / antwort.json()["archiv"]
         assert archiv.read_bytes() == vorher
         assert plane().status_code == 201
+        zweite_bytes = quelle.read_bytes()
         zweites = client.post("/api/jobs/Bild/verwerfen").json()["archiv"]
-        assert zweites != archiv.name and archiv.read_bytes() == vorher
+        assert zweites == f"{archiv.stem}-1.json"
+        assert (archiv.parent / zweites).read_bytes() == zweite_bytes
+        assert archiv.read_bytes() == vorher
         assert arbeiter.arbeite(werte, einmal=True) == 0
 
 
@@ -151,6 +363,9 @@ def test_t5_freigeben_und_verwerfen_rennen(werte):
     with TestClient(server.erzeuge_app(werte)) as client:
         assert client.post("/api/jobs", json={**KLEIN, "name": "Bild"}).status_code == 201
         revision = client.get("/api/jobs/Bild").json()["revision"]
+        quelle = warteschlange.datei(werte, "geplant", "Bild")
+        vorher = jobs.lies(quelle)
+        original = quelle.read_bytes()
 
         def mutiere(aktion):
             return client.post(f"/api/jobs/Bild/{aktion}", json={"revision": revision}).status_code
@@ -158,6 +373,16 @@ def test_t5_freigeben_und_verwerfen_rennen(werte):
         with ThreadPoolExecutor(max_workers=2) as pool:
             status = sorted(pool.map(mutiere, ("freigeben", "verwerfen")))
         assert status in ([200, 404], [200, 409])
+        aktiv = warteschlange.datei(werte, "neu", "Bild")
+        archiv = list((werte.jobs / "geloescht").glob("*.json"))
+        assert not quelle.exists()
+        assert int(aktiv.is_file()) + len(archiv) == 1
+        if archiv:
+            assert archiv[0].read_bytes() == original
+        else:
+            angaben = jobs.lies(aktiv)
+            assert angaben.pop("freigegeben")
+            assert angaben == vorher
 
 
 def test_t6_protokollfehler_nach_archivierung(werte, monkeypatch):
@@ -190,6 +415,7 @@ def test_t8_kind_muss_elternbild_schneiden(werte):
 @pytest.mark.skipif(os.name != "nt", reason="Windows-Prozesssperre")
 def test_t7_zweiter_arbeiter(werte):
     def zweiter_start():
+        vorher = _sicht(werte.projektordner)
         quelle = Path(arbeiter.__file__).resolve().parents[1]
         prozess = subprocess.run(
             [sys.executable, "-B", "-m", "mandelbrot", "arbeiter", "--einmal"],
@@ -198,8 +424,11 @@ def test_t7_zweiter_arbeiter(werte):
             capture_output=True, encoding="utf-8", timeout=15, check=False,
         )
         assert prozess.returncode == 1 and "läuft bereits" in prozess.stderr
+        assert _sicht(werte.projektordner) == vorher
         return True
 
+    lege_job(werte, "Wartet")
+    arbeiter.schreibe_lebenszeichen(werte, "Wartet")
     assert arbeiter.arbeite(werte, soll_enden=zweiter_start) == 0
 
 
@@ -208,13 +437,30 @@ def test_t8_pruefe_ist_lesend(werte, monkeypatch, capsys):
     lege_job(werte, "Doppelt", stand="geplant")
     lege_job(werte, "Doppelt", stand="neu")
     (werte.ergebnisse / "Rest.teil").mkdir()
-
-    def sicht():
-        return {p.relative_to(werte.projektordner): p.read_bytes() if p.is_file() else None
-                for p in werte.projektordner.rglob("*")}
-
-    vorher = sicht()
+    (werte.ergebnisse / "Ignoriert").mkdir()
+    (werte.ergebnisse / "Ignoriert" / "keine-ergebnisdatei.png").write_bytes(b"fremd")
+    vorher = _sicht(werte.projektordner)
     assert main(["pruefe"]) == 1
     ausgabe = capsys.readouterr().out
     assert "Doppelt" in ausgabe and "Rest.teil" in ausgabe
-    assert sicht() == vorher
+    assert "Ignoriert" not in ausgabe
+    assert _sicht(werte.projektordner) == vorher
+
+
+def test_t8_r35_5_bei_freigabe_aufnahme_und_pruefung(werte, monkeypatch, capsys):
+    lege_ergebnis(werte, "Eltern", raster=(48, 32))
+    angaben = {**KLEIN, "mitte_x": "5", "elternbild": "Eltern"}
+    geplant = lege_job(werte, "Manuell", angaben, stand="geplant")
+    vorher = geplant.read_bytes()
+    with TestClient(server.erzeuge_app(werte)) as client:
+        antwort = client.post("/api/jobs/Manuell/freigeben")
+        assert antwort.status_code == 400 and "überschneidet" in antwort.json()["fehler"]
+    assert geplant.read_bytes() == vorher
+    monkeypatch.chdir(werte.projektordner)
+    bestand = _sicht(werte.projektordner)
+    assert main(["pruefe"]) == 1 and "überschneidet" in capsys.readouterr().out
+    assert _sicht(werte.projektordner) == bestand
+    geplant.rename(warteschlange.datei(werte, "neu", "Manuell"))
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "Manuell") == "fehler"
+    assert "überschneidet" in warteschlange.fehlertext_datei(werte, "Manuell").read_text(encoding="utf-8")

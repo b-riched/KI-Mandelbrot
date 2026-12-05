@@ -1,8 +1,8 @@
 # Stufe 4: Schlankes Ablage- und Betriebskonzept
 
 Stand: 04.12.2026
-Status: Konsolidierter Entwurf zur abschließenden unabhängigen V&V; keine Implementierungsfreigabe.
-Grundlage: Claudes schlankes Konzept und Entscheidungen E1–E9 der Projektleitung.
+Status: E10–E16 durch die Projektleitung zur Korrektur von 4-B und 4-C freigegeben. Die unabhängige Nachprüfung folgt.
+Grundlage: Claudes schlankes Konzept und Entscheidungen E1–E16 der Projektleitung.
 Ergänzt [fachliche Spec](stufe-4-fachlich.md) und [technische Spec](stufe-4-technisch.md). Ersetzt AI01–AI13 vollständig; Dateiname bleibt zur Erhaltung der Verweise unverändert.
 
 ## 1. Schutzziele und Betriebsannahmen
@@ -42,14 +42,16 @@ Die fünf aktiven Jobordner, alle Ergebnisnamen sowie die Seriennamen aus Jobdat
 
 ## 3. Gemeinsame Ergebnisauflösung
 
-Modul ergebnisse für Server, Elternprüfung, Namensprüfung, Arbeiter, Zählung und Joblinks. Direkter Ordner mit lauf.json bzw. erkennbaren Bilddateien ist Bildkandidat; Ordner ohne Bildmerkmale mit Ergebnisunterordnern ist Seriencontainer. Leerer Ordner gilt als leerer Seriencontainer. Gemischte Merkmale, widersprüchliche Job-/Serienmetadaten und nicht eindeutig klassifizierbare Ordner werden als Konflikt gemeldet. Keine beliebig tiefe Suche, keine zusätzlichen PNGs als eigenständige Bilder. Links/Junctions nicht verfolgen, unsichere Bestände melden. API-ID bleibt Bildordnername; bei vorhandenem job.name muss dieser passen. Serienmetadaten müssen bei verschachtelten Ergebnissen zur Serie passen.
+E10–E13. Modul ergebnisse für Server, Elternprüfung, Namensprüfung, Arbeiter, Zählung und Joblinks. Beide Ablagetiefen werden gleichberechtigt gelesen. Flache historische Serienbilder werden nach Laufmetadaten gruppiert. Bildkandidaten erkennt der Index an den erwarteten Ergebnisdateinamen. Ein Wurzelordner mit solchen Merkmalen ist ein Bildkandidat; ein Wurzelordner mit erkennbaren Ergebnisunterordnern oder ohne Einträge ist ein Seriencontainer. Treffen beide Funktionen zu, liegt ein Namenskonflikt vor; einzeln sicher auflösbare Serienbilder bleiben nutzbar. Es gibt keine tiefere Suche und keine verschachtelten Serien.
+
+Irrelevante Dateien und Unterordner werden ohne betriebssystemspezifische Listen ignoriert und bleiben unverändert. Links, Junctions und sonstige Umleitungen werden nicht verfolgt. Belegte benötigte Pfade, Umleitungen in benötigten Pfaden, Namenskonflikte, Mehrdeutigkeiten und erkennbare defekte Ergebnisse werden gemeldet. Fehlende Lesbarkeit sperrt die Prüfung, deren Identität, Namenseindeutigkeit oder Sicherheit dadurch nicht mehr feststeht. API-ID bleibt der Bildordnername; job.name muss, sofern vorhanden, dazu passen. Serienmetadaten müssen bei verschachtelten Ergebnissen zum Serienordner passen.
 
 | Zustand | Wirkung |
 | --- | --- |
 | Regulär | bild.png und passende lesbare lauf.json, erwartete Ergebnisdateien vollständig; HTTP 200 |
 | Nicht vorhanden | vollständige Sicht, kein Treffer; 404 |
-| Defekt/Konflikt | fehlende Dateien, doppelte ID, Widerspruch, gemischter Ordner; 409, Name bleibt blockiert, kein Elternbild |
-| Nicht lesbar | keine sichere Eindeutigkeit; 503, keine Namensvergabe |
+| Defekt/Konflikt | Erkennbarer unvollständiger Bestand, doppelte ID, Widerspruch oder Namenskonflikt; 409 für die betroffene Auflösung |
+| Nicht lesbar | 503 für die betroffene Auflösung oder Namensprüfung, wenn eine erforderliche Prüfung offenbleibt |
 
 Galerie zeigt erkennbare defekte Einträge mit Diagnose, Teilsicht ausdrücklich kennzeichnen; bestehende reguläre Listenform und URLs erhalten. Lesender Index darf kurz gecacht werden (Richtwert 2 s), vor Namensvergabe, Freigabe und Veröffentlichung tatsächlichen Bestand frisch prüfen. Während Jobübergängen nicht aus einer kurzzeitig fehlenden Datei auf freien Namen schließen: aktive Ordner in Übergangsrichtung lesen und bei widersprüchlicher Sicht erneut prüfen bzw. Vorgang ablehnen. Details in Implementierungsplanung.
 
@@ -70,13 +72,17 @@ Beim Start und nach unklarer Veröffentlichung zuerst laeuft und Endziel auflös
 
 | Zustand | Reaktion |
 | --- | --- |
-| Kein Endergebnis, Bestand vollständig lesbar | eigenen temporären Rest bereinigen, nach neu zurückstellen |
+| Kein Endergebnis, kein temporärer Rest | nach neu zurückstellen |
+| Eindeutig zuordenbarer unvollständiger temporärer Rest | unter den Bedingungen unten bereinigen und nach neu zurückstellen |
+| Eindeutig eigenes vollständiges temporäres Ergebnis, sicheres freies Ziel | ohne Neuberechnung veröffentlichen und abschließen |
 | Eindeutig eigenes vollständiges Endergebnis | Abschluss nach fertig nachholen, keine Neuberechnung |
-| Fremdes, defektes oder mehrdeutiges Endziel | Job nach fehler, Diagnose, Ergebnis unverändert |
-| Unklarer Ausgang der Umbenennung | tatsächliche Quelle und Ziel neu prüfen, obige Regeln anwenden; kein blindes Wiederholen |
+| Fremdes, defektes oder mehrdeutiges Endziel | Bestand erhalten, Ursache melden und kontrolliert anhalten, wenn der Job nicht sicher abgeschlossen werden kann |
+| Unklarer Ausgang der Umbenennung | tatsächliche Quelle und Ziel neu prüfen, eigenen Abschluss nachholen oder unter den Bedingungen unten erneut versuchen |
 | Nicht lesbarer Bestand | kontrolliert anhalten, keine Löschung oder Zustandsverschiebung auf Verdacht |
 
-Nur eindeutig dem laufenden Auftrag zuordenbare .teil-Ordner auf Wurzelebene bereinigen; unbekannte/fremde Reste melden und behalten. Keine pauschale Bereinigung von Seriencontainern. Wiederholter Start ergibt denselben fachlichen Endzustand. Protokoll ist Diagnose, kein Journal; fehlende oder doppelte Zeile bei Absturz ist möglich, Zustand bleibt maßgeblich. Physische Dauerhaftigkeit bei Stromausfall wird nicht zugesichert.
+E14 (Variante B). Bereinigung setzt die exklusive Worker-Sperre, einen Job in laeuft, seinen exakten temporären Pfad und zuverlässig lesbaren Bestand voraus. Der Ordner ist leer oder enthält ausschließlich erwartete reguläre Ergebnisdateien. Unterordner, Umleitungen, widersprüchliche Identität und ein fremdes, defektes oder mehrdeutiges Endziel verhindern die Bereinigung. Fehlende oder beim Schreiben abgebrochene lauf.json schließt die Zuordnung nicht grundsätzlich aus. Unbekannte Reste bleiben erhalten.
+
+E15. Bei vorübergehendem Dateisystemfehler höchstens drei Veröffentlichungsversuche insgesamt mit kurzer Pause. Vor jeder Wiederholung den tatsächlichen Bestand und den vorigen Ausgang prüfen. Bei eindeutigem Namenskonflikt, Sicherheitsverletzung oder unbekanntem Zustand kontrolliert anhalten. Nach ausgeschöpften Versuchen das fertige temporäre Ergebnis für den Neustart erhalten. Bestehende Ziele bleiben unverändert. Protokoll ist Diagnose, kein Journal; fehlende oder doppelte Zeile bei Absturz ist möglich, Zustand bleibt maßgeblich.
 
 ## 6. Freigeben und Verwerfen
 
@@ -104,16 +110,18 @@ Manuelle Änderungen nur bei gestopptem Server und Arbeiter; auch manuelle Anlag
 
 | Test | Soll |
 | --- | --- |
-| T1 | Einzel-/Serienbild, flacher Altbestand, Eltern über Seriengrenzen, Ergebniszählung/Links und Galerie |
+| T1 | Einzel-/Serienbild, flacher Altbestand, gemischter irrelevanter Bestand, Links und Junctions, Eltern über Seriengrenzen, Ergebniszählung/Links und Galerie |
 | T2 | Job gleich Serie in beiden Planungsreihenfolgen, Case-Konflikte, gleiche Job-ID in zwei Serien, defekte/doppelte/unlesbare Ordner, parallele Anlage genau eine 201; Namensprüfung auch bei Jobübergängen |
-| T3 | Abbruch vor/nach Veröffentlichung und nach Abschluss, unklare Antwort simuliert; eindeutiges eigenes Ergebnis nicht neu rechnen; fremdes/defektes Ziel und unbekannte .teil-Reste unangetastet |
+| T3 | Abbruch vor/nach Veröffentlichung und nach Abschluss; eindeutig eigene unvollständige Reste zurückstellen, vollständige Reste ohne Neuberechnung veröffentlichen; unbekannte Reste und fremde/defekte Ziele erhalten; Störung vorübergehend und dauerhaft, kontrollierter Windows-Schutzwächter |
 | T4 | Nicht ersetzende Veröffentlichung auf vorhandenes leeres und nicht leeres Ziel, lokal Windows und tatsächliches Netzlaufwerk; erfolgreicher regulärer Ablauf ebenfalls nachweisen |
 | T5 | Veraltete Revision 409, Namenswiederverwendung mit veränderter Datei, kompatibler Aufruf ohne Revision, Freigabe gegen Verwerfen genau eine Mutation; Grenze bytegleicher Dateien dokumentieren |
 | T6 | Verwerfen nur geplant nach Bestätigung im MM, bytegleiches Archiv, wiederholte gleichnamige Archive ohne Überschreibung, Name frei, Arbeiter ignoriert geloescht, Ergebnisse unverändert; Protokollfehler/verlorene Antwort |
-| T7 | Zweiter Arbeiter wird durch lokale Startsperre abgewiesen |
+| T7 | Zweiter Arbeiter wird durch lokale Startsperre abgewiesen; Lebenszeichen, Protokoll und Betriebsbestand bleiben bei der Abweisung unverändert |
 | T8 | pruefe meldet vorbereitete Fehlerfälle und verändert nichts; manuelle Anlage nur im Wartungsfenster, ungültige Altjobs und R35.5 über Eintrittspfade geprüft |
 
-T1 D02/D13; T2 D09/D18; T3/T4/T7/T8 D18; T5/T6 D10/D11/D16. Vollständige Regression der gemeinsamen Ablage-/Joblogik. NB02/NB07 gelten, keine produktiven Testdaten. Kein SMB-Lock-Prototyp; T4 ist notwendiger praktischer Nachweis vor produktiver Freigabe, nicht bereits erbracht. Testbedingungen und konkrete technische Primitive in der Implementierungsplanung dokumentieren. Keine Garantie außerhalb des Betriebsmodells.
+E16. Die Tests folgen den Funktionsanforderungen und Schutzzielen. Gleichartig ignorierte Objekte werden in einem gemeinsamen Bestand geprüft. Sicherheitsgrenzen und unterschiedliche Verhaltensweisen bleiben separate Prüffälle.
+
+T1 D02/D13; T2 D09/D18; T3/T4/T7/T8 D18; T5/T6 D10/D11/D16. Vollständige Regression sowie praktische K08-Läufe lokal und auf SMB und T4 auf SMB für den Korrekturstand. NB02/NB07 gelten. Testbedingungen und technische Primitive im Nachweis dokumentieren.
 
 ## 9. Entscheidungen
 

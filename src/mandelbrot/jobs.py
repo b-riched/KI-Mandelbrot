@@ -159,15 +159,12 @@ def _pruefe_ueberschneidung(kind: Bildausschnitt, daten: dict) -> None:
 
 
 def ist_windows_geraetename(name: str) -> bool:
-    basis = name.partition(".")[0].upper()
-    return basis in {"CON", "PRN", "AUX", "NUL"} or (
-        len(basis) == 4 and basis[:3] in {"COM", "LPT"} and basis[3] in "123456789"
-    )
+    return ablage.ist_windows_geraetename(name)
 
 
 def pruefe_name(name: str) -> str:
     name = ablage.pruefe_name(name)
-    if name.casefold().endswith(".teil") or name.endswith((".", " ")):
+    if name.casefold().endswith(".teil") or len((name + ".fehler.txt").encode("utf-16-le")) // 2 > 255:
         raise Eingabefehler(f"'{name}' ist ein unzulässiger Job- oder Serienname.")
     if ist_windows_geraetename(name):
         raise Eingabefehler(f"'{name}' ist ein reservierter Windows-Gerätename.")
