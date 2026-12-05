@@ -31,7 +31,7 @@ def test_job_datei_wird_zum_ergebnis(werte):
     assert arbeiter.arbeite(werte, einmal=True) == 1
 
     assert warteschlange.stand_von(werte, "gesamt") == "fertig"
-    ordner = werte.ergebnisse / "gesamt"
+    ordner = werte.ergebnisse / "probe" / "gesamt"
     assert sorted(p.name for p in ordner.iterdir()) == [
         "bild.png", "glatt.npy", "lauf.json", "roh.npy", "stufen.npy",
     ]
@@ -39,7 +39,7 @@ def test_job_datei_wird_zum_ergebnis(werte):
         assert png.size == (48, 32)
     assert np.load(ordner / "roh.npy").shape == (48, 32)
 
-    lauf = _lauf(werte, "gesamt")
+    lauf = json.loads((ordner / "lauf.json").read_text(encoding="utf-8"))
     assert lauf["herkunft"] == "berechnet" and lauf["format"] == 2
     assert lauf["bild"]["mitte_x"] == "-0.75" and lauf["raster"] == [48, 32]
     assert sum(lauf["statistik"]["breiten"]) == 1005
@@ -161,18 +161,25 @@ def test_abbruch_mitten_im_job_und_neustart(werte, monkeypatch):
     assert warteschlange.stand_von(werte, "wartet") == "neu"
     assert not any(werte.ergebnisse.iterdir())
     assert arbeiter.lies_lebenszeichen(werte)["aktiv"] is False
-    # Reste eines halben Ergebnisses, wie nach einem Stromausfall:
+    # Ein Rest ohne Identitätsnachweis muss erhalten bleiben.
     halb = warteschlange.teilordner(werte, "lang")
     halb.mkdir()
     (halb / "roh.npy").write_bytes(b"halb")
 
+    with pytest.raises(arbeiter.JobAblagefehler, match="nicht eindeutig"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert (halb / "roh.npy").read_bytes() == b"halb"
+    assert warteschlange.stand_von(werte, "lang") == "laeuft"
+    assert warteschlange.stand_von(werte, "wartet") == "neu"
+    # Der Test simuliert die manuelle Klärung bei gestopptem Arbeiter.
+    halb.rename(werte.projektordner / "gesicherter-rest")
     monkeypatch.setattr(berechnen, "berechne_bild", echt)
     assert arbeiter.arbeite(werte, einmal=True) == 2
     assert warteschlange.stand_von(werte, "lang") == "fertig"
     assert warteschlange.stand_von(werte, "wartet") == "fertig"
     assert (werte.ergebnisse / "lang" / "bild.png").is_file() and not halb.exists()
     assert ereignisse(werte, "lang") == [
-        "entdeckt", "gestartet", "zurueckgestellt", "entdeckt", "gestartet", "fertig",
+        "entdeckt", "gestartet", "zurueckgestellt", "gestartet", "fertig",
     ]
     # Der zurückgestellte Job behält seinen Platz vor dem jüngeren.
     fertig = [zeile[1] for zeile in protokollzeilen(werte) if zeile[2] == "fertig"]
@@ -321,8 +328,12 @@ def test_abbruch_nach_veroeffentlichung(werte, monkeypatch):
             arbeiter.arbeite(werte, einmal=True)
     bild = werte.ergebnisse / "job" / "bild.png"
     vorher = bild.read_bytes()
-    assert arbeiter.arbeite(werte, einmal=True) == 1
-    assert warteschlange.stand_von(werte, "job") == "fehler"
+    def keine_neuberechnung(*args):
+        pytest.fail("Das eindeutig zugeordnete Ergebnis darf nicht erneut berechnet werden.")
+
+    monkeypatch.setattr(berechnen, "berechne_bild", keine_neuberechnung)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert warteschlange.stand_von(werte, "job") == "fertig"
     assert bild.read_bytes() == vorher
 
 

@@ -107,9 +107,9 @@ def stand_von(einstellungen: Einstellungen, name: str) -> str | None:
     return None
 
 
-def name_vergeben(einstellungen: Einstellungen, name: str) -> bool:
+def name_vergeben(einstellungen: Einstellungen, name: str, serie: str | None = None) -> bool:
     try:
-        pruefe_namensraum(einstellungen, name)
+        pruefe_namensraum(einstellungen, name, serie)
     except FileExistsError:
         return True
     return False

@@ -244,7 +244,7 @@ def test_ergebnisse_neueste_zuerst(werte, seite):
     (werte.ergebnisse / "halb.teil" / "lauf.json").write_text("{}", encoding="utf-8")
     (werte.ergebnisse / "leer").mkdir()
     # Der Zeitpunkt zählt auf die Sekunde. Die Reihenfolge soll hier eindeutig sein.
-    datei = werte.ergebnisse / "gesamt" / "lauf.json"
+    datei = werte.ergebnisse / "probe" / "gesamt" / "lauf.json"
     lauf = json.loads(datei.read_text(encoding="utf-8"))
     lauf["job"]["fertig"] = "2026-11-16T10:00:00+01:00"
     datei.write_text(json.dumps(lauf), encoding="utf-8")
@@ -259,6 +259,10 @@ def test_ergebnisse_neueste_zuerst(werte, seite):
         "serie": "probe",
         "zeitpunkt": "2026-11-16T10:00:00+01:00",
         "bild": "/api/ergebnisse/gesamt/bild.png",
+        "vorschau": "/api/ergebnisse/gesamt/vorschau.png",
+        "metadatenstatus": "regulär",
+        "zeitquelle": "fertig",
+        "relativer_zoomfaktor": None,
     }
     assert kind["elternbild"] == "gesamt" and kind["raster"] == [48, 32]
     assert seite.get(kind["bild"]).status_code == 200
@@ -297,9 +301,11 @@ def test_halbes_ergebnis_ist_nicht_sichtbar(werte, seite):
 
 
 def test_ergebnis_ohne_bild(werte, seite):
-    lege_ergebnis(werte, "ohne-bild")
-    assert seite.get("/api/ergebnisse/ohne-bild").status_code == 200
-    assert seite.get("/api/ergebnisse/ohne-bild/bild.png").status_code == 404
+    ordner = lege_ergebnis(werte, "ohne-bild")
+    (ordner / "bild.png").unlink()
+    assert seite.get("/api/ergebnisse/ohne-bild").status_code == 409
+    assert seite.get("/api/ergebnisse/ohne-bild/bild.png").status_code == 409
+    assert seite.get("/api/ergebnisse").json()[0]["metadatenstatus"] == "defekt"
 
 
 # ------------------------------------------------- Namen mit Pfadzeichen
@@ -396,12 +402,16 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/ergebnisse",
         "/api/ergebnisse/{name}",
         "/api/ergebnisse/{name}/bild.png",
+        "/api/ergebnisse/{name}/vorschau.png",
         "/api/jobs",
         "/api/jobs/{name}",
         "/api/jobs/{name}/freigeben",
+        "/api/jobs/{name}/verwerfen",
         "/api/zustand",
     ]
     assert sorted(wege["/api/jobs"]) == ["get", "post"]
+    assert list(wege["/api/ergebnisse/{name}/vorschau.png"]) == ["get"]
+    assert list(wege["/api/jobs/{name}/verwerfen"]) == ["post"]
 
 
 def test_unbekannte_adresse_und_falscher_aufruf(seite):
@@ -645,11 +655,16 @@ def test_nur_geplante_jobs_freigeben(werte, seite, stand):
 
 
 def test_freigabe_prueft_erneut(werte, seite):
-    lege_ergebnis(werte, "eltern", raster=(48, 32))
+    eltern = lege_ergebnis(werte, "eltern", raster=(48, 32))
     assert seite.post("/api/jobs", json={**KLEIN, "name": "kind", "elternbild": "eltern"}).status_code == 201
-    lauf = werte.ergebnisse / "eltern" / "lauf.json"
+    lauf = eltern / "lauf.json"
     beschreibung = json.loads(lauf.read_text(encoding="utf-8"))
     lauf.write_text(json.dumps({**beschreibung, "raster": [64, 48]}), encoding="utf-8")
+    antwort = seite.post("/api/jobs/kind/freigeben")
+    assert antwort.status_code == 400 and "stimmt nicht mit dem PNG" in antwort.json()["fehler"]
+    assert warteschlange.stand_von(werte, "kind") == "geplant"
+    eltern.rename(werte.projektordner / "vorheriges-elternbild")
+    lege_ergebnis(werte, "eltern", raster=(64, 48))
     antwort = seite.post("/api/jobs/kind/freigeben")
     assert antwort.status_code == 400
     assert "48x32" in antwort.json()["fehler"] and "64x48" in antwort.json()["fehler"]

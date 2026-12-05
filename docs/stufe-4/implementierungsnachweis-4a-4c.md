@@ -2,7 +2,7 @@
 
 ## Ausgangsstand und Auswirkungen
 
-Spezifikations- und Ausgangscommit `862bd603f043e8661a1b9025a3d0c4b5e260d460`, Entwicklungsbranch `stufe-4-mandelmanager`, PR #19. Der bereitgestellte Checkout war sauber und meldete Programm- und Paketversion `0.3.0`. Der Rechenkern und die Versionsdeklarationen wurden beibehalten. Der Git-Commit, der dieses Dokument enthält, identifiziert den vorgelegten Stand.
+Spezifikations- und Ausgangscommit `862bd603f043e8661a1b9025a3d0c4b5e260d460`, Entwicklungsbranch `stufe-4-mandelmanager`, PR #19. Der bereitgestellte Checkout war sauber und meldete Programm- und Paketversion `0.3.0`. Der Rechenkern und die Versionsdeklarationen wurden beibehalten. Der Regressionskorrekturstand ist durch den Commit dieses Dokuments identifiziert.
 
 Die Änderungen berühren die gemeinsamen Pfade für Ergebnis- und Jobzugriffe. Neben den neuen Fällen sind daher alle bisherigen Tests relevant. Die bisherigen Testdateien bleiben erhalten. Zur Produktivabgrenzung bestätigte die Projektleitung eine Standardkonfiguration ohne lokale TOML-Datei und die Existenz der sechs geschützten Ordner ohne festgestellte Umleitungen. In der Sitzung war das Produktivlaufwerk nicht eingebunden. Die lokale Entwicklungsumgebung und die ausdrücklich freigegebene lokale Testwurzel waren erreichbar. Die Testdaten wurden lokal isoliert erzeugt. K08 setzt zusätzlich die direkte technische Erreichbarkeit der Produktivwurzel voraus.
 
@@ -76,16 +76,14 @@ in der freigegebenen lokalen Testwurzel.
 | T7 | Zweiter lokaler Windows-Prozess bei gehaltener Sperre | Bestanden |
 | T8 | Lesender Prüfbefehl und positive Überschneidungsfläche an der Anlage-API | Bestanden. Zusätzliche Eintrittspfade und ungültige Altjobs ergänzend zu prüfen. |
 
-Die neuen Tests umfassen 14 bestandene Fälle. Die lokale Regression umfasst
-842 bestandene und 19 fehlgeschlagene Fälle. K08 wurde wegen fehlender
-Erreichbarkeit der Produktivwurzel in dieser Sitzung ausgenommen. Die
-Regression ist offen. Die fehlgeschlagenen Stufe-3-Prüfungen betreffen feste
+Der Ausgangslauf auf `837027bc4a23220b6123a3ea7128a51b45f09ea9` umfasste
+842 bestandene und 19 fehlgeschlagene Fälle. Die fehlgeschlagenen Prüfungen betrafen feste
 flache Serienpfade, Elternfixtures mit ausschließlich `lauf.json`,
 die Fehlercodes für fehlende Bilddateien, die exakte Liste der API-Wege
 sowie die frühere Rückstellung, Neuberechnung und Löschung temporärer Reste
 beim Wiederanlauf. Die Zuordnung zu den einzelnen Fällen ergibt sich aus
 dem pytest-Kurzbericht. FastAPI TestClient meldete eine Abkündigung zum
-vorhandenen httpx-Adapter.
+vorhandenen httpx-Adapter. Der erneute Prüfstand steht im Korrekturabschnitt.
 
 ## Abweichungen und Entwicklungsstand
 
@@ -96,3 +94,43 @@ die Vorschau ist offen. Die API weist eine Galerie-Teilsicht über
 Veröffentlichung bleibt der Wiederanlaufvertrag auf die identifizierbaren
 Dateisystemzustände begrenzt. Die Tests haben die oben genannten Teilfälle
 bestätigt. Eine vollständige Abnahme ist ausstehend.
+
+## Regressionskorrektur zu 837027b
+
+Für jeden Fehler ist die primäre Ursache angegeben. Die Schutzziele und
+weiterhin geltenden Assertions wurden beibehalten. Die Projektleitung hat die
+Anpassung der betroffenen Alttests ausdrücklich beauftragt.
+
+| Test | Kategorie | Ursache und maßgebliche Anforderung | Korrektur |
+| --- | --- | --- | --- |
+| `test_abnahme_3::test_ergebnisse_und_bild` | Geänderte Anforderung | Der Bytesvergleich suchte auch das Serienbild flach. R30.1 und Ablagekonzept § 2 verlangen zwei Ablagetiefen. | Einzel- und Serienpfad ausdrücklich erwarten und die API-Bildbytes weiterhin mit der jeweiligen Datei vergleichen. |
+| `test_arbeiter::test_job_datei_wird_zum_ergebnis` | Geänderte Anforderung | Der Serienjob wurde am flachen Pfad gesucht. Ablagekonzept §§ 2 und 5. | Unter dem Seriencontainer prüfen. Dateisatz, Bilddaten, Metadaten und Protokoll bleiben geprüft. |
+| `test_arbeiter::test_abbruch_mitten_im_job_und_neustart` | Geänderte Anforderung | Der Test verlangte die Löschung eines nicht identifizierbaren Rests. Ablagekonzept § 5 verlangt dessen Erhalt. | Halt und unveränderte Bytes prüfen. Danach die manuelle Klärung simulieren und Wiederaufnahme samt bisheriger Reihenfolge prüfen. Die persistierte Identität verhindert ein zweites Entdeckungsereignis. |
+| `test_arbeiter::test_manuell_geplant_und_h10` | Testvorbereitung | Die reine Metadatendatei wurde vor H10/R19 als defektes Ergebnis abgewiesen. Ablagekonzept § 3. | Vollständiges Elternfixture verwenden und die Seitenverhältnisprüfung bei manueller Übernahme weiter verlangen. |
+| `test_arbeiter::test_abbruch_nach_veroeffentlichung` | Geänderte Anforderung | Der Alttest erwartete eine erneute Bearbeitung mit Fehlerzustand. Ablagekonzept § 5 verlangt Abschluss für das eindeutig eigene Ergebnis. | `fertig`, null neu bearbeitete Jobs und unveränderte Bytes prüfen. Ein erneuter Rechenaufruf lässt den Test scheitern. |
+| `test_jobs::test_alle_angaben` | Testvorbereitung | Das Elternfixture enthielt keine Bilddateien und keine Geometrie. Ablagekonzept § 3 und R35.5. | Vollständiges Elternfixture mit überlappender Geometrie verwenden. Alle Feldprüfungen bleiben erhalten. |
+| `test_jobs::test_r19_angegebene_groesse_gilt_auch_mit_elternbild` | Testvorbereitung | Das unvollständige Elternfixture verhinderte R19. Ablagekonzept § 3. | Vollständiges Elternfixture. Explizites Kindraster mit gleichem Seitenverhältnis weiter prüfen. |
+| `test_jobs::test_r19_ohne_groesse_gilt_die_des_elternbildes` | Testvorbereitung | Das unvollständige Elternfixture verhinderte die Rasterübernahme nach R19. Ablagekonzept § 3. | Vollständiges Elternfixture. Unveränderte Rasterübernahme prüfen. |
+| `test_jobs::test_beschaedigtes_elternraster` | Testvorbereitung | Fehlende Dateien verdeckten den absichtlich ungültigen Rasterwert. Ablagekonzept § 3 und R19. | Nur das Raster eines ansonsten vollständigen Ergebnisses beschädigen. |
+| `test_jobs::test_3c08_h10[hd-raster0]` | Testvorbereitung | Unvollständige Ergebnisdateien blockierten den gültigen R19-Fall. Ablagekonzept § 3. | Vollständiges Full-HD-Elternbild. Zulässiges HD-Kindraster weiter prüfen. |
+| `test_jobs::test_3c08_h10[ipad-raster1]` | Testvorbereitung | Unvollständige Ergebnisdateien blockierten die Diagnose der abweichenden Proportionen. Ablagekonzept § 3 und R19. | Vollständiges Full-HD-Elternbild. Ablehnung samt beiden Rasterangaben weiter prüfen. |
+| `test_jobs::test_3c08_h10[1920x1081-raster2]` | Testvorbereitung | Unvollständige Ergebnisdateien blockierten die Diagnose für die Abweichung um eine Zeile. Ablagekonzept § 3 und R19. | Vollständiges Full-HD-Elternbild. Ablehnung samt beiden Rasterangaben weiter prüfen. |
+| `test_jobs::test_3c08_h10[None-raster3]` | Testvorbereitung | Das unvollständige Ergebnis blockierte die R19-Vererbung. Ablagekonzept § 3. | Vollständiges Full-HD-Elternbild. Übernahme des Rasters weiter prüfen. |
+| `test_server::test_ohne_groesse_mit_elternbild_wird_angelegt` | Testvorbereitung | Ein reines JSON-Fixture konnte die Elternrolle gemäß Ablagekonzept § 3 nicht mehr erfüllen. | Vollständiges Elternbild. Anlage, Freigabe, Berechnung und geerbtes Raster weiter prüfen. |
+| `test_server::test_ergebnisse_neueste_zuerst` | Geänderte Anforderung | Statischer flacher Pfad und alte Antwortfelder. R30.1, technische Spezifikation §§ 2–3. | Serienpfad und additive Felder erwarten. Reihenfolge, Daten und Bild-URL weiter prüfen. |
+| `test_server::test_ergebnis_ohne_bild` | Geänderte Anforderung | Details 200 und Bild 404 widersprechen der neuen Einstufung eines vorhandenen defekten Ziels. Ablagekonzept § 3 verlangt 409. | PNG eines vollständigen Ergebnisses entfernen. Zweimal 409 und Galerie-Diagnose prüfen. |
+| `test_server::test_testseite_nennt_alle_aufrufe` | Geänderte Anforderung | Die exakte Liste enthielt weder Vorschau noch Verwerfen. Technische Spezifikation §§ 2–3 und Ablagekonzept § 6. | Beide Wege und ihre HTTP-Methoden zusätzlich erwarten. Bisherige Wege vollständig prüfen. |
+| `test_server::test_freigabe_prueft_erneut` | Testvorbereitung, zusätzlicher Implementierungsfehler | Das ursprüngliche Fixture war unvollständig. Beim Wiederaufbau zeigte sich außerdem, dass die Elternprüfung ein positives Metadatenraster ohne Abgleich mit dem PNG las. Technische Spezifikation § 3 und R19. | Mit regulärem Elternbild planen. Die Freigabe weist sowohl Metadaten/PNG-Widerspruch als auch ein regulär ersetztes Elternbild mit abweichender Proportion ab. Die Elternprüfung gleicht die PNG-Abmessungen vor der Nutzung ab. |
+| `test_warteschlange::test_aufraeumen_nach_neustart` | Geänderte Anforderung | Der Alttest setzte eine pauschale Löschung von `.teil` voraus. Ablagekonzept § 5. | Eindeutig zugeordneten Rest aus einer echten Berechnung erzeugen, dessen Bereinigung und Rückstellung prüfen. Fremden Rest, fertiges Ergebnis und wartenden Job erhalten. |
+
+Der Korrekturlauf umfasst **861 bestandene lokale Tests**, darunter 14 neue
+Stufe-4-Tests. Der separate Stufe-4-Lauf umfasst ebenfalls **14 bestandene
+Tests**. Die 20 K08-Fälle wurden gesammelt und wegen des für diesen Auftrag
+ausgeschlossenen Produktivzugriffs nicht ausgeführt. Die K08-Testdatei blieb
+unverändert. Die praktischen SMB- und Geräteprüfungen bleiben offen.
+
+Bei der Prüfung der K08-Schutzwächter fiel eine weitere Implementierungsabweichung
+auf. Die API-Anlage ging direkt zur neuen gemeinsamen Namensprüfung und
+umging damit den bestehenden Einstieg `name_vergeben`, den die K08-Gegenrechnung
+überwacht. Die Anlage nutzt diesen Einstieg wieder. Er prüft den vollständigen
+Job- und Seriennamensraum.

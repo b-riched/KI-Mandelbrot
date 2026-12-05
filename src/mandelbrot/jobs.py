@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
-from dataclasses import dataclass
 from pathlib import Path
+
+from PIL import Image
 
 from . import ablage, berechnen, ergebnisse
 from .einstellungen import Einstellungen
@@ -102,22 +104,34 @@ def _text(angaben: dict, feld: str) -> str | None:
     return wert
 
 
-def _elternbild(elternbild: str, einstellungen: Einstellungen) -> dict:
+def _elternbild(elternbild: str, einstellungen: Einstellungen) -> ergebnisse.Ergebnis:
     ablage.pruefe_name(elternbild)
     try:
         ergebnis = ergebnisse.erfasse(einstellungen.ergebnisse).aufloesen(elternbild)
     except ergebnisse.Aufloesungsfehler as fehler:
         raise Eingabefehler(f"Elternbild '{elternbild}': {fehler}") from fehler
-    return ergebnis.beschreibung
+    return ergebnis
 
 
-def _groesse_des_elternbildes(elternbild: str, beschreibung: dict) -> tuple[int, int]:
+def _groesse_des_elternbildes(elternbild: str, ergebnis: ergebnisse.Ergebnis) -> tuple[int, int]:
     try:
-        breite, hoehe = beschreibung["raster"]
+        breite, hoehe = ergebnis.beschreibung["raster"]
         if any(type(wert) is not int or wert <= 0 for wert in (breite, hoehe)):
             raise ValueError
     except (OSError, KeyError, TypeError, ValueError):
         raise Eingabefehler(f"Das Raster des Elternbildes '{elternbild}' ist ungültig.") from None
+    try:
+        with Image.open(ergebnis.ordner / ablage.DATEI_BILD) as bild:
+            if bild.format != "PNG":
+                raise ValueError("Keine PNG-Datei.")
+            raster = bild.size
+    except (OSError, ValueError, Image.DecompressionBombError) as fehler:
+        raise Eingabefehler(f"Das PNG des Elternbildes '{elternbild}' ist ungültig.") from fehler
+    if raster != (breite, hoehe):
+        raise Eingabefehler(
+            f"Das Raster des Elternbildes '{elternbild}' ({breite}x{hoehe}) stimmt "
+            f"nicht mit dem PNG ({raster[0]}x{raster[1]}) überein."
+        )
     return breite, hoehe
 
 
@@ -183,8 +197,8 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     elternbild = _text(angaben, "elternbild") or None
     groesse = _text(angaben, "groesse")
     if elternbild is not None:
-        elterndaten = _elternbild(elternbild, einstellungen)
-        eltern_b, eltern_h = _groesse_des_elternbildes(elternbild, elterndaten)
+        elternergebnis = _elternbild(elternbild, einstellungen)
+        eltern_b, eltern_h = _groesse_des_elternbildes(elternbild, elternergebnis)
         groesse = groesse or f"{eltern_b}x{eltern_h}"
     if not groesse:
         raise Eingabefehler(
@@ -206,7 +220,7 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
             raise Eingabefehler("'freigegeben' muss ein gültiger ISO-Zeitpunkt sein.") from None
     berechnen.pruefe_genauigkeit(bild)
     if elternbild is not None:
-        _pruefe_ueberschneidung(bild, elterndaten)
+        _pruefe_ueberschneidung(bild, elternergebnis.beschreibung)
 
     abbruchgrenze = pruefe_abbruchgrenze(_ganze_zahl(angaben, "abbruchgrenze", ABBRUCHGRENZE))
     palette = _ganze_zahl(angaben, "palette", PALETTE_STANDARD)

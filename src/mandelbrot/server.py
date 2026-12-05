@@ -313,9 +313,8 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                 name = jobs.pruefe_name(name.strip())
             job = jobs.pruefe(angaben, name, einstellungen)
             try:
-                warteschlange.pruefe_namensraum(einstellungen, name, job.serie)
-            except FileExistsError as fehler:
-                raise _Antwortfehler(409, str(fehler)) from fehler
+                if warteschlange.name_vergeben(einstellungen, name, job.serie):
+                    raise _Antwortfehler(409, f"Namenskonflikt für Job '{name}' oder seine Serie.")
             except OSError as fehler:
                 raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
             zeitpunkt = protokoll.jetzt()

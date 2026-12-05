@@ -147,7 +147,10 @@ def test_freigabezeit_und_geplant_als_dateiangabe(werte):
 
 
 def test_beschaedigtes_elternraster(werte):
-    lege_ergebnis(werte, "eltern", raster=(64, 0))
+    ordner = lege_ergebnis(werte, "eltern")
+    lauf = ordner / "lauf.json"
+    daten = json.loads(lauf.read_text(encoding="utf-8"))
+    lauf.write_text(json.dumps({**daten, "raster": [64, 0]}), encoding="utf-8")
     with pytest.raises(jobs.Eingabefehler, match="Raster.*ungültig"):
         jobs.pruefe({**KLEIN, "elternbild": "eltern"}, "probe", werte)
 
