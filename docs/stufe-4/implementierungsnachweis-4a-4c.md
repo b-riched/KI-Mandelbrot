@@ -1,7 +1,9 @@
 # Stufe 4-A bis 4-C – Implementierungsnachweis
 
-Geprüfter Korrekturstand für 4-B und 4-C: `916df6278323c87a5b858307a26c8e7dd57737a3`.
-Die unabhängige Nachprüfung und die Abnahme stehen aus.
+Geprüfter Programmstand der abschließenden Nacharbeiten für 4-B und 4-C:
+`1fc1414579eccb387a35bfa67bbf467cc7436bc7`. Die unabhängige V&V-Nachprüfung
+bestätigt den vorangegangenen Korrekturstand `916df62` ohne Blocker.
+Die Abnahme und die Produktivfreigabe stehen aus.
 
 ## Historischer Ausgangsstand und Auswirkungen
 
@@ -399,7 +401,7 @@ genannten Nachweise. Es gibt keine Migration und keine Erweiterung um 4-D.
 
 ### Abschlussprüfungen des Korrekturstands
 
-Anonymisierte Zusammenfassung für den oben genannten Prüfcommit. Der
+Anonymisierte Zusammenfassung für Prüfcommit `916df6278323c87a5b858307a26c8e7dd57737a3`. Der
 isolierte Checkout und die freigegebenen lokalen sowie SMB-Testwurzeln wurden
 erneut nach NB02 geprüft. Beide SMB-Aliasse hatten dieselbe Identität und
 waren nach der überwachten Bereinigung leer. Die Produktivinstallation
@@ -460,3 +462,60 @@ Namensregeln und unveränderte Kollisionsprimitive aus dem bisherigen
 Prüfstand weiterverwendet. Ihre Prüfergebnisse werden nicht als neue Läufe
 ausgewiesen. Die lange Windows-Pfadkette wird separat mit synthetischem
 Bestand untersucht. NB02 und NB07 gelten weiterhin.
+
+### Umsetzung und Nachprüfung
+
+Der [unabhängige V&V-Nachprüfbericht](V%26V%20Stufe%204%2C%20Teile%20B%20und%20C%20Nachpr%C3%BCfung%20%28Stand%20916df62%29.md)
+ist nach NB07 geprüft und bytegleich abgelegt. Er bestätigt die Behebung
+der ursprünglichen Befunde am Stand `916df62`. Die folgenden Ergebnisse
+beziehen sich auf die abschließenden Nacharbeiten an `1fc1414`.
+
+- Der Abbruchparser erkennt fehlende Dezimal- und Exponentenziffern am
+  tatsächlichen Dateiende. Ein probeweise ergänztes Ziffernende dient nur
+  der Syntaxprüfung. Die Zuordnung vergleicht weiterhin die vorhandenen
+  Identitätsangaben. Der Test prüft jede Bytegrenze eines repräsentativen
+  UTF-8-Datensatzes, auch mit fehlendem Identitätszeitstempel. Ungültige
+  Zahlen und widersprüchliche Identität haben eigene Gegenproben.
+- Veröffentlichung bleibt auf drei Versuche begrenzt. Die Pausen vor
+  Versuch zwei und drei betragen exakt eine bzw. drei Sekunden.
+- Bei einem unzulässigen Glied der Ergebnis-Pfadkette nennt `pruefe`
+  lokal den konkreten Pfad. Die API weist fehlende Sicht weiterhin
+  ohne diesen lokalen Pfad aus. Der lesende Lauf mit dem korrigierten
+  Prüfbefehl gegen die tatsächliche Produktivinstallation ist Voraussetzung
+  der späteren Produktivfreigabe und noch offen.
+- Der bestehende T8-Bestand enthält jetzt einen geplanten Altjob mit
+  reserviertem Seriennamen. Der Prüfbefehl meldet ihn und ändert keine
+  Datei. Die maschinenweite Worker-Sperre ist in der Bedienungsanleitung
+  als Voraussetzung für isolierte Testläufe dokumentiert.
+
+Die erneute NB02-Vorprüfung bestätigte die freigegebenen isolierten Pfade
+und die Identität beider SMB-Aliasse. Die gezielte Windows-Prüfung mit
+Python 3.14.10 und pytest 9.2.0 meldete **234 bestanden**, 0 Fehler,
+0 übersprungen, Exitcode 0, 15,77 s. Davon entfallen 42 auf das
+Stufe-4-Backend, 32 auf den Arbeiter, 25 auf die Warteschlange, 93 auf
+den Server und 42 auf die beiden Kommandozeilenmodule. Die zwei bekannten
+Abhängigkeitswarnungen blieben gleich. Modulherkunft, Rohprotokolle,
+JUnit-XML, Prüfcommit und SHA-256-Zuordnung wurden geprüft. Die 899er
+Vollregression und die praktischen K08- und SMB-T4-Läufe von `916df62`
+bleiben Referenznachweise für die unveränderten Bereiche.
+
+### Windows-Pfadlängen in der geprüften Umgebung
+
+Der gelesene Windows-Wert `LongPathsEnabled` war `0`. Normale Python-Pfade
+ohne erweitertes Win32-Präfix wurden mit synthetischen Daten geprüft.
+
+| Länge des Dateipfads | Lokal | SMB-Laufwerk | Direkter UNC-Alias |
+| ---: | --- | --- | --- |
+| 250 Zeichen | Anlage, Lesen und nicht ersetzender Rename erfolgreich | ebenso | ebenso |
+| 270 Zeichen | Verzeichnisanlage scheiterte mit WinError 206 | ebenso | ebenso |
+| 320 Zeichen | Verzeichnisanlage scheiterte mit WinError 3 | ebenso | ebenso |
+
+Die Messpunkte sind keine Bestimmung einer exakten Grenzlänge. Beim
+250-Zeichen-Fall blieb auch ein vorhandenes Ziel unverändert. Die synthetischen
+Laufordner wurden aus den Testwurzeln bereinigt. Für die spätere Freigabe
+sind die längsten tatsächlich benötigten Pfade mit der vorgesehenen
+Windows-Konfiguration und den verwendeten SMB-Pfaden zu prüfen. Falls sie
+scheitern, entscheidet die Projektleitung über kürzere freigegebene
+Betriebspfade oder eine Langpfadkonfiguration mit erneuter Praxisprüfung.
+Es gibt keine pauschale 260-Zeichen-Sperre in der Anwendung. Die
+Windows-Konfiguration und die Produktivinstallation blieben unverändert.

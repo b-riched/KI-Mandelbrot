@@ -336,6 +336,11 @@ die lokale Diagnose das betroffene Glied. Vor der späteren Produktivfreigabe
 ist der korrigierte lesende Prüfbefehl gegen die tatsächliche
 Produktivinstallation auszuführen. Befunde sind vor der Freigabe zu klären
 und nach NB07 zu dokumentieren.
+Vor der Freigabe auch die längsten vorgesehenen Betriebs- und Ergebnis-
+pfade in einer freigegebenen isolierten Umgebung prüfen. Die Unterstützung
+langer Pfade hängt von der Windows-Konfiguration und dem verwendeten
+Pfadformat ab. Die gemessenen Arbeitsgrenzen stehen im
+[Implementierungsnachweis](stufe-4/implementierungsnachweis-4a-4c.md).
 
 `GET /api/jobs/{name}` liefert in `revision` den SHA-256-Wert der Jobdatei.
 Bei `POST /api/jobs/{name}/freigeben` und
