@@ -1,5 +1,8 @@
 # Stufe 4-A bis 4-C – Implementierungsnachweis
 
+Geprüfter Korrekturstand für 4-B und 4-C: `916df6278323c87a5b858307a26c8e7dd57737a3`.
+Die unabhängige Nachprüfung und die Abnahme stehen aus.
+
 ## Historischer Ausgangsstand und Auswirkungen
 
 Spezifikations- und Ausgangscommit `862bd603f043e8661a1b9025a3d0c4b5e260d460`, Entwicklungsbranch `stufe-4-mandelmanager`, PR #19. Der bereitgestellte Checkout war sauber und meldete Programm- und Paketversion `0.3.0`. Der Rechenkern und die Versionsdeklarationen wurden beibehalten. Der damalige regressionsgeprüfte Programmstand ist `ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`.
@@ -28,9 +31,10 @@ Edge war lokal installiert. Ein isolierter Headless-Versuch auf Loopback-HTTP mi
 | Windows-App-Fenster und Fensterkommunikation | Isolierten HTTP-Testserver mit einer Seite starten, die eine Konsole im zweiten Fenster öffnet und einen sichtbaren Wert über BroadcastChannel austauscht. Edge mit `--app=http://localhost:<Port>/` und danach mit der entsprechenden Test-Heimnetzadresse starten. Je Origin App-Fenster, Öffnen und Schließen der Konsole sowie Nachricht in beide Richtungen prüfen. Browser-/OS-Version, Origin-Kategorie und Resultat ohne private Adresse dokumentieren. |
 | iPad, Home-Bildschirm und großes PNG | Auf dem realen iPad die isolierte Heimnetzseite in Safari öffnen, über Teilen zum Home-Bildschirm hinzufügen und von dort starten. Drei Öffnen–Fit–Zoom–Pan–Fit-Durchläufe mit einem synthetischen 10.000 × 10.000-PNG mit Referenzmarken durchführen. Bei einer Auffälligkeit dasselbe PNG auf einer minimalen Kontrollseite derselben Origin wiederholen. Fehlendes und defektes PNG getrennt prüfen. |
 | D20 und D22 | Für D20 den in § 11a definierten Bestand auf einem freigegebenen isolierten SMB-Ziel vorbereiten und auf Windows, Mac und iPad je fünf kalte und warme Durchläufe samt Aktualisierung aufzeichnen. Für D22 die fünf definierten Wiederholungen je Touch-Geste auf dem realen iPad messen. Je Durchlauf Geräte-, Browser- und Netzwerkbedingungen erfassen. Die Messgrenzen stehen weiterhin zur Bestätigung aus. |
-| T4 SMB und K08 | Einen isolierten SMB-Testpfad samt Laufwerks- und UNC-Alias freigeben. Die Identität der beiden Aliasse, den Bestand und die Abgrenzung zur Produktion mit der NB02-Vorprüfung bestätigen. Danach den regulären Veröffentlichungsfall und beide Kollisionsfälle auf dem SMB-Ziel ausführen. |
 
-Die vorgesehenen 4-A-Gerätemessungen, D20–D22 und die praktische SMB-Prüfung stehen aus. Die lokale T4-Prüfung und die automatisierte Startsperrenprüfung sind im Testabschnitt ausgewiesen.
+Die vorgesehenen 4-A-Gerätemessungen und die gerätebezogenen D20–D22-Prüfungen
+stehen aus. Die praktischen SMB-Nachweise sind in den jeweiligen Prüfabschnitten
+dokumentiert.
 
 Für den noch ausstehenden NB02-Lauf in einer PowerShell mit eingebundenem
 Produktivlaufwerk zunächst die freigegebenen Werte in die Variablen einsetzen.
@@ -151,6 +155,9 @@ Aus diesem Nachtrag ergeben sich keine Änderungen am getesteten Programmstand.
 
 Die folgenden PowerShell-Befehle in einer Windows-Sitzung mit lesendem
 Produktivzugriff ausführen. Pfadangaben und Rohprotokolle lokal halten.
+Der Wert für `$Nachweis` im Beispiel bezieht sich auf den historischen Lauf.
+Für die Wiederholung der Korrekturprüfung den Prüfcommit aus dem Kopf dieses
+Dokuments verwenden.
 Mit dem gemappten Produktivpfad beginnen. Bei einem Fehler den bestätigten
 UNC-Alias als Wert für `$Produktiv` verwenden und die Vorprüfung wiederholen.
 
@@ -266,7 +273,7 @@ bewahrt die Testbytes. Für einen zusätzlichen UNC-Lauf denselben geprüften
 Alias mit `--k08-pfadtyp unc` wählen. K08 auf SMB und T4 auf SMB bleiben bis
 zur Ausführung offen.
 
-### Fortsetzung mit erreichbarer Produktivinstallation
+### Historische Teilprüfung mit erreichbarer Produktivinstallation
 
 Anonymisierte Zusammenfassung der lesenden Teilprüfung. Beide produktiven
 Pfadangaben waren auflistbar und bezeichneten laut Verzeichnisidentitätsprüfung
@@ -278,10 +285,10 @@ Eine produktive TOML-Datei war nicht vorhanden. Damit wurden die drei
 Standard-Betriebsordner als Schutzpfade ermittelt und lesend geprüft.
 
 Die vollständige NB02-Vorprüfung einschließlich Abgrenzung, Bestand und
-Berechtigungen der lokalen Testpfade sowie die 20 lokalen K08-Fälle stehen
-bis zur Zuordnung der ausdrücklich freigegebenen isolierten Installation
-und ihrer Testwurzel aus. Der SMB-Ablauf ist oben vorbereitet. K08 und T4
-auf SMB warten auf die Freigabe und technische Prüfung beider Testaliase.
+Berechtigungen der lokalen Testpfade sowie die 20 lokalen K08-Fälle standen
+zu diesem Zeitpunkt bis zur Zuordnung der ausdrücklich freigegebenen
+isolierten Installation und ihrer Testwurzel aus. K08 und T4 auf SMB warteten
+auf die Freigabe und technische Prüfung beider Testaliase.
 Der Programm- und Teststand entspricht weiterhin dem oben genannten
 Prüfcommit. Für diesen Dokumentationsnachtrag wurde die vollständige
 Regression nicht wiederholt. Produktive Prüfungen erfolgten ausschließlich
@@ -363,4 +370,76 @@ Die gemeinsamen Pfad-, Job- und Arbeiterfunktionen erfordern nach Abschluss
 aller Code- und Teständerungen die vollständige lokale Regression,
 sämtliche Stufe-4-Backendtests, K08 auf beiden Medien und T4 auf SMB nach
 erneuter NB02-Vorprüfung. Änderungen an abgenommenen Alttests sind nicht
-vorgesehen. Produktivzugriffe beschränken sich auf die lesende Vorprüfung.
+vorgesehen. Die Projektleitung genehmigte in der Umsetzung die gezielte
+Änderung von `test_aufraeumen_nach_neustart` in `tests/test_warteschlange.py`.
+Produktivzugriffe beschränken sich auf die lesende Vorprüfung.
+
+## Korrekturen an 4-B und 4-C nach V&V
+
+| Befund | Korrektur und Nachweis |
+| --- | --- |
+| Unvollständiger temporärer Bestand | Der Wiederanlauf prüft unter Worker-Sperre den laufenden Job, den exakten temporären Pfad, erwartete reguläre Dateien, erkennbare Dateisignaturen und vorhandene Identitätsangaben. Ein plausibler Schreibabbruch in lauf.json lässt die sichere Rückstellung zu. Widersprüche, nicht lesbare oder unbekannte Reste und belegte Endziele bleiben erhalten. T3 prüft Bereinigung, Rückstellung und unveränderte unsichere Bestände. |
+| Veröffentlichungsfehler | Vor Wiederholung werden tatsächliche Quelle, Ziel und fachliche Zuordnung geprüft. Kurzzeitige Dateisystemfehler erlauben höchstens drei Versuche mit Pause. Bei endgültigem Fehler stoppt der Worker mit erhaltenem temporärem Ergebnis. T3 prüft einen transienten Fehler, permanenten Halt, erfolgreiche Veröffentlichung beim Neustart und genau eine Berechnung. |
+| Windows-Schutzwächter | Der spezifische Ablagefehler führt zum kontrollierten Halt. T3 prüft die gesperrte Veröffentlichung. T4 prüft das Windows-Primitiv lokal und auf SMB an leeren, befüllten und freien Zielen. |
+| Gemeinsame Ergebnisauflösung | Der Index erkennt Bildkandidaten an erwarteten Ergebnisdateien, verwendet beide Ablagetiefen und gruppiert flache Altbestände nach Metadaten. Lesefehler mit bestimmbarer ID und Namenskonflikte werden lokal behandelt, soweit der Bestand eindeutig auflösbar bleibt. Die tatsächlich benötigte Pfadkette wird auf Umleitungen geprüft. T1, T2 und T8 decken Fremdbestand, Umleitungen, Doppelnamen, fehlende Sicht und belegte Zielpfade ab. |
+| Windows-Namensvalidierung | Die gemeinsame Prüfung weist NUL, Steuerzeichen, verbotene Zeichen, reservierte Gerätebezeichner und unzulässige Endungen vor namensabhängigen Zugriffen ab. Die lokale und die SMB-Datenträgerprüfung K08 behalten ihre ursprünglichen Fälle bei. |
+
+T5 belegt die einzelne Mutation zusätzlich anhand der vorhandenen Job- und
+Archivdateien. T6 fixiert die Uhr, trifft die Archivnamenskollision
+deterministisch und vergleicht beide Dateiinhalte. T7 vergleicht den Bestand
+einschließlich Lebenszeichen und Protokoll vor und nach dem abgewiesenen
+zweiten Arbeiter. T8 weist R35.5 bei Anlage, Freigabe, Arbeiteraufnahme und
+lesender administrativer Prüfung nach.
+
+Die genehmigte Anpassung des Alttests ersetzt die frühere Rückstellung eines
+vollständigen eigenen temporären Ergebnisses durch die Veröffentlichung
+beim Neustart. Die Schutzprüfung für unbekannte temporäre Reste bleibt erhalten.
+Der Korrekturauftrag ändert die gemeinsamen Backend-Module und die
+genannten Nachweise. Es gibt keine Migration und keine Erweiterung um 4-D.
+
+### Abschlussprüfungen des Korrekturstands
+
+Anonymisierte Zusammenfassung für den oben genannten Prüfcommit. Der
+isolierte Checkout und die freigegebenen lokalen sowie SMB-Testwurzeln wurden
+erneut nach NB02 geprüft. Beide SMB-Aliasse hatten dieselbe Identität und
+waren nach der überwachten Bereinigung leer. Die Produktivinstallation
+wurde ausschließlich lesend für Konfiguration und Schutzpfade verwendet.
+Ausführungsort, virtuelle Umgebung, pytest-Wurzel und tatsächliche
+Herkunft der importierten Projektmodule wurden geprüft. Der Lauf verwendete
+Windows, Python 3.14.10 und pytest 9.2.0.
+
+| Prüfung | Bestanden | Fehler | Übersprungen | Dauer | Exitcode |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vollständige lokale Regression einschließlich K08 | 899 | 0 | 0 | 44,68 s | 0 |
+| Stufe-4-Backend T1–T8 | 32 | 0 | 0 | 1,95 s | 0 |
+| K08 lokal, separater Lauf | 20 | 0 | 0 | 1,09 s | 0 |
+| K08 auf SMB | 20 | 0 | 0 | 8,29 s | 0 |
+| T4 auf SMB | 2 | 0 | 0 | 0,63 s | 0 |
+
+Die K08-Fall-IDs stimmen zwischen den Medien überein. SMB wurde über das
+gemappte Laufwerk geprüft. Der UNC-Alias diente zur Identitäts- und
+Bestandskontrolle. T4 wählte 30 andere Fälle des Stufe-4-Testmoduls ab.
+T1 verwendete eine tatsächliche Windows-Junction. Da Windows die Erzeugung
+eines symbolischen Links für den Testprozess verweigerte, wurden dessen
+relevante `lstat`-Merkmale im selben Test simuliert. T3 simulierte die
+vorübergehenden und dauerhaften Veröffentlichungsfehler. Der Index prüft
+erforderliche Dateisignaturen und Metadaten, ohne die Bild- und Arraydaten
+vollständig zu dekodieren.
+
+Alle Läufe meldeten dieselben zwei Abhängigkeitswarnungen zu OpenTelemetry
+und Starlette TestClient mit httpx. NB02-Protokoll, rohe pytest-Protokolle,
+JUnit-XML, Commitreferenz und Prüfsummen verbleiben in der freigegebenen
+lokalen Testwurzel. Der Nachtrag wurde nach NB07 anhand einer Mustersuche und
+einer Sichtprüfung geprüft. Claudes unabhängiger Bericht wurde bytegleich
+übernommen. Die Git-Metadaten verwenden die GitHub-No-Reply-Identität.
+
+## Weiterhin offene Punkte
+
+- Offene gerätebezogene Machbarkeitsprüfungen aus 4-A sowie unabhängige
+  Nachprüfung der Korrekturen durch Claude und anschließende Abnahmeentscheidung.
+- Origin- und Host-Prüfung vor Auslieferung der Weboberfläche.
+- Vorschau-Cache und Parallelitätsbegrenzung sowie Speicher- und Performancegrenzen.
+- Vollständige Galerie-Metadaten einschließlich Schwelle.
+- Ergebnislink bei Fehlerstatus mit gleichzeitig vorhandenem Ergebnis.
+- Entwicklungsversion und abschließende Versionsfestlegung.
+- Aktualisierung von Titel, Beschreibung und Freigabestatus von PR #19.
