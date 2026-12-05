@@ -7,6 +7,7 @@ import stat
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -80,6 +81,8 @@ def test_t1_fremdbestand_und_umleitungen(werte, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(Path, "iterdir", nicht_folgen)
         assert all(ergebnisse.erfasse(p / "kind").teilsicht for p in umleitungen)
+        with pytest.raises(OSError, match="Umleitung"):
+            server.erzeuge_app(replace(werte, ergebnisse=link / "kind"))
         with TestClient(server.erzeuge_app(werte)) as client:
             galerie = {b["name"]: b["serie"] for b in client.get("/api/ergebnisse").json()}
             assert galerie == {"einzeln": None, "historisch": "Reihe", "serie": "Reihe"}

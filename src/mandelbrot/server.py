@@ -219,6 +219,7 @@ def _pruefe_revision(inhalt: bytes, revision: str | None) -> None:
 
 def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
     """Die Anwendung des Job-Servers für diese Einstellungen."""
+    ergebnisse.verzeichnis(einstellungen.ergebnisse)
     lege_ordner_an(einstellungen)
     anlegen = threading.Lock()  # zwei Anfragen zugleich bekommen nie denselben Namen
 

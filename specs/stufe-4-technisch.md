@@ -1,10 +1,11 @@
 # Stufe 4: MandelManager (MM) – technische Spezifikation
 
 Stand: 04.12.2026  
-Status: Überarbeiteter Entwurf nach V&V-Vorschlägen; erneute unabhängige Prüfung und Freigabe ausstehend.  
+Status: E10–E16 sind für die Korrektur von 4-B und 4-C freigegeben. Die unabhängige Nachprüfung und die Abnahme stehen aus. Die späteren Arbeitspakete bleiben im Entwurfsstatus.
+
 Ausgangscommit: `214bd7c864ca1884635a58517fb562e6756a31e6`
 
-Grundlagen: [fachliche Spec](stufe-4-fachlich.md), [Stufenkonzept](stufenkonzept.md), [Stufe 2a](stufe-2a-technisch.md), [Stufe 3](stufe-3-technisch.md), [Entwicklungsanweisungen](../AGENTS.md). R28–R45 und D01–D22 sind maßgeblich. Das [Schlankes Ablage- und Betriebskonzept](stufe-4-ablage-und-identitaetskonzept.md) ist für den Datenbestand und die Zustandsmutationen verbindlicher Bestandteil dieses Spezifikationsentwurfs. Verbindliche fachliche Entscheidungen sind umgesetzt; verbleibende technische Entscheidungen sind in Abschnitt 12 getrennt dokumentiert. Keine Implementierungsfreigabe.
+Grundlagen: [fachliche Spec](stufe-4-fachlich.md), [Stufenkonzept](stufenkonzept.md), [Stufe 2a](stufe-2a-technisch.md), [Stufe 3](stufe-3-technisch.md), [Entwicklungsanweisungen](../AGENTS.md). R28–R45 und D01–D22 sind maßgeblich. Das [schlanke Ablage- und Betriebskonzept](stufe-4-ablage-und-identitaetskonzept.md) ist für den Datenbestand und die Zustandsmutationen verbindlich. Verbleibende technische Entscheidungen sind in Abschnitt 12 dokumentiert. Der begrenzte Korrekturauftrag und die Freigabeschranken für spätere Arbeitspakete sind in Abschnitt 10 festgelegt.
 
 ## 1. Architektur und Umfang
 

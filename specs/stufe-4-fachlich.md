@@ -1,7 +1,8 @@
 # Stufe 4: MandelManager (MM) – fachliche Spezifikation
 
 Stand: 04.12.2026  
-Status: Überarbeiteter Entwurf nach V&V-Vorschlägen und fachlicher Entscheidung vom 04.12.2026; erneute unabhängige Prüfung und Freigabe ausstehend.  
+Status: E10–E16 sind für die Korrektur von 4-B und 4-C freigegeben. Die unabhängige Nachprüfung und die Abnahme stehen aus. Die späteren Arbeitspakete bleiben im Entwurfsstatus.
+
 Ausgangscommit: `214bd7c864ca1884635a58517fb562e6756a31e6`
 
 Übergeordnet: [Stufenkonzept](stufenkonzept.md)  
