@@ -287,7 +287,6 @@ Prüfcommit. Für diesen Dokumentationsnachtrag wurde die vollständige
 Regression nicht wiederholt. Produktive Prüfungen erfolgten ausschließlich
 lesend.
 
-
 ### Abgeschlossene Vorprüfung und K08 auf dem lokalen Windows-Datenträger
 
 Anonymisierte Zusammenfassung für den unveränderten Programmstand
@@ -312,8 +311,33 @@ Projektmodule.
 | --- | --- |
 | K08 lokal, pytest 9.2.0 | 20 bestanden, 0 Fehler, 0 übersprungen, 1,71 s, Exitcode 0. JUnit-XML bestätigt die Fallzahlen. |
 | Warnungen | Zwei Abhängigkeitswarnungen zu OpenTelemetry und zum Einsatz von httpx mit Starlette TestClient. |
-| K08 und T4 auf SMB | Ablauf vorbereitet. Die ausdrücklich freigegebene isolierte SMB-Testwurzel mit gemapptem Pfad und UNC-Alias steht aus. |
 
 Rohprotokolle und JUnit-XML liegen in der freigegebenen lokalen Testwurzel.
 Der Nachtrag ändert weder Programm noch Tests. Die vollständige Regression
 wurde daher nicht erneut ausgeführt. Alle Produktivprüfungen waren lesend.
+
+### Praktische SMB-Prüfung abgeschlossen
+
+Anonymisierte Zusammenfassung für den unveränderten Programmstand
+`ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`. Die lesende NB02-Vorprüfung
+bestätigte vor der Anlage die identischen Elternverzeichnisse beider
+freigegebener Aliasse und die Abgrenzung von den Produktiv- und Schutzpfaden.
+Nach der Anlage bestätigte NB02 die gemeinsame Identität der leeren
+SMB-Testwurzel über das gemappte Laufwerk und den UNC-Alias. Die Tests
+liefen über das gemappte Laufwerk aus der isolierten lokalen Installation.
+Die Ausführung erfolgte mit einzeln erteilter Freigabe und unveränderter
+Sandbox-Konfiguration.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| K08 auf SMB | 20 bestanden, 0 Fehler, 0 übersprungen, 7,89 s, Exitcode 0. Die 20 Fall-IDs stimmen mit dem lokalen K08-Lauf überein. |
+| T4 auf SMB | 2 bestanden, 0 Fehler, 0 übersprungen, 0,61 s, Exitcode 0. Zwölf fachfremde Fälle waren durch den T4-Filter abgewählt. |
+| T4-Kollisionsschutz | Leeres und befülltes Ziel blieben bei Kollision unverändert. Die Veröffentlichung an ein freies Ziel gelang mit unveränderten Testbytes. |
+| Warnungen | In beiden Läufen dieselben zwei Abhängigkeitswarnungen wie im lokalen K08-Lauf. |
+
+Rohprotokolle und JUnit-XML beider Läufe liegen in der freigegebenen lokalen
+Testwurzel. Die automatisch bereinigte SMB-Testwurzel war abschließend über
+beide Aliasse leer. Ein separater direkter UNC-Testlauf war optional und
+wurde nicht ausgeführt. Die Produktivumgebung wurde ausschließlich lesend
+verwendet. Da der Quell- und Teststand unverändert ist, wurde die vollständige
+Regression nicht wiederholt.
