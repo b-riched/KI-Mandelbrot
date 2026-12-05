@@ -265,3 +265,24 @@ Kollision unverändert. Die Veröffentlichung an ein freies Ziel gelingt und
 bewahrt die Testbytes. Für einen zusätzlichen UNC-Lauf denselben geprüften
 Alias mit `--k08-pfadtyp unc` wählen. K08 auf SMB und T4 auf SMB bleiben bis
 zur Ausführung offen.
+
+### Fortsetzung mit erreichbarer Produktivinstallation
+
+Anonymisierte Zusammenfassung der lesenden Teilprüfung. Beide produktiven
+Pfadangaben waren auflistbar und bezeichneten laut Verzeichnisidentitätsprüfung
+dasselbe Ziel. Beim gemappten Pfad konnte die NB02-Funktion die Windows-
+Laufwerkszuordnung im Testprozess nicht abfragen. Über den UNC-Alias meldete
+sie für die Produktivwurzel und alle sechs Schutzordner ein Netzlaufwerk.
+Die NB02-Prüfung der Verzeichnisketten fand dort keine Umleitungen.
+Eine produktive TOML-Datei war nicht vorhanden. Damit wurden die drei
+Standard-Betriebsordner als Schutzpfade ermittelt und lesend geprüft.
+
+Die vollständige NB02-Vorprüfung einschließlich Abgrenzung, Bestand und
+Berechtigungen der lokalen Testpfade sowie die 20 lokalen K08-Fälle stehen
+bis zur Zuordnung der ausdrücklich freigegebenen isolierten Installation
+und ihrer Testwurzel aus. Der SMB-Ablauf ist oben vorbereitet. K08 und T4
+auf SMB warten auf die Freigabe und technische Prüfung beider Testaliase.
+Der Programm- und Teststand entspricht weiterhin dem oben genannten
+Prüfcommit. Für diesen Dokumentationsnachtrag wurde die vollständige
+Regression nicht wiederholt. Produktive Prüfungen erfolgten ausschließlich
+lesend.
