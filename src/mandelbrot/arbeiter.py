@@ -175,8 +175,6 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
 def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
     if not stat.S_ISDIR(ergebnisse.modus(teil)):
         raise ValueError("Temporärer Pfad ist kein regulärer Ordner.")
-    signaturen = {name: b"\x93NUMPY" for name in (*ergebnisse.BERECHNUNGSDATEN, ablage.DATEI_STUFEN)}
-    signaturen[ablage.DATEI_BILD] = b"\x89PNG\r\n\x1a\n"
     eintraege = list(teil.iterdir())
     metadaten = None
     for pfad in eintraege:
@@ -199,7 +197,7 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
                 if not _stimmt(metadaten, _identitaet(job), vollstaendig=False):
                     raise ValueError("Widersprüchliche Identität.")
         else:
-            signatur = signaturen[pfad.name]
+            signatur = ergebnisse.DATEISIGNATUREN[pfad.name]
             with pfad.open("rb") as datei:
                 if not signatur.startswith(datei.read(len(signatur))):
                     raise ValueError("Datei ist kein erkennbarer Ergebnisrest.")

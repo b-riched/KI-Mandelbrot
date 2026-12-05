@@ -1,8 +1,8 @@
 # Stufe 4-A bis 4-C – Implementierungsnachweis
 
-## Ausgangsstand und Auswirkungen
+## Historischer Ausgangsstand und Auswirkungen
 
-Spezifikations- und Ausgangscommit `862bd603f043e8661a1b9025a3d0c4b5e260d460`, Entwicklungsbranch `stufe-4-mandelmanager`, PR #19. Der bereitgestellte Checkout war sauber und meldete Programm- und Paketversion `0.3.0`. Der Rechenkern und die Versionsdeklarationen wurden beibehalten. Der Regressionskorrekturstand ist durch den Commit dieses Dokuments identifiziert.
+Spezifikations- und Ausgangscommit `862bd603f043e8661a1b9025a3d0c4b5e260d460`, Entwicklungsbranch `stufe-4-mandelmanager`, PR #19. Der bereitgestellte Checkout war sauber und meldete Programm- und Paketversion `0.3.0`. Der Rechenkern und die Versionsdeklarationen wurden beibehalten. Der damalige regressionsgeprüfte Programmstand ist `ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`.
 
 Die Änderungen berühren die gemeinsamen Pfade für Ergebnis- und Jobzugriffe. Neben den neuen Fällen sind daher alle bisherigen Tests relevant. Die bisherigen Testdateien bleiben erhalten. Zur Produktivabgrenzung bestätigte die Projektleitung eine Standardkonfiguration ohne lokale TOML-Datei und die Existenz der sechs geschützten Ordner ohne festgestellte Umleitungen. In der Sitzung war das Produktivlaufwerk nicht eingebunden. Die lokale Entwicklungsumgebung und die ausdrücklich freigegebene lokale Testwurzel waren erreichbar. Die Testdaten wurden lokal isoliert erzeugt. K08 setzt zusätzlich die direkte technische Erreichbarkeit der Produktivwurzel voraus.
 
@@ -346,7 +346,9 @@ Regression nicht wiederholt.
 ## Änderungsauswirkungsanalyse zur unabhängigen V&V
 
 Ausgangsstand ist der Programmcommit `ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`
-mit dokumentierten lokalen und SMB-Nachweisen bis `974f13c`. Die Projektleitung
+mit dokumentierten lokalen und SMB-Nachweisen bis `974f13c`. Die fünf
+Befunde sind im [unabhängigen Bericht](V%26V%20Stufe%204%2C%20Teile%20B%20und%20C%20Befund%20%28PR%20%2319%29.md)
+dokumentiert. Die Projektleitung
 hat 4-B und 4-C vor Abschluss der offenen gerätebezogenen Machbarkeitsprüfungen
 aus 4-A zur Bearbeitung vorgezogen.
 

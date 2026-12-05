@@ -122,9 +122,7 @@ def name_vergeben(einstellungen: Einstellungen, name: str, serie: str | None = N
 
 def ergebnisziel(einstellungen: Einstellungen, name: str, serie: str | None) -> Path:
     basis = einstellungen.ergebnisse
-    wurzelmodus = ergebnisse.modus(basis)
-    if wurzelmodus and not stat.S_ISDIR(wurzelmodus):
-        raise OSError("Ergebniswurzel ist kein regulärer Ordner.")
+    ergebnisse.verzeichnis(basis)
     if serie:
         basis /= serie
         typ = ergebnisse.modus(basis)
@@ -188,6 +186,7 @@ def raeume_auf(einstellungen: Einstellungen, *, exklusiv: bool = False) -> list[
     """Prüft unterbrochene Jobs und liefert die zurückgestellten Namen."""
     from .arbeiter import _wiederanlauf
 
+    ergebnisse.verzeichnis(einstellungen.ergebnisse)
     lege_ordner_an(einstellungen)
     zurueck = []
     for job_datei in jobs_im_stand(einstellungen, "laeuft"):

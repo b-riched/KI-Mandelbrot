@@ -42,6 +42,17 @@ def modus(pfad: Path) -> int:
         return 0
 
 
+def verzeichnis(pfad: Path) -> bool:
+    """Prüft die Pfadkette von der Wurzel her, bevor ein Kind gelesen wird."""
+    for teil in (*reversed(pfad.parents), pfad):
+        typ = modus(teil)
+        if not typ:
+            return False
+        if not stat.S_ISDIR(typ):
+            raise OSError("Verzeichnispfad enthält eine Umleitung oder ein Fremdobjekt.")
+    return True
+
+
 @dataclass
 class Bestand:
     bilder: dict[str, list[Ergebnis]] = field(default_factory=dict)
@@ -69,6 +80,12 @@ class Bestand:
 KERNDATEN = (ablage.DATEI_BESCHREIBUNG, ablage.DATEI_BILD, ablage.DATEI_STUFEN)
 BERECHNUNGSDATEN = (ablage.DATEI_ROH, ablage.DATEI_GLATT)
 BILDMERKMALE = frozenset((*KERNDATEN, *BERECHNUNGSDATEN))
+DATEISIGNATUREN = {
+    ablage.DATEI_BILD: b"\x89PNG\r\n\x1a\n",
+    ablage.DATEI_STUFEN: b"\x93NUMPY",
+    ablage.DATEI_ROH: b"\x93NUMPY",
+    ablage.DATEI_GLATT: b"\x93NUMPY",
+}
 
 
 def _bildmerkmale(eintraege: list[Path]) -> bool:
@@ -119,8 +136,9 @@ def _bild(ordner: Path, serie: str | None, *,
             if not stat.S_ISREG(modus(pfad)):
                 raise ValueError("Ergebnisdateien fehlen oder sind keine regulären Dateien.")
             with pfad.open("rb") as datei:
-                if not datei.read(1):
-                    raise ValueError("Eine erforderliche Ergebnisdatei ist leer.")
+                signatur = DATEISIGNATUREN[name]
+                if datei.read(len(signatur)) != signatur:
+                    raise ValueError("Eine Ergebnisdatei hat kein erkennbares Dateiformat.")
         return Ergebnis(ordner, serie or metaserie, daten)
     except OSError:
         return Ergebnis(ordner, serie, fehler="Ergebnisdateien nicht zuverlässig lesbar.",
@@ -142,11 +160,7 @@ def erfasse(wurzel: Path) -> Bestand:
             bestand.serien.add(bild.serie.casefold())
 
     try:
-        wurzelmodus = modus(wurzel)
-        if not wurzelmodus:
-            return bestand
-        if not stat.S_ISDIR(wurzelmodus):
-            bestand.teilsicht = True
+        if not verzeichnis(wurzel):
             return bestand
         for ordner in wurzel.iterdir():
             name = ordner.name.casefold()
