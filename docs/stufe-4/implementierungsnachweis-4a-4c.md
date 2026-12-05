@@ -443,3 +443,20 @@ einer Sichtprüfung geprüft. Claudes unabhängiger Bericht wurde bytegleich
 - Ergebnislink bei Fehlerstatus mit gleichzeitig vorhandenem Ergebnis.
 - Entwicklungsversion und abschließende Versionsfestlegung.
 - Aktualisierung von Titel, Beschreibung und Freigabestatus von PR #19.
+
+## Änderungsauswirkungsanalyse zur abschließenden V&V-Nacharbeit
+
+Ausgangsstände sind Programmcommit `916df6278323c87a5b858307a26c8e7dd57737a3`
+und Dokumentationscommit `313a512`. Betroffen sind die Auswertung
+abgeschnittener Laufmetadaten, die Wartezeiten des Workers und die lokale
+Diagnose von Pfadumleitungen. Die Prüfungen der Identität, der Windows-Namen,
+der Maschinen-Sperre und das Windows-Umbenennungsprimitiv bleiben fachlich
+gleich. Die gemeinsame Pfadkettenprüfung erhält nur eine genauere Diagnose.
+
+Erforderlich sind die Stufe-4-Backendfälle, die Worker- und
+Warteschlangentests sowie gezielte Prüfungen des lesenden Befehls und seiner
+Aufrufer. Die Datenträgerprüfungen K08 und T4 werden für unveränderte
+Namensregeln und unveränderte Kollisionsprimitive aus dem bisherigen
+Prüfstand weiterverwendet. Ihre Prüfergebnisse werden nicht als neue Läufe
+ausgewiesen. Die lange Windows-Pfadkette wird separat mit synthetischem
+Bestand untersucht. NB02 und NB07 gelten weiterhin.

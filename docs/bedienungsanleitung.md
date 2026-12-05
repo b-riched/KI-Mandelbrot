@@ -331,6 +331,11 @@ verfolgt. Ein leerer Serienordner belegt seinen Namen. Der Jobname löst Bilder
 in beiden Ablagetiefen auf. Flache historische Serienbilder werden nach ihren
 Metadaten gruppiert. Ein Konflikt sperrt das betroffene Bild oder die betroffene
 Operation, soweit andere Ergebnisse noch sicher aufgelöst werden können.
+Bei einer unzulässigen Umleitung in der benötigten Ergebnis-Pfadkette nennt
+die lokale Diagnose das betroffene Glied. Vor der späteren Produktivfreigabe
+ist der korrigierte lesende Prüfbefehl gegen die tatsächliche
+Produktivinstallation auszuführen. Befunde sind vor der Freigabe zu klären
+und nach NB07 zu dokumentieren.
 
 `GET /api/jobs/{name}` liefert in `revision` den SHA-256-Wert der Jobdatei.
 Bei `POST /api/jobs/{name}/freigeben` und
@@ -349,6 +354,12 @@ ohne Neuberechnung eines vollständigen temporären Ergebnisses. Die getrennten
 K08- und SMB-Abläufe setzen die lesende NB02-Vorprüfung voraus. Den Stand der
 SMB- und Geräteprüfungen enthält der
 [Implementierungsnachweis](stufe-4/implementierungsnachweis-4a-4c.md).
+Die Windows-Worker-Sperre gilt maschinenweit und umfasst auch isolierte
+Installationen. Ein bereits laufender Worker kann Tests mit Arbeiterstart
+abweisen, auch bei getrennten Job- und Ergebniswurzeln. Solche Tests in
+einem freigegebenen Zeitfenster ohne laufenden Worker oder auf einem
+anderen geeigneten Windows-Rechner ausführen. Produktive Prozesse werden
+durch den Testlauf nicht beendet.
 Ein ungültiger geplanter Job bleibt bei HTTP 400 geplant. HTTP 404
 meldet einen unbekannten Namen, HTTP 409 einen anderen Stand
 oder einen Namenskonflikt. Bei einer unklaren Antwort zuerst
@@ -510,7 +521,7 @@ Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jo
 
 Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
 
-Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben. Dann Konsole und Prozessstatus zur Diagnose heranziehen. Bei einem vorübergehenden Dateisystemfehler versucht der Arbeiter die Veröffentlichung insgesamt höchstens dreimal mit kurzer Pause und prüft vor jeder Wiederholung den Bestand. Kann er nicht sicher veröffentlichen, hält er an und erhält das vollständige temporäre Ergebnis.
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben. Dann Konsole und Prozessstatus zur Diagnose heranziehen. Bei einem vorübergehenden Dateisystemfehler versucht der Arbeiter die Veröffentlichung insgesamt höchstens dreimal. Er wartet eine Sekunde vor dem zweiten und drei Sekunden vor dem dritten Versuch und prüft den Bestand vor jeder Wiederholung. Kann er nicht sicher veröffentlichen, hält er an und erhält das vollständige temporäre Ergebnis.
 
 Vor dem Neustart die Ursache klären und unklare Bestände sichern. Der Arbeiter
 holt für ein eindeutig eigenes Endergebnis den Abschluss nach. Ein eindeutig

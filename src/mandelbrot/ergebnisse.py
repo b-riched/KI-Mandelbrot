@@ -25,6 +25,10 @@ class Aufloesungsfehler(Exception):
         self.status = status
 
 
+class Pfadumleitung(OSError):
+    """Unzulässiges Glied einer benötigten Verzeichniskette."""
+
+
 def _modus(pfad: Path) -> int:
     info = pfad.lstat()
     if stat.S_ISLNK(info.st_mode) or (
@@ -49,7 +53,7 @@ def verzeichnis(pfad: Path) -> bool:
         if not typ:
             return False
         if not stat.S_ISDIR(typ):
-            raise OSError("Verzeichnispfad enthält eine Umleitung oder ein Fremdobjekt.")
+            raise Pfadumleitung(f"Umleitung oder Fremdobjekt im Verzeichnispfad: {teil}")
     return True
 
 
@@ -61,6 +65,7 @@ class Bestand:
     leere_serien: set[str] = field(default_factory=set)
     teilreste: set[str] = field(default_factory=set)
     teilsicht: bool = False
+    pfadumleitung: Pfadumleitung | None = None
 
     def aufloesen(self, name: str) -> Ergebnis:
         if self.teilsicht:
@@ -188,6 +193,9 @@ def erfasse(wurzel: Path) -> Bestand:
             except OSError:
                 # Ohne die direkte Auflistung können darin beliebige IDs fehlen.
                 bestand.teilsicht = True
+    except Pfadumleitung as fehler:
+        bestand.pfadumleitung = fehler
+        bestand.teilsicht = True
     except OSError:
         bestand.teilsicht = True
     bestand.konflikte.update(bestand.serien.intersection(bestand.bilder))

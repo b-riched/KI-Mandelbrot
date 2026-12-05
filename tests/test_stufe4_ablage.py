@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from mandelbrot import arbeiter, berechnen, ergebnisse, jobs, protokoll, server, warteschlange
+from mandelbrot import ablage, arbeiter, berechnen, ergebnisse, jobs, protokoll, server, warteschlange
 from mandelbrot.kommandozeile import main
 from stufe3 import KLEIN, lege_ergebnis, lege_job, projekt
 
@@ -30,7 +30,7 @@ def _sicht(wurzel):
             for p in wurzel.rglob("*")}
 
 
-def test_t1_fremdbestand_und_umleitungen(werte, monkeypatch):
+def test_t1_fremdbestand_und_umleitungen(werte, monkeypatch, capsys):
     for name in ("einzeln", "historisch", "serie"):
         angaben = KLEIN if name == "einzeln" else {**KLEIN, "serie": "Reihe"}
         lege_job(werte, name, angaben)
@@ -83,6 +83,11 @@ def test_t1_fremdbestand_und_umleitungen(werte, monkeypatch):
         assert all(ergebnisse.erfasse(p / "kind").teilsicht for p in umleitungen)
         with pytest.raises(OSError, match="Umleitung"):
             server.erzeuge_app(replace(werte, ergebnisse=link / "kind"))
+        with patch.context() as lokal:
+            lokal.setattr("mandelbrot.einstellungen.lade",
+                          lambda: replace(werte, ergebnisse=link / "kind"))
+            assert main(["pruefe"]) == 1
+            assert f"Verzeichnispfad: {link}" in capsys.readouterr().out
         with TestClient(server.erzeuge_app(werte)) as client:
             galerie = {b["name"]: b["serie"] for b in client.get("/api/ergebnisse").json()}
             assert galerie == {"einzeln": None, "historisch": "Reihe", "serie": "Reihe"}
@@ -261,6 +266,41 @@ def test_t3_unsichere_wiederaufnahme_erhaelt_bestand(werte, hindernis):
     assert warteschlange.stand_von(werte, "Bild") == "laeuft"
 
 
+def test_t3_laufmetadaten_an_jeder_bytegrenze(werte):
+    name = "Bild"
+    lege_job(werte, name, {**KLEIN, "serie": "Reihe"})
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    jobdatei = warteschlange.datei(werte, "fertig", name)
+    job = jobs.pruefe(jobs.lies(jobdatei), name, werte)
+    teil = warteschlange.teilordner(werte, name)
+    (werte.ergebnisse / "Reihe" / name).rename(teil)
+    metadatei = teil / ablage.DATEI_BESCHREIBUNG
+    daten = json.loads(metadatei.read_bytes())
+    daten["statistik"]["stichprobe"] = [-1.25, 1.25e-12]
+    daten["job"].update(notiz="Größe", rechenzeit_sekunden=1.25)
+    for zeitstempel in (job.angelegt, None):
+        if zeitstempel is None:
+            del daten["job"]["angelegt"]
+        roh = ablage._als_json(daten).encode("utf-8")
+        for laenge in range(len(roh) + 1):
+            metadatei.write_bytes(roh[:laenge])
+            # Erst das schließende Objektende verlangt vollständige Identität.
+            geschlossen = laenge >= len(roh.rstrip())
+            if geschlossen and zeitstempel is None:
+                with pytest.raises(ValueError, match="Fremdes temporäres Ergebnis"):
+                    arbeiter._temporaerer_bestand(teil, job)
+            else:
+                assert arbeiter._temporaerer_bestand(teil, job)[1] == geschlossen, (
+                    laenge, roh[max(0, laenge - 32):laenge]
+                )
+
+
+@pytest.mark.parametrize("wert", ["01.", "-01e", "+1e", "1. ", "1.,", "1.2e+-", "[01e", "NaN", "-Infinity"])
+def test_t3_ungueltige_json_zahlen_bleiben_ungueltig(wert):
+    with pytest.raises(ValueError):
+        arbeiter._abgebrochene_metadaten('{"messwert": ' + wert, {})
+
+
 @pytest.mark.parametrize("dauerhaft", [False, True])
 def test_t3_veroeffentlichungsfehler_ohne_neuberechnung(werte, monkeypatch, dauerhaft):
     lege_job(werte, "Bild", {**KLEIN, "serie": "Reihe"})
@@ -269,6 +309,7 @@ def test_t3_veroeffentlichungsfehler_ohne_neuberechnung(werte, monkeypatch, daue
     berechne = berechnen.berechne_bild
     versuche = []
     berechnungen = []
+    pausen = []
 
     def rechnen(*args):
         berechnungen.append(True)
@@ -284,6 +325,7 @@ def test_t3_veroeffentlichungsfehler_ohne_neuberechnung(werte, monkeypatch, daue
     monkeypatch.setattr(berechnen, "berechne_bild", rechnen)
     with monkeypatch.context() as patch:
         patch.setattr(warteschlange, "ohne_ueberschreiben", veroeffentlichen)
+        patch.setattr(arbeiter.time, "sleep", pausen.append)
         if dauerhaft:
             with pytest.raises(arbeiter.JobAblagefehler, match="Veröffentlichung gescheitert"):
                 arbeiter.arbeite(werte, einmal=True)
@@ -292,6 +334,7 @@ def test_t3_veroeffentlichungsfehler_ohne_neuberechnung(werte, monkeypatch, daue
         else:
             assert arbeiter.arbeite(werte, einmal=True) == 1
             assert len(versuche) == 2
+    assert pausen == ([1, 3] if dauerhaft else [1])
     assert len(berechnungen) == 1 and all(v == versuche[0] for v in versuche)
     assert arbeiter.arbeite(werte, einmal=True) == 0
     assert len(berechnungen) == 1
@@ -440,6 +483,7 @@ def test_t8_pruefe_ist_lesend(werte, monkeypatch, capsys):
     monkeypatch.chdir(werte.projektordner)
     lege_job(werte, "Doppelt", stand="geplant")
     lege_job(werte, "Doppelt", stand="neu")
+    lege_job(werte, "Altjob", {**KLEIN, "serie": "CON"}, stand="geplant")
     (werte.ergebnisse / "Rest.teil").mkdir()
     (werte.ergebnisse / "Ignoriert").mkdir()
     (werte.ergebnisse / "Ignoriert" / "keine-ergebnisdatei.png").write_bytes(b"fremd")
@@ -447,6 +491,7 @@ def test_t8_pruefe_ist_lesend(werte, monkeypatch, capsys):
     assert main(["pruefe"]) == 1
     ausgabe = capsys.readouterr().out
     assert "Doppelt" in ausgabe and "Rest.teil" in ausgabe
+    assert "geplant/Altjob.json" in ausgabe and "reservierter Windows-Gerätename" in ausgabe
     assert "Ignoriert" not in ausgabe
     assert _sicht(werte.projektordner) == vorher
 

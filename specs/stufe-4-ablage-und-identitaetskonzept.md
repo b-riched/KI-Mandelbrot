@@ -82,7 +82,7 @@ Beim Start und nach unklarer Veröffentlichung zuerst laeuft und Endziel auflös
 
 E14 (Variante B). Bereinigung setzt die exklusive Worker-Sperre, einen Job in laeuft, seinen exakten temporären Pfad und zuverlässig lesbaren Bestand voraus. Der Ordner ist leer oder enthält ausschließlich erwartete reguläre Ergebnisdateien. Unterordner, Umleitungen, widersprüchliche Identität und ein fremdes, defektes oder mehrdeutiges Endziel verhindern die Bereinigung. Fehlende oder beim Schreiben abgebrochene lauf.json schließt die Zuordnung nicht grundsätzlich aus. Unbekannte Reste bleiben erhalten.
 
-E15. Bei vorübergehendem Dateisystemfehler höchstens drei Veröffentlichungsversuche insgesamt mit kurzer Pause. Vor jeder Wiederholung den tatsächlichen Bestand und den vorigen Ausgang prüfen. Bei eindeutigem Namenskonflikt, Sicherheitsverletzung oder unbekanntem Zustand kontrolliert anhalten. Nach ausgeschöpften Versuchen das fertige temporäre Ergebnis für den Neustart erhalten. Bestehende Ziele bleiben unverändert. Protokoll ist Diagnose, kein Journal; fehlende oder doppelte Zeile bei Absturz ist möglich, Zustand bleibt maßgeblich.
+E15. Bei vorübergehendem Dateisystemfehler höchstens drei Veröffentlichungsversuche insgesamt. Vor dem zweiten Versuch eine Sekunde und vor dem dritten drei Sekunden warten. Vor jeder Wiederholung den tatsächlichen Bestand und den vorigen Ausgang prüfen. Bei eindeutigem Namenskonflikt, Sicherheitsverletzung oder unbekanntem Zustand kontrolliert anhalten. Nach ausgeschöpften Versuchen das fertige temporäre Ergebnis für den Neustart erhalten. Bestehende Ziele bleiben unverändert. Protokoll ist Diagnose, kein Journal; fehlende oder doppelte Zeile bei Absturz ist möglich, Zustand bleibt maßgeblich.
 
 ## 6. Freigeben und Verwerfen
 

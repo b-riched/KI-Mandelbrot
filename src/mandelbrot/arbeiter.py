@@ -6,6 +6,7 @@ import ctypes
 import errno
 import json
 import os
+import re
 import stat
 import time
 import traceback
@@ -112,9 +113,27 @@ def _passt(beschreibung: dict, job: jobs.Job) -> bool:
     return job.angelegt is not None and _stimmt(beschreibung, _identitaet(job), vollstaendig=True)
 
 
+def _ungueltige_json_konstante(wert: str) -> None:
+    raise ValueError(f"Ungültige JSON-Zahl: {wert}")
+
+
 def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
     """Prüft die vorhandenen Felder eines beim Schreiben abgeschnittenen JSON-Objekts."""
-    decoder = json.JSONDecoder(object_pairs_hook=ergebnisse.eindeutige_felder)
+    decoder = json.JSONDecoder(object_pairs_hook=ergebnisse.eindeutige_felder,
+                               parse_constant=_ungueltige_json_konstante)
+
+    def zahl_am_dateiende(rest: str) -> bool:
+        # Nur ein fehlendes Ziffernende ergänzen. Der Decoder prüft anschließend
+        # den gesamten Kontext, etwa ein noch offenes Array.
+        if not re.search(r"(?:^|[\s\[:,])(?:-|-?(?:0|[1-9][0-9]*)"
+                         r"(?:\.|(?:\.[0-9]+)?[eE][+-]?))\Z", rest):
+            return False
+        ergaenzt = rest + "0"
+        try:
+            _, ende = decoder.raw_decode(ergaenzt)
+        except json.JSONDecodeError as fehler:
+            return fehler.pos == len(ergaenzt)
+        return ende == len(ergaenzt)
 
     def objekt(rest: str, felder: dict) -> None:
         rest = rest.lstrip()
@@ -155,10 +174,13 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
                     if not erwarteter_text.startswith(rest):
                         raise ValueError("Widersprüchliche Identität.") from fehler
                 elif not (fehler.pos == len(rest) or fehler.msg.startswith("Unterminated string")
-                          or any(s.startswith(rest) for s in ("null", "true", "false", "-1"))):
+                          or any(s.startswith(rest) for s in ("null", "true", "false"))
+                          or zahl_am_dateiende(rest)):
                     raise
                 return
             nach_wert = rest[ende:].lstrip()
+            if key not in felder and nach_wert.startswith((".", "e", "E")) and zahl_am_dateiende(rest):
+                return
             if key in felder and not _stimmt(wert, felder[key], vollstaendig=False):
                 # Eine am Dateiende abgeschnittene Zahl kann ein gültiger Präfix sein.
                 if nach_wert or not json.dumps(felder[key], ensure_ascii=False).startswith(rest):
@@ -190,7 +212,8 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
                 _abgebrochene_metadaten(roh[:fehler.start].decode("utf-8"), _identitaet(job))
                 continue
             try:
-                metadaten = json.loads(text, object_pairs_hook=ergebnisse.eindeutige_felder)
+                metadaten = json.loads(text, object_pairs_hook=ergebnisse.eindeutige_felder,
+                                       parse_constant=_ungueltige_json_konstante)
             except json.JSONDecodeError:
                 _abgebrochene_metadaten(text, _identitaet(job))
             else:
@@ -264,7 +287,7 @@ def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -
                 raise JobAblagefehler(f"{name}: Veröffentlichung nicht sicher: {prueffehler}") from fehler
             if versuch == 2 or not _voruebergehend(fehler):
                 raise JobAblagefehler(f"{name}: Veröffentlichung gescheitert: {fehler}") from fehler
-            time.sleep(min(0.1, einstellungen.pause_sekunden))
+            time.sleep((1, 3)[versuch])
 
 
 def _wiederanlauf(einstellungen: Einstellungen, datei: Path, *, exklusiv: bool) -> str:

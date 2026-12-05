@@ -364,7 +364,9 @@ def _befehl_pruefe(args) -> int:
     werte = einstellungen.lade()
     bestand = ergebnisse.erfasse(werte.ergebnisse)
     meldungen = []
-    if bestand.teilsicht:
+    if bestand.pfadumleitung:
+        meldungen.append(str(bestand.pfadumleitung))
+    elif bestand.teilsicht:
         meldungen.append("Ergebnisbestand ist nicht vollständig lesbar.")
     for name in sorted(bestand.konflikte):
         meldungen.append(f"Ergebnis-Namenskonflikt: {name}")
