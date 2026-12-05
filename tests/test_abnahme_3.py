@@ -120,11 +120,12 @@ def test_ergebnisse_und_bild(ablauf):
     werte, seite, antworten = ablauf
     ergebnisse = seite.get("/api/ergebnisse").json()
     assert sorted(e["name"] for e in ergebnisse) == ["ausschnitt", "gesamt"]
+    pfade = {"ausschnitt": "seepferdchen/ausschnitt", "gesamt": "gesamt"}
     for ergebnis in ergebnisse:
         assert ergebnis["raster"] == [60, 40]
         antwort = seite.get(ergebnis["bild"])
         assert antwort.status_code == 200 and antwort.headers["content-type"] == "image/png"
-        datei = werte.ergebnisse / ergebnis["name"] / "bild.png"
+        datei = werte.ergebnisse / pfade[ergebnis["name"]] / "bild.png"
         assert antwort.content == datei.read_bytes()
         with Image.open(datei) as png:
             assert png.size == (60, 40)
