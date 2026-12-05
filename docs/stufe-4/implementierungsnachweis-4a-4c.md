@@ -170,8 +170,8 @@ Get-Item -LiteralPath $Pfade -Force | Select-Object Name, Attributes, LinkType
 Get-ChildItem -LiteralPath $Installation, $Testwurzel -Force |
     Select-Object Name, Attributes
 
-$Lokal = @('--k08-installation', $Installation, '--k08-produktiv', $Produktiv,
-           '--k08-medium', 'lokal')
+$Lokal = @("--k08-installation=$Installation", "--k08-produktiv=$Produktiv",
+           '--k08-medium=lokal')
 # Nur nach Sichtprüfung und Bestätigung des vorhandenen Testbestands:
 $Lokal += '--k08-bestand-lokal-bestaetigt'
 & $DevPython -B (Join-Path $Dev 'tests\nb02_pfade.py') @Lokal
@@ -199,7 +199,7 @@ try {
     # Nur für die soeben geprüfte isolierte Installation bestätigen.
     & $K08Python -B tests/nb02_pfade.py @Lokal --k08-bestand-installation-bestaetigt
     if ($LASTEXITCODE -ne 0) { throw 'NB02-Vorprüfung nach Installation fehlgeschlagen.' }
-    & $K08Python -B -m pytest -q -p no:cacheprovider tests/test_k08_datentraeger.py @Lokal
+    & $K08Python -B -m pytest -q -p no:cacheprovider "--confcutdir=$Installation" tests/test_k08_datentraeger.py @Lokal
     if ($LASTEXITCODE -ne 0) { throw 'Lokaler K08-Lauf fehlgeschlagen.' }
 } finally {
     Pop-Location
@@ -225,14 +225,14 @@ der isolierten Installation starten, sobald die SMB-Werte freigegeben sind.
 ```powershell
 $SmbPfad = Read-Host 'Freigegebene gemappte SMB-Testwurzel'
 $UncAlias = Read-Host 'UNC-Alias derselben SMB-Testwurzel'
-$Smb = @('--k08-installation', $Installation, '--k08-produktiv', $Produktiv,
-         '--k08-medium', 'smb', '--k08-smb-wurzel', $SmbPfad, '--k08-unc', $UncAlias,
+$Smb = @("--k08-installation=$Installation", "--k08-produktiv=$Produktiv",
+         '--k08-medium=smb', "--k08-smb-wurzel=$SmbPfad", "--k08-unc=$UncAlias",
          '--k08-bestand-lokal-bestaetigt')
 # Bei bestätigtem vorhandenem SMB-Bestand zusätzlich:
 # $Smb += '--k08-bestand-smb-bestaetigt'
 & $K08Python -B tests/nb02_pfade.py @Smb --k08-bestand-installation-bestaetigt
 if ($LASTEXITCODE -ne 0) { throw 'SMB-Vorprüfung fehlgeschlagen.' }
-& $K08Python -B -m pytest -q -p no:cacheprovider tests/test_k08_datentraeger.py @Smb
+& $K08Python -B -m pytest -q -p no:cacheprovider "--confcutdir=$Installation" tests/test_k08_datentraeger.py @Smb
 if ($LASTEXITCODE -ne 0) { throw 'SMB-K08 fehlgeschlagen.' }
 
 # T4 innerhalb eines NB02-überwachten Laufordners auf dem SMB-Ziel ausführen.
@@ -286,3 +286,34 @@ Der Programm- und Teststand entspricht weiterhin dem oben genannten
 Prüfcommit. Für diesen Dokumentationsnachtrag wurde die vollständige
 Regression nicht wiederholt. Produktive Prüfungen erfolgten ausschließlich
 lesend.
+
+
+### Abgeschlossene Vorprüfung und K08 auf dem lokalen Windows-Datenträger
+
+Anonymisierte Zusammenfassung für den unveränderten Programmstand
+`ddb121fcb7f950586e87cf17b30e4e58c94c5ac7`. Die vollständige lesende
+NB02-Vorprüfung über den produktiven UNC-Alias war vor und nach Einrichtung
+des isolierten Checkouts erfolgreich. Sie bestätigte die Verzeichnisidentitäten,
+die Abgrenzung zu den Produktiv- und Schutzpfaden, den lokalen Datenträgertyp
+und den erwarteten Bestand. Die isolierte Installation war vor dem Checkout
+leer. Der vorhandene Nachweisbestand in der lokalen Testwurzel wurde geprüft
+und belassen. Die Windows-Laufwerksabfrage erforderte eine Ausführungsfreigabe
+außerhalb der Sandbox.
+
+Der erste pytest-Aufruf brach vor der Testausführung ab. Die als separates
+Argument übergebene UNC-Pfadoption bezog die produktive pytest-Konfiguration
+in die initiale Konfigurationssuche ein. Der korrigierte Aufruf bindet die
+Pfadwerte mit Gleichheitszeichen direkt an ihre Optionen und begrenzt die
+Konfigurationssuche mit `--confcutdir` auf die isolierte Installation.
+Der K08-Schutzwächter prüfte den Ausführungsort und die Herkunft der importierten
+Projektmodule.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| K08 lokal, pytest 9.2.0 | 20 bestanden, 0 Fehler, 0 übersprungen, 1,71 s, Exitcode 0. JUnit-XML bestätigt die Fallzahlen. |
+| Warnungen | Zwei Abhängigkeitswarnungen zu OpenTelemetry und zum Einsatz von httpx mit Starlette TestClient. |
+| K08 und T4 auf SMB | Ablauf vorbereitet. Die ausdrücklich freigegebene isolierte SMB-Testwurzel mit gemapptem Pfad und UNC-Alias steht aus. |
+
+Rohprotokolle und JUnit-XML liegen in der freigegebenen lokalen Testwurzel.
+Der Nachtrag ändert weder Programm noch Tests. Die vollständige Regression
+wurde daher nicht erneut ausgeführt. Alle Produktivprüfungen waren lesend.
