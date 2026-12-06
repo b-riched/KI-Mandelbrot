@@ -371,6 +371,39 @@ K08 benötigt die freigegebenen lokalen NB02-Parameter. Der
 [4-D-Nachweis](stufe-4/implementierungsnachweis-4d.md) beschreibt den
 D20-Aufruf und die offenen Plattformprüfungen.
 
+### Bildansicht und Ausschnittwahl ab 4-E
+
+- Einfach anklicken oder antippen, um ein Galeriebild auszuwählen. Mit
+  **Bild öffnen** oben im Fenster oder per Doppelklick das Original
+  anzeigen. Eine andere Galerieauswahl und die Aktualisierung ändern das
+  geöffnete Bild nicht. **API-Dokumentation** und **Zum MandelManager**
+  wechseln direkt zwischen den Ansichten.
+- **Einpassen** zeigt das vollständige Bild. **Originalgröße** verwendet
+  einen CSS-Pixel pro Originalpixel. Plus/Minus zoomt um die Ansichtsmitte,
+  das Mausrad um den Zeiger und eine Zweifingergeste um die Berührungsmitte.
+  Mit **Bild verschieben** und Ziehen lässt sich die Ansicht verschieben.
+- **Rahmen bearbeiten** wählen. Auf freier Fläche ziehen, um einen
+  Ausschnitt aufzuziehen. Im Rahmen ziehen verschiebt ihn. Ziehen an
+  einer Ecke ändert seine Größe bei festem Seitenverhältnis. Der
+  Kindbildmodus übernimmt das Bildformat. Im unabhängigen Modus kann
+  das Zielraster geändert werden. Zwei Finger steuern auch in diesem
+  Modus die Ansichtsvergrößerung.
+- Mittelpunkt X/Y und Breite können auch direkt als Dezimaltext
+  eingegeben werden. Punkt, Komma und Exponentialnotation sind erlaubt.
+  Texte bleiben bei Ansichtsänderungen erhalten. Bei einem vollständig
+  außen liegenden Kindbildausschnitt schlägt die Oberfläche den
+  unabhängigen Modus vor. Die Genauigkeitsanzeige zeigt den vom Server
+  ermittelten wirksamen Punktabstand und die Schrittweiten.
+- Der gestrichelte Referenzrahmen zeigt den Bereich des ausgewählten
+  Galeriebildes, wenn er vollständig im geöffneten Bild liegt. **R**
+  außerhalb von Eingabefeldern oder der Schalter **Referenzrahmen**
+  blendet ihn ein oder aus. Der durchgezogene Auswahlrahmen ist unabhängig.
+
+Die browserseitige Geometrie funktioniert über die lokale HTTP-Adresse.
+Originale sowie Job- und Ergebnisdaten bleiben bei diesen Bedienhandlungen
+unverändert. Die [4-E-Prüfungen](stufe-4/implementierungsnachweis-4e.md)
+beschreiben Großbild- und Gestenprüfung sowie die offenen Geräteprüfungen.
+
 ### Ergebnisablage und Jobrevision ab Stufe 4
 
 Für eine isolierte Installation den Entwicklungsbranch auschecken, Python ab
