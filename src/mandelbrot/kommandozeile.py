@@ -451,18 +451,20 @@ def _starte_server(werte) -> int:
             f"Für den Job-Server fehlt ein Paket ({fehler.name}). Bitte einmal "
             "'python -m pip install -r requirements.txt' aufrufen."
         ) from None
-    einstellungen.lege_ordner_an(werte)
     print(f"Job-Server startet auf Port {werte.port}. Beenden mit Strg+C.")
+    print(f"MandelManager an diesem PC: http://localhost:{werte.port}/")
     print(f"Testseite an diesem PC:  http://localhost:{werte.port}/docs")
     if werte.adresse in ("0.0.0.0", "::"):
         for adresse in _netzadressen():
             print(f"Testseite im Heimnetz:   http://{adresse}:{werte.port}/docs")
+            print(f"MandelManager im Heimnetz: http://{adresse}:{werte.port}/")
     else:
         print(f"Der Job-Server hört nur auf die Adresse {werte.adresse}.")
     sys.stdout.flush()
     try:
         uvicorn.run(
-            server.erzeuge_app(werte), host=werte.adresse, port=werte.port, log_level="warning"
+            server.erzeuge_app(werte), host=werte.adresse, port=werte.port, log_level="warning",
+            proxy_headers=False,
         )
     except KeyboardInterrupt:
         pass

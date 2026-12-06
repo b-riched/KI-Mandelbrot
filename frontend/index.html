@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>MandelManager</title>
+  </head>
+  <body>
+    <header class="kopf">
+      <a class="marke" href="/">MandelManager</a>
+      <a class="api" href="/docs">API-Dokumentation</a>
+    </header>
+    <main>
+      <section class="ansicht" aria-labelledby="anzeigetitel">
+        <h1 id="anzeigetitel">Bildansicht</h1>
+        <div id="bildflaeche" class="bildflaeche">
+          <p>Wähle ein Galeriebild aus und öffne es hier.</p>
+        </div>
+      </section>
+      <aside class="konsole" aria-label="Bedienkonsole">
+        <section class="auswahl" aria-labelledby="auswahltitel">
+          <h2 id="auswahltitel">Galerieauswahl</h2>
+          <p id="auswahlname">Kein Bild ausgewählt</p>
+          <button type="button" id="oeffnen" disabled>Bild öffnen</button>
+        </section>
+        <section class="galerie" aria-labelledby="galerietitel">
+          <div class="galeriekopf">
+            <h2 id="galerietitel">Galerie</h2>
+            <label for="serie">Serie</label>
+            <select id="serie"><option value="">Alle Bilder</option></select>
+            <label class="gruppierung"><input id="gruppieren" type="checkbox"> Nach Serie gruppieren</label>
+          </div>
+          <p id="status" role="status">Ergebnisse werden geladen …</p>
+          <div id="eintraege"></div>
+        </section>
+      </aside>
+    </main>
+    <noscript>Für die Galerie wird JavaScript benötigt.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

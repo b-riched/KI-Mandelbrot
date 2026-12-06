@@ -263,6 +263,8 @@ def test_ergebnisse_neueste_zuerst(werte, seite):
         "metadatenstatus": "regulär",
         "zeitquelle": "fertig",
         "relativer_zoomfaktor": None,
+        "schwelle": lauf["statistik"]["schwelle"],
+        "schwelle_automatisch": True,
     }
     assert kind["elternbild"] == "gesamt" and kind["raster"] == [48, 32]
     assert seite.get(kind["bild"]).status_code == 200
@@ -390,9 +392,12 @@ def test_zustand_mit_altem_lebenszeichen(werte, seite):
 # -------------------------------------------------- Testseite und Rahmen
 
 
-def test_startseite_leitet_auf_die_testseite(seite):
+def test_startseite_ohne_build_verweist_auf_die_testseite(werte, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "_WEBAPP", tmp_path / "Frontend-fehlt")
+    seite = TestClient(server.erzeuge_app(werte))
     antwort = seite.get("/")
-    assert antwort.status_code in (302, 307) and antwort.headers["location"] == "/docs"
+    assert antwort.status_code == 200 and 'href="/docs"' in antwort.text
+    assert "noch nicht gebaut" in antwort.text
     assert seite.get("/docs").status_code == 200
 
 

@@ -7,7 +7,6 @@ _JOBS/neu frei und schreibt ins Protokoll. Nur dieses Modul braucht fastapi.
 from __future__ import annotations
 
 import hashlib
-import io
 import logging
 import tempfile
 import threading
@@ -15,16 +14,18 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from decimal import Decimal, DecimalException
 from pathlib import Path
+from time import monotonic
 from typing import Any
 from urllib.parse import quote
 
 from fastapi import Body, FastAPI, Request
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
-from PIL import Image
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
+from starlette.staticfiles import StaticFiles
 
-from . import __version__, ablage, arbeiter, ergebnisse, jobs, protokoll, warteschlange
+from . import __version__, ablage, arbeiter, ergebnisse, jobs, protokoll, vorschauen, warteschlange, webschutz
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 from .typen import Eingabefehler
 
@@ -36,12 +37,18 @@ _BEISPIEL = {
     "groesse": "fullhd",
 }
 _BESCHREIBUNG = (
-    "Testseite des Job-Servers. Sie ersetzt bis Stufe 4 die Bedienoberfläche.\n\n"
+    "Schnittstellen des KI-Mandelbrot-Job-Servers.\n\n"
     "Einen Aufruf aufklappen, auf **Try it out** und dann auf **Execute** tippen. "
     "Mit `POST /api/jobs` planen und separat mit "
     "`POST /api/jobs/{name}/freigeben` freigeben. "
     "Ein fertiges Bild zeigt der Aufruf `/api/ergebnisse/{name}/bild.png`."
 )
+_WEBAPP = Path(__file__).with_name("mandelmanager")
+_OHNE_BUILD = """<!doctype html><html lang="de"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MandelManager</title><main><h1>MandelManager</h1>
+<p>Die Weboberfläche wurde noch nicht gebaut. Die API ist verfügbar.</p>
+<p><a href="/docs">API-Dokumentation öffnen</a></p></main></html>"""
 
 
 class _Antwortfehler(Exception):
@@ -142,10 +149,13 @@ def _serienname(einstellungen: Einstellungen, angaben: dict) -> str:
 # --------------------------------------------------------------- Ergebnisse
 
 
-def _loese_ergebnis(einstellungen: Einstellungen, name: str) -> ergebnisse.Ergebnis:
+def _loese_ergebnis(einstellungen: Einstellungen, name: str,
+                    bestand: ergebnisse.Bestand | None = None) -> ergebnisse.Ergebnis:
     ablage.pruefe_name(name)
     try:
-        return ergebnisse.erfasse(einstellungen.ergebnisse).aufloesen(name)
+        if bestand is None:
+            bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        return bestand.aufloesen(name)
     except ergebnisse.Aufloesungsfehler as fehler:
         raise _Antwortfehler(fehler.status, f"Ergebnis '{name}': {fehler}") from fehler
 
@@ -184,7 +194,7 @@ def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: st
             zeitpunkt = _zeittext((ordner / ablage.DATEI_BESCHREIBUNG).stat().st_mtime)
             zeitquelle = "datei"
         datetime.fromisoformat(zeitpunkt)
-        return {
+        eintrag = {
             "name": ordner.name,
             "raster": beschreibung.get("raster"),
             "elternbild": job.get("elternbild"),
@@ -196,6 +206,15 @@ def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: st
             "vorschau": f"{_adresse_ergebnis(ordner.name)}/vorschau.png",
             "relativer_zoomfaktor": _zoomfaktor(bestand, beschreibung, job.get("elternbild")),
         }
+        statistik = beschreibung.get("statistik")
+        if isinstance(statistik, dict):
+            schwelle = statistik.get("schwelle")
+            automatisch = statistik.get("schwelle_automatisch")
+            if type(schwelle) is int and schwelle >= 0:
+                eintrag["schwelle"] = schwelle
+            if type(automatisch) is bool:
+                eintrag["schwelle_automatisch"] = automatisch
+        return eintrag
     except (OSError, ValueError, TypeError, AttributeError):
         return _ergebnis(bestand, bild, "Ungültige Zeitangaben.")
 
@@ -238,8 +257,25 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
         description=_BESCHREIBUNG,
         version=__version__,
         lifespan=lebenslauf,
+        docs_url=None,
         redoc_url=None,
     )
+    index = _WEBAPP / "index.html"
+    assets = _WEBAPP / "assets"
+    if index.is_file() and assets.is_dir():
+        app.mount("/_mm/assets", StaticFiles(directory=assets), name="mandelmanager-assets")
+    app.middleware("http")(webschutz.pruefe)
+    cache = vorschauen.Vorschauen()
+    lesesicht = None
+    lesesperre = threading.Lock()
+
+    def vorschau_sicht():
+        nonlocal lesesicht
+        with lesesperre:
+            if lesesicht is None or monotonic() - lesesicht[0] >= 2:
+                bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+                lesesicht = monotonic(), bestand
+            return lesesicht[1]
 
     @app.exception_handler(Eingabefehler)
     async def bei_eingabefehler(request: Request, fehler: Eingabefehler):
@@ -268,7 +304,26 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def startseite():
-        return RedirectResponse("/docs")
+        header = {**webschutz.UI_HEADER, "Cache-Control": "no-store"}
+        if index.is_file() and assets.is_dir():
+            return FileResponse(index, media_type="text/html", headers=header)
+        return HTMLResponse(_OHNE_BUILD, headers=header)
+
+    @app.get("/docs", include_in_schema=False)
+    def api_dokumentation():
+        if index.is_file() and (assets / "swagger-ui-bundle.js").is_file():
+            return get_swagger_ui_html(
+                openapi_url="/openapi.json", title="KI-Mandelbrot – API",
+                swagger_js_url="/_mm/assets/swagger-ui-bundle.js",
+                swagger_css_url="/_mm/assets/swagger-ui.css",
+                swagger_favicon_url="data:,",
+                swagger_ui_parameters={"validatorUrl": None},
+            )
+        return HTMLResponse("""<!doctype html><html lang="de"><meta charset="utf-8">
+<title>KI-Mandelbrot – API</title><h1>API-Dokumentation</h1>
+<p><a href="/openapi.json">OpenAPI-Beschreibung mit allen Aufrufen</a></p>
+<p>Die interaktive Dokumentation ist nach dem Frontend-Build verfügbar.</p></html>""",
+                            headers=webschutz.UI_HEADER)
 
     @app.get("/api/zustand", summary="Zustand: Jobs je Stand, Ergebnisse, Arbeiter")
     def zustand():
@@ -437,7 +492,10 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/api/ergebnisse", summary="Alle Ergebnisse, neueste zuerst")
     def liste_ergebnisse():
+        nonlocal lesesicht
         bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        with lesesperre:
+            lesesicht = monotonic(), bestand
         eintraege = [
             _ergebnis(bestand, bild, "Mehrdeutiger Ergebnisname."
                       if len(bilder) > 1 or name in bestand.konflikte else bild.fehler)
@@ -449,7 +507,10 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
             if e["zeitpunkt"] else float("-inf"),
             reverse=True,
         )
-        return JSONResponse(geordnet, headers={"X-Ergebnis-Teilsicht": "ja"} if bestand.teilsicht else {})
+        header = {"Cache-Control": "no-store"}
+        if bestand.teilsicht:
+            header["X-Ergebnis-Teilsicht"] = "ja"
+        return JSONResponse(geordnet, headers=header)
 
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):
@@ -467,19 +528,16 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/api/ergebnisse/{name}/vorschau.png", summary="Ergebnisvorschau")
     def zeige_vorschau(name: str):
-        ergebnis = _loese_ergebnis(einstellungen, name)
-        ausgabe = io.BytesIO()
         try:
-            with Image.open(ergebnis.ordner / ablage.DATEI_BILD) as bild:
-                raster = ergebnis.beschreibung.get("raster")
-                if raster is not None and list(bild.size) != raster:
-                    raise ValueError("Bildgröße und Raster stimmen nicht überein.")
-                bild.thumbnail((320, 320), Image.Resampling.LANCZOS)
-                bild.save(ausgabe, format="PNG")
-        except PermissionError as fehler:
-            raise _Antwortfehler(503, "Das Bild ist nicht lesbar.") from fehler
-        except (OSError, ValueError, Image.DecompressionBombError) as fehler:
-            raise _Antwortfehler(409, "Aus dem Bild kann keine Vorschau erzeugt werden.") from fehler
-        return Response(ausgabe.getvalue(), media_type="image/png")
+            ergebnis = _loese_ergebnis(einstellungen, name, vorschau_sicht())
+        except _Antwortfehler as fehler:
+            if fehler.status != 404:
+                raise
+            ergebnis = _loese_ergebnis(einstellungen, name)
+        try:
+            daten = cache.lies(ergebnis.ordner / ablage.DATEI_BILD, ergebnis.beschreibung.get("raster"))
+        except vorschauen.Vorschaufehler as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        return Response(daten, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
     return app
