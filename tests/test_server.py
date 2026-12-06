@@ -412,6 +412,7 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/jobs/{name}",
         "/api/jobs/{name}/freigeben",
         "/api/jobs/{name}/verwerfen",
+        "/api/validiere-ausschnitt",
         "/api/zustand",
     ]
     assert sorted(wege["/api/jobs"]) == ["get", "post"]

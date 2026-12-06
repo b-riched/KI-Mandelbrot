@@ -1,6 +1,7 @@
 import './stil.css';
 import { filtere, Galerie, gruppiere, id, schwellentext } from './galerie.ts';
 import type { Ergebnis } from './galerie.ts';
+import { Bildansicht } from './bildansicht.ts';
 
 const modell = new Galerie();
 const element = <K extends HTMLElement>(name: string) => document.getElementById(name) as K;
@@ -10,7 +11,7 @@ const status = element('status');
 const liste = element('eintraege');
 const auswahlname = element('auswahlname');
 const oeffnen = element<HTMLButtonElement>('oeffnen');
-const bildflaeche = element('bildflaeche');
+const bildansicht = new Bildansicht();
 const anzeigetitel = element('anzeigetitel');
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const karten = new Map<string, { karte: HTMLElement; wert: string }>();
@@ -29,6 +30,8 @@ function zeigeAuswahl(): void {
   const bild = modell.gewaehlt;
   auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
   oeffnen.disabled = bild?.metadatenstatus !== 'regulär';
+  bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär'
+    ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
   for (const { karte } of karten.values()) {
     karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
   }
@@ -43,6 +46,12 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
   knopf.addEventListener('click', () => {
     modell.auswahl = id(bild);
     zeigeAuswahl();
+  });
+  knopf.addEventListener('dblclick', (event) => {
+    event.preventDefault();
+    modell.auswahl = id(bild);
+    zeigeAuswahl();
+    oeffneBild();
   });
   const vorschau = document.createElement('div');
   vorschau.className = 'vorschau';
@@ -124,13 +133,7 @@ function oeffneBild(): void {
   const bild = modell.oeffneAuswahl();
   if (!bild) return;
   anzeigetitel.textContent = bild.name;
-  const img = document.createElement('img');
-  img.alt = bild.name;
-  img.addEventListener('error', () => {
-    if (modell.geoeffnet === bild) img.replaceWith(text('p', 'Das Originalbild konnte nicht geöffnet werden.'));
-  });
-  img.src = bildadresse(bild, 'bild.png');
-  bildflaeche.replaceChildren(img);
+  bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`);
 }
 
 let stand: string | undefined;

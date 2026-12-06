@@ -1,0 +1,391 @@
+import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten,
+  liesGeometrie, matheZuBild, rand, schneidet, Zahl, zentriere, zoome } from './geometrie.ts';
+import type { Ansicht, Bereich, Geometrie, Punkt, Raster } from './geometrie.ts';
+
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const abstand = (a: Punkt, b: Punkt) => Math.hypot(a.x - b.x, a.y - b.y);
+const zwischen = (a: Punkt, b: Punkt): Punkt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const halb = new Zahl(2n);
+type Rechteck = { l: number; o: number; r: number; u: number };
+type Mathepunkt = { x: Zahl; y: Zahl };
+
+export class Bildansicht {
+  private readonly canvas = el<HTMLCanvasElement>('leinwand');
+  private readonly ctx = this.canvas.getContext('2d');
+  private readonly flaeche = el('bildflaeche');
+  private readonly bildmeldung = el('bildmeldung');
+  private readonly rahmenmeldung = el('rahmenmeldung');
+  private readonly diagnose = el('genauigkeit');
+  private readonly referenzWahl = el<HTMLInputElement>('referenz');
+  private readonly modus = el<HTMLSelectElement>('modus');
+  private readonly geste = el<HTMLSelectElement>('geste');
+  private readonly format = el<HTMLInputElement>('format');
+  private readonly x = el<HTMLInputElement>('mitte-x');
+  private readonly y = el<HTMLInputElement>('mitte-y');
+  private readonly breite = el<HTMLInputElement>('breite');
+  private img?: HTMLImageElement;
+  private geometrie?: Geometrie;
+  private auswahl?: Bereich;
+  private referenz?: Bereich;
+  private vorschlag?: Bereich;
+  private referenzName?: string;
+  private referenzAnfrage?: AbortController;
+  private bildAnfrage?: AbortController;
+  private validierung?: AbortController;
+  private zeitgeber?: number;
+  private zeichnung?: number;
+  private a: Ansicht = { x: 0, y: 0, faktor: 1 };
+  private fit = true;
+  private pointer = new Map<number, Punkt>();
+  private aktion?: { start: Punkt; ansicht: Ansicht; anker?: Mathepunkt; bewegt?: Bereich; aktiv?: boolean };
+  private pinch?: { anker: Punkt; abstand: number; ansicht: Ansicht };
+
+  constructor() {
+    new ResizeObserver(() => {
+      if (this.fit && this.img?.naturalWidth) this.einpassen();
+      this.zeichnen();
+    }).observe(this.flaeche);
+    el('fit').addEventListener('click', () => this.einpassen());
+    el('original').addEventListener('click', () => this.einpassen(1));
+    el('zoom-plus').addEventListener('click', () => this.zoom(this.mitte(), 1.25));
+    el('zoom-minus').addEventListener('click', () => this.zoom(this.mitte(), .8));
+    this.referenzWahl.addEventListener('change', () => this.zeichnen());
+    document.addEventListener('keydown', (event) => {
+      if (event.key.toLowerCase() === 'r' && event.target instanceof HTMLElement
+          && !event.target.closest('input, textarea, select, [contenteditable]')
+          && !el<HTMLFieldSetElement>('ansicht-bedienung').disabled) {
+        this.referenzWahl.checked = !this.referenzWahl.checked;
+        this.zeichnen();
+      }
+    });
+    for (const feld of [this.x, this.y, this.breite, this.format]) {
+      feld.addEventListener('input', () => this.numerisch());
+    }
+    this.modus.addEventListener('change', () => {
+      el('formatwahl').hidden = this.modus.value === 'kind';
+      this.numerisch();
+    });
+    this.canvas.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      this.zoom(this.position(event), Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) / 230));
+    }, { passive: false });
+    this.canvas.addEventListener('pointerdown', (event) => this.start(event));
+    this.canvas.addEventListener('pointermove', (event) => this.bewege(event));
+    this.canvas.addEventListener('pointerup', (event) => this.ende(event, true));
+    this.canvas.addEventListener('pointercancel', (event) => this.ende(event, false));
+    this.canvas.addEventListener('lostpointercapture', (event) => this.ende(event, false));
+  }
+
+  oeffne(name: string, basis: string): void {
+    this.img?.remove();
+    this.bildAnfrage?.abort();
+    this.validierung?.abort();
+    window.clearTimeout(this.zeitgeber);
+    this.geometrie = this.auswahl = this.vorschlag = undefined;
+    this.aktion = this.pinch = undefined;
+    this.pointer.clear();
+    this.x.value = this.y.value = this.breite.value = '';
+    this.rahmenmeldung.textContent = this.diagnose.textContent = '';
+    this.bildmeldung.textContent = 'Originalbild wird geladen …';
+    this.canvas.hidden = true;
+    el<HTMLFieldSetElement>('ansicht-bedienung').disabled = true;
+    el<HTMLFieldSetElement>('auswahl-bedienung').disabled = true;
+    const img = document.createElement('img');
+    this.img = img;
+    img.hidden = true;
+    img.alt = name;
+    this.flaeche.append(img);
+    const controller = new AbortController();
+    this.bildAnfrage = controller;
+    img.addEventListener('load', () => {
+      if (this.img !== img) return;
+      this.bildmeldung.textContent = '';
+      this.canvas.hidden = false;
+      el<HTMLFieldSetElement>('ansicht-bedienung').disabled = false;
+      this.einpassen();
+      void this.metadaten(basis, controller.signal).then((g) => {
+        if (this.img !== img) return;
+        if (g.raster.b !== img.naturalWidth || g.raster.h !== img.naturalHeight) throw new Error();
+        this.geometrie = g;
+        el<HTMLFieldSetElement>('auswahl-bedienung').disabled = false;
+        this.zeichnen();
+      }).catch(() => {
+        if (this.img === img) this.rahmenmeldung.textContent = 'Bildgeometrie fehlt oder passt nicht zum Original.';
+      });
+    });
+    img.addEventListener('error', () => {
+      if (this.img === img) this.bildmeldung.textContent = 'Das Original-PNG ist nicht verfügbar oder kann nicht dekodiert werden.';
+    });
+    img.src = basis + '/bild.png';
+  }
+
+  waehleReferenz(basis?: string): void {
+    if (this.referenzName === basis) return;
+    this.referenzName = basis;
+    this.referenzAnfrage?.abort();
+    this.referenz = undefined;
+    this.zeichnen();
+    if (!basis) return;
+    const controller = new AbortController();
+    this.referenzAnfrage = controller;
+    void this.metadaten(basis, controller.signal).then((g) => {
+      if (controller.signal.aborted) return;
+      this.referenz = g.mitte;
+      this.zeichnen();
+    }).catch(() => {});
+  }
+
+  private async metadaten(basis: string, signal: AbortSignal): Promise<Geometrie> {
+    const antwort = await fetch(basis, { signal });
+    if (!antwort.ok) throw new Error();
+    return liesGeometrie(await antwort.json());
+  }
+
+  private flaechenmass(): Raster {
+    return { b: this.canvas.clientWidth, h: this.canvas.clientHeight };
+  }
+
+  private position(event: MouseEvent): Punkt {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: event.clientX - r.left, y: event.clientY - r.top };
+  }
+
+  private mitte(): Punkt {
+    const f = this.flaechenmass();
+    return { x: f.b / 2, y: f.h / 2 };
+  }
+
+  private einpassen(faktor?: number): void {
+    if (!this.img?.naturalWidth) return;
+    const f = this.flaechenmass();
+    if (!f.b || !f.h) return;
+    this.fit = faktor === undefined;
+    this.a = zentriere(f, { b: this.img.naturalWidth, h: this.img.naturalHeight }, faktor);
+    this.zeichnen();
+  }
+
+  private zoom(anker: Punkt, verh: number, von = this.a, nach = anker): void {
+    const faktor = Math.min(64, Math.max(Math.min(.001, von.faktor), von.faktor * verh));
+    this.a = zoome(von, anker, faktor);
+    this.a.x += nach.x - anker.x;
+    this.a.y += nach.y - anker.y;
+    this.fit = false;
+    this.zeichnen();
+  }
+
+  private zielraster(): Raster {
+    if (!this.geometrie) throw new RangeError('Bildgeometrie nicht verfügbar.');
+    if (this.modus.value === 'kind') return this.geometrie.raster;
+    const m = /^([0-9]{1,5})\s*[x×]\s*([0-9]{1,5})$/i.exec(this.format.value.trim());
+    if (!m || [Number(m[1]), Number(m[2])].some(n => n < 16 || n > 10000)) {
+      throw new RangeError('Zielraster: Breite und Höhe von 16 bis 10.000 Pixeln eingeben.');
+    }
+    return { b: Number(m[1]), h: Number(m[2]) };
+  }
+
+  private numerisch(): void {
+    const texte = { mitte_x: this.x.value, mitte_y: this.y.value, breite: this.breite.value };
+    this.validierung?.abort();
+    window.clearTimeout(this.zeitgeber);
+    this.diagnose.textContent = '';
+    this.auswahl = undefined;
+    if (!this.geometrie || Object.values(texte).every(t => !t.trim())) {
+      this.rahmenmeldung.textContent = '';
+      this.zeichnen();
+      return;
+    }
+    try {
+      const raster = this.zielraster();
+      this.auswahl = ausschnitt(texte.mitte_x, texte.mitte_y, texte.breite, raster);
+      const bild = this.geometrie.mitte;
+      this.rahmenmeldung.textContent = !schneidet(this.auswahl, bild)
+        ? (this.modus.value === 'kind'
+          ? 'Keine positive Überdeckung. Für diesen Ausschnitt „Unabhängig“ wählen.'
+          : 'Der numerische Ausschnitt liegt außerhalb des Anzeigebildes.')
+        : (!enthalten(this.auswahl, bild) ? 'Ein Teil des Ausschnitts liegt außerhalb des Bildes.' : '');
+      this.diagnose.textContent = 'Rechengenauigkeit wird geprüft …';
+      const controller = new AbortController();
+      this.validierung = controller;
+      this.zeitgeber = window.setTimeout(() => {
+        void this.pruefe({ ...texte, groesse: `${raster.b}x${raster.h}` }, controller.signal);
+      }, 250);
+    } catch (fehler) {
+      this.rahmenmeldung.textContent = fehler instanceof Error ? fehler.message : 'Eingaben prüfen.';
+    }
+    this.zeichnen();
+  }
+
+  private async pruefe(angaben: Record<string, string>, signal: AbortSignal): Promise<void> {
+    try {
+      const antwort = await fetch('/api/validiere-ausschnitt', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(angaben), signal,
+      });
+      const daten = await antwort.json();
+      if (signal.aborted) return;
+      if (!antwort.ok) {
+        this.diagnose.textContent = daten.fehler ?? 'Berechnung mit diesem Ausschnitt nicht möglich.';
+        return;
+      }
+      const wert = (name: string) => daten[name] ?? 'nicht darstellbar';
+      this.diagnose.textContent = [
+        ...daten.warnungen,
+        `Wirksame Mitte X/Y: ${wert('mitte_x')} / ${wert('mitte_y')}. Punktabstand: ${wert('punktabstand')}.`,
+        `Effektive Breite: ${wert('effektive_breite')}. Schrittweite X/Y: ${wert('schritt_x')} / ${wert('schritt_y')}.`,
+        `Punktabstand in Schritten X/Y: ${wert('punkte_pro_schritt_x')} / ${wert('punkte_pro_schritt_y')}.`,
+      ].join(' ');
+    } catch {
+      if (!signal.aborted) this.diagnose.textContent = 'Rechengenauigkeit konnte nicht geprüft werden.';
+    }
+  }
+
+  private mathe(p: Punkt): Mathepunkt {
+    return bildZuMathe(ansichtZuBild(p, this.a), this.geometrie!);
+  }
+
+  private rechteck(b: Bereich): Rechteck {
+    const { links, rechts, unten, oben } = rand(b), g = this.geometrie!;
+    const eins = bildZuAnsicht(matheZuBild(links, unten, g), this.a);
+    const zwei = bildZuAnsicht(matheZuBild(rechts, oben, g), this.a);
+    return { l: eins.x, r: zwei.x, o: Math.min(eins.y, zwei.y), u: Math.max(eins.y, zwei.y) };
+  }
+
+  private start(event: PointerEvent): void {
+    if (event.button !== 0 || !this.img?.naturalWidth || this.pointer.size >= 2) return;
+    const p = this.position(event);
+    this.pointer.set(event.pointerId, p);
+    this.canvas.setPointerCapture(event.pointerId);
+    const [eins, zwei] = this.pointer.values();
+    if (zwei) {
+      this.vorschlag = this.aktion = undefined;
+      this.pinch = { anker: zwischen(eins, zwei), abstand: Math.max(1, abstand(eins, zwei)), ansicht: this.a };
+      this.zeichnen();
+    } else {
+      this.aktion = { start: p, ansicht: this.a };
+      if (this.geste.value === 'rahmen' && this.geometrie) {
+        const auswahl = this.auswahl;
+        if (auswahl) {
+          const r = this.rechteck(auswahl);
+          for (const x of [r.l, r.r]) for (const y of [r.o, r.u]) {
+            if (abstand(p, { x, y }) < 22) {
+              this.aktion.anker = this.mathe({ x: x === r.l ? r.r : r.l, y: y === r.o ? r.u : r.o });
+              return;
+            }
+          }
+          if (p.x > r.l && p.x < r.r && p.y > r.o && p.y < r.u) {
+            this.aktion.bewegt = auswahl;
+            return;
+          }
+        }
+        this.aktion.anker = this.mathe(p);
+      }
+    }
+  }
+
+  private bewege(event: PointerEvent): void {
+    if (!this.pointer.has(event.pointerId)) return;
+    const p = this.position(event);
+    this.pointer.set(event.pointerId, p);
+    const [eins, zwei] = this.pointer.values();
+    if (this.pinch && zwei) {
+      this.zoom(this.pinch.anker, abstand(eins, zwei) / this.pinch.abstand,
+        this.pinch.ansicht, zwischen(eins, zwei));
+      return;
+    }
+    const s = this.aktion;
+    if (!s || (!s.aktiv && abstand(p, s.start) < 3)) return;
+    s.aktiv = true;
+    if (s.anker || s.bewegt) {
+      try {
+        const m = this.mathe(p);
+        if (s.bewegt) {
+          const start = this.mathe(s.start);
+          this.vorschlag = { ...s.bewegt, x: s.bewegt.x.plus(m.x.minus(start.x)),
+            y: s.bewegt.y.plus(m.y.minus(start.y)) };
+        } else if (s.anker) {
+          const r = this.zielraster(), form = new Zahl(BigInt(r.h), BigInt(r.b));
+          const dx = m.x.minus(s.anker.x), dy = m.y.minus(s.anker.y);
+          const yBreite = dy.abs().durch(form);
+          const b = dx.abs().cmp(yBreite) > 0n ? dx.abs() : yBreite;
+          const h = b.mal(form);
+          this.vorschlag = { b, h,
+            x: s.anker.x.plus(dx.n < 0n ? new Zahl(-b.n,b.d).durch(halb) : b.durch(halb)),
+            y: s.anker.y.plus(dy.n < 0n ? new Zahl(-h.n,h.d).durch(halb) : h.durch(halb)),
+          };
+        }
+      } catch {
+        this.vorschlag = undefined;
+      }
+    } else {
+      this.a = { ...s.ansicht, x: s.ansicht.x + p.x - s.start.x, y: s.ansicht.y + p.y - s.start.y };
+      this.fit = false;
+    }
+    this.zeichnen();
+  }
+
+  private ende(event: PointerEvent, behalten: boolean): void {
+    if (!this.pointer.delete(event.pointerId)) return;
+    const v = this.vorschlag;
+    this.aktion = this.vorschlag = this.pinch = undefined;
+    if (behalten && v && this.geometrie) {
+      if (schneidet(v, this.geometrie.mitte)) {
+        const g = this.geometrie;
+        const dx = g.mitte.b.durch(Zahl.lies(String(g.raster.b * this.a.faktor)));
+        const dy = g.mitte.h.durch(Zahl.lies(String(g.raster.h * this.a.faktor)));
+        const darstellung = (wert: Zahl, schritt: Zahl) =>
+          wert.text(Math.min(220, Math.max(1, wert.ordnung() - schritt.ordnung() + 3)));
+        this.x.value = darstellung(v.x, dx);
+        this.y.value = darstellung(v.y, dy);
+        this.breite.value = darstellung(v.b, dx);
+        this.numerisch();
+      } else {
+        this.rahmenmeldung.textContent = 'Grafischer Ausschnitt braucht eine positive Überdeckung.';
+      }
+    }
+    this.zeichnen();
+  }
+
+  private zeichnen(): void {
+    if (this.zeichnung !== undefined) return;
+    this.zeichnung = requestAnimationFrame(() => {
+      this.zeichnung = undefined;
+      const c = this.ctx, img = this.img;
+      if (!c || !img?.naturalWidth || this.canvas.hidden) return;
+      const f = this.flaechenmass(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!f.b || !f.h) return;
+      const b = Math.round(f.b * dpr), h = Math.round(f.h * dpr);
+      if (this.canvas.width !== b || this.canvas.height !== h) {
+        this.canvas.width = b; this.canvas.height = h;
+      }
+      c.setTransform(b / f.b, 0, 0, h / f.h, 0, 0);
+      c.clearRect(0, 0, f.b, f.h);
+      const bildB = img.naturalWidth * this.a.faktor, bildH = img.naturalHeight * this.a.faktor;
+      try {
+        c.drawImage(img, this.a.x, this.a.y, bildB, bildH);
+      } catch {
+        this.bildmeldung.textContent = 'Das Original-PNG ist zu groß für die aktuelle Browseransicht.';
+        return;
+      }
+      if (!this.geometrie) return;
+      c.save();
+      c.beginPath(); c.rect(this.a.x, this.a.y, bildB, bildH); c.clip();
+      if (this.referenz && this.referenzWahl.checked && enthalten(this.referenz, this.geometrie.mitte)) {
+        this.rahmen(c, this.rechteck(this.referenz), '#59e2ff', false);
+      }
+      const ausw = this.vorschlag ?? this.auswahl;
+      if (ausw) this.rahmen(c, this.rechteck(ausw),
+        schneidet(ausw, this.geometrie.mitte) ? '#ffd178' : '#ff8484', true);
+      c.restore();
+    });
+  }
+
+  private rahmen(c: CanvasRenderingContext2D, r: Rechteck, farbe: string, auswahl: boolean): void {
+    const limit = (n: number) => Math.min(100000, Math.max(-100000, n));
+    const l = limit(r.l), o = limit(r.o), rechts = limit(r.r), unten = limit(r.u);
+    c.lineWidth = 2;
+    c.strokeStyle = c.fillStyle = farbe;
+    c.setLineDash(auswahl ? [] : [7, 4]);
+    c.strokeRect(l, o, rechts - l, unten - o);
+    if (auswahl) for (const x of [l,rechts]) for (const y of [o,unten]) c.fillRect(x-4,y-4,8,8);
+  }
+}

@@ -9,20 +9,49 @@
   <body>
     <header class="kopf">
       <a class="marke" href="/">MandelManager</a>
+      <button type="button" id="oeffnen" disabled>Bild öffnen</button>
       <a class="api" href="/docs">API-Dokumentation</a>
     </header>
     <main>
       <section class="ansicht" aria-labelledby="anzeigetitel">
         <h1 id="anzeigetitel">Bildansicht</h1>
+        <fieldset id="ansicht-bedienung" disabled class="werkzeuge">
+          <legend>Ansicht</legend>
+          <button type="button" id="fit">Einpassen</button>
+          <button type="button" id="original">Originalgröße</button>
+          <button type="button" id="zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="zoom-minus" aria-label="Verkleinern">−</button>
+          <label><input id="referenz" type="checkbox" checked> Referenzrahmen (R)</label>
+        </fieldset>
         <div id="bildflaeche" class="bildflaeche">
-          <p>Wähle ein Galeriebild aus und öffne es hier.</p>
+          <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
+          <p id="bildmeldung" role="status">Wähle ein Galeriebild aus und öffne es hier.</p>
         </div>
       </section>
       <aside class="konsole" aria-label="Bedienkonsole">
         <section class="auswahl" aria-labelledby="auswahltitel">
           <h2 id="auswahltitel">Galerieauswahl</h2>
           <p id="auswahlname">Kein Bild ausgewählt</p>
-          <button type="button" id="oeffnen" disabled>Bild öffnen</button>
+        </section>
+        <section class="entwurf" aria-labelledby="entwurftitel">
+          <h2 id="entwurftitel">Ausschnitt</h2>
+          <fieldset id="auswahl-bedienung" disabled>
+            <legend>Rahmen bearbeiten</legend>
+            <label>Geste
+              <select id="geste"><option value="pan">Bild verschieben</option><option value="rahmen">Rahmen bearbeiten</option></select>
+            </label>
+            <label>Berechnung
+              <select id="modus"><option value="kind">Kindbild</option><option value="frei">Unabhängig</option></select>
+            </label>
+            <label id="formatwahl" hidden>Zielraster
+              <input id="format" type="text" value="1920x1080" maxlength="24" autocomplete="off">
+            </label>
+            <label>Mittelpunkt X <input id="mitte-x" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
+            <label>Mittelpunkt Y <input id="mitte-y" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
+            <label>Mathematische Breite <input id="breite" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
+          </fieldset>
+          <p id="rahmenmeldung" role="status"></p>
+          <p id="genauigkeit" role="status"></p>
         </section>
         <section class="galerie" aria-labelledby="galerietitel">
           <div class="galeriekopf">

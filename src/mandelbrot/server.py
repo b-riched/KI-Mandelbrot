@@ -26,6 +26,7 @@ from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 
 from . import __version__, ablage, arbeiter, ergebnisse, jobs, protokoll, vorschauen, warteschlange, webschutz
+from . import praezision
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 from .typen import Eingabefehler
 
@@ -312,18 +313,26 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
     @app.get("/docs", include_in_schema=False)
     def api_dokumentation():
         if index.is_file() and (assets / "swagger-ui-bundle.js").is_file():
-            return get_swagger_ui_html(
+            swagger = get_swagger_ui_html(
                 openapi_url="/openapi.json", title="KI-Mandelbrot – API",
                 swagger_js_url="/_mm/assets/swagger-ui-bundle.js",
                 swagger_css_url="/_mm/assets/swagger-ui.css",
                 swagger_favicon_url="data:,",
                 swagger_ui_parameters={"validatorUrl": None},
             )
+            return HTMLResponse(swagger.body.replace(
+                b"<body>", b'<body><nav><a href="/">Zum MandelManager</a></nav>', 1,
+            ))
         return HTMLResponse("""<!doctype html><html lang="de"><meta charset="utf-8">
 <title>KI-Mandelbrot – API</title><h1>API-Dokumentation</h1>
+<p><a href="/">Zum MandelManager</a></p>
 <p><a href="/openapi.json">OpenAPI-Beschreibung mit allen Aufrufen</a></p>
 <p>Die interaktive Dokumentation ist nach dem Frontend-Build verfügbar.</p></html>""",
                             headers=webschutz.UI_HEADER)
+
+    @app.post("/api/validiere-ausschnitt", summary="Schreibfreie Genauigkeitsprüfung eines Ausschnitts")
+    def validiere_ausschnitt(angaben: dict[str, Any] = Body(...)):
+        return praezision.validiere(angaben)
 
     @app.get("/api/zustand", summary="Zustand: Jobs je Stand, Ergebnisse, Arbeiter")
     def zustand():
