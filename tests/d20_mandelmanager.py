@@ -7,6 +7,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 from contextlib import ExitStack
 from pathlib import Path
@@ -74,13 +75,25 @@ def stelle_bereit(projekt: Path):
         verbindung.bind(("127.0.0.1", 0))
         verbindung.listen()
         port = verbindung.getsockname()[1]
-        (projekt / "port.txt").write_text(str(port), encoding="ascii")
-        uvicorn.Server(uvicorn.Config(app, log_level="warning", proxy_headers=False)).run(
-            sockets=[verbindung],
-        )
+        instanz = uvicorn.Server(uvicorn.Config(app, log_level="warning", proxy_headers=False))
+        stop = projekt / "stop"
+
+        def steuerung():
+            while not instanz.started and not stop.exists():
+                time.sleep(0.05)
+            if instanz.started:
+                bereit = projekt / "server.teil"
+                bereit.write_text(json.dumps({"port": port, "pid": os.getpid()}), encoding="ascii")
+                bereit.rename(projekt / "server.json")
+            while not stop.exists():
+                time.sleep(0.05)
+            instanz.should_exit = True
+
+        threading.Thread(target=steuerung, daemon=True).start()
+        instanz.run(sockets=[verbindung])
 
 
-def peak_mib(prozess):
+def peak_mib(pid):
     class Speicher(ctypes.Structure):
         _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong)] + [
             (feld, ctypes.c_size_t) for feld in (
@@ -95,7 +108,7 @@ def peak_mib(prozess):
     kernel.CloseHandle.argtypes = [ctypes.c_void_p]
     info = Speicher()
     info.cb = ctypes.sizeof(info)
-    handle = kernel.OpenProcess(0x410, False, prozess.pid)
+    handle = kernel.OpenProcess(0x410, False, pid)
     if not handle:
         return None
     try:
@@ -135,13 +148,14 @@ def main():
                 cwd=installation, stdout=subprocess.DEVNULL,
             ) as prozess:
                 try:
-                    port = projekt / "port.txt"
+                    bereit = projekt / "server.json"
                     frist = time.monotonic() + 15
-                    while not port.is_file():
+                    while not bereit.is_file():
                         if prozess.poll() is not None or time.monotonic() > frist:
                             raise RuntimeError("Der isolierte HTTP-Server wurde nicht bereit.")
                         time.sleep(0.1)
-                    url = "http://127.0.0.1:" + port.read_text(encoding="ascii")
+                    serverdaten = json.loads(bereit.read_text(encoding="ascii"))
+                    url = f"http://127.0.0.1:{serverdaten['port']}"
                     messung = subprocess.run(
                         [str(args.node), "frontend/tools/d20.mjs", str(args.browser),
                          str(projekt / "Browser"), url, sys.executable, str(fall / "Neuzugang"),
@@ -149,10 +163,15 @@ def main():
                         check=True, stdout=subprocess.PIPE, timeout=180, encoding="utf-8",
                     )
                     daten = json.loads(messung.stdout)
-                    daten.update(lauf=index + 1, server_peak_mib=peak_mib(prozess))
+                    daten.update(lauf=index + 1, server_peak_mib=peak_mib(serverdaten["pid"]))
                     print(json.dumps(daten), flush=True)
                 finally:
-                    prozess.terminate()
+                    (projekt / "stop").touch()
+                    try:
+                        prozess.wait(timeout=15)
+                    except subprocess.TimeoutExpired:
+                        prozess.terminate()
+                        raise
             datenordner.pruefe()
 
 
