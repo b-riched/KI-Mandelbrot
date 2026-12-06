@@ -315,6 +315,62 @@ Erwartet sind HTTP 201 und `stand: geplant`. Die Namen `geplant`,
 `angelegt` und `freigegeben` sind als Anfragedaten unzulässig. Erst
 `POST /api/jobs/gesamt/freigeben` liefert HTTP 200 mit `stand: neu`.
 
+### MandelManager 4-D aufbauen und starten
+
+Im freigegebenen isolierten Checkout zuerst die Python-Umgebung wie oben
+einrichten. Für den Frontend-Build Node.js in der durch `frontend/.nvmrc`
+festgelegten Version verwenden. Aus der Projektwurzel unter PowerShell:
+
+```powershell
+Push-Location frontend
+try {
+    npm ci
+    npm test
+    npm run build
+} finally {
+    Pop-Location
+}
+.\.venv\Scripts\python.exe -m mandelbrot server
+```
+
+Die Konsole zeigt die Adresse des MandelManagers und den Zugang zu `/docs`.
+Im vertrauenswürdigen Heimnetz den vom Server ausgegebenen HTTP-Zugang über
+seine IP-Adresse verwenden. Auf demselben Rechner ist auch `localhost`
+zulässig. Der Browser lädt die Oberfläche vom Job-Server. Nach dem Build
+benötigt der Betrieb weder Node.js noch Internetzugang. Wenn der Build
+fehlt, zeigt die Startseite einen Hinweis. `/docs` bietet dann die
+OpenAPI-Beschreibung, nach dem Build auch Swagger UI aus lokalen Dateien.
+
+Die Galerie zeigt Einzel- und Serienbilder. Die Auswahl **Serie** filtert
+den Bestand. **Nach Serie gruppieren** ordnet die Treffer in Abschnitte.
+Ein Klick oder eine Tastaturauswahl auf einer Karte ändert die
+Galerieauswahl. **Bild öffnen** lädt ausdrücklich das Original in die
+Bildansicht. Die automatische Aktualisierung im Fünf-Sekunden-Takt erhält
+beide Zustände. Defekte Ergebnisse und unvollständige Sicht sind
+gekennzeichnet. Bildgeometrie, Ausschnittwahl und Job-Konsole folgen in
+späteren Arbeitspaketen.
+
+Vorschauen behalten ihr Seitenverhältnis und sind auf 320 Pixel an der
+längsten Kante begrenzt. Der Server erzeugt höchstens zwei gleichzeitig
+und speichert bis zu 512 Einträge mit insgesamt höchstens 16 MiB PNG-Daten
+im Arbeitsspeicher. Bei Bildänderungen wird die Vorschau neu erzeugt.
+PNG-Dateien über 64 MiB oder Bilder über 24 Millionen Pixel erhalten keine
+Vorschau. Das Original kann über die eigene Route aufgerufen werden.
+Originale und Ergebnisverzeichnisse erhalten keine Vorschaudateien.
+
+Der Server prüft Host und Ursprung schreibender API-Aufrufe. Aufrufe mit
+Inhalt benötigen `application/json`. CLI-Aufrufe ohne Origin und die
+bodylosen Freigabe- und Verwerfen-Aufrufe funktionieren weiterhin. Der
+Server ist für das vertrauenswürdige Heimnetz vorgesehen. Die
+Sicherheitsprüfung ersetzt keine Anmeldung.
+
+Für die Prüfung `npm test` im Ordner `frontend` und nach NB02
+`python -m pytest tests/test_stufe4_mandelmanager.py` aus der isolierten
+Installation ausführen. Die vollständige Backend-Regression einschließlich
+K08 benötigt die freigegebenen lokalen NB02-Parameter. Der
+[4-D-Nachweis](stufe-4/implementierungsnachweis-4d.md) beschreibt den
+D20-Aufruf und die offenen Plattformprüfungen.
+
 ### Ergebnisablage und Jobrevision ab Stufe 4
 
 Für eine isolierte Installation den Entwicklungsbranch auschecken, Python ab
