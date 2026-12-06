@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -113,16 +114,17 @@ def main():
     parser.add_argument("--browser", required=True, type=Path)
     parser.add_argument("--node", required=True, type=Path)
     args = parser.parse_args()
-    installation, smb, unc = pruefe(lambda n: getattr(args, "k08_" + n.replace("-", "_")))
-    if args.k08_medium != "smb":
-        parser.error("D20 benötigt die freigegebene isolierte SMB-Wurzel.")
+    installation, wurzel, alias = pruefe(lambda n: getattr(args, "k08_" + n.replace("-", "_")))
     ausfuehrung(installation, Path.cwd(), [ablage, server])
     lokal = Path(f"{installation}_test")
-    with Laufordner(smb, unc).nutze() as netz, Laufordner(lokal, None).nutze() as rechner:
-        fall = netz.fall()
+    with ExitStack() as bereich:
+        datenordner = bereich.enter_context(Laufordner(wurzel, alias).nutze())
+        rechner = (datenordner if args.k08_medium == "lokal"
+                   else bereich.enter_context(Laufordner(lokal, None).nutze()))
+        fall = datenordner.fall()
         erzeuge_bestand(fall)
         for index in range(5):
-            netz.pruefe()
+            datenordner.pruefe()
             projekt = rechner.fall()
             (projekt / "mandelbrot.toml").write_text(
                 "[ordner]\nergebnisse = " + json.dumps(str(fall / "Ergebnisse")) + "\n",
@@ -151,7 +153,7 @@ def main():
                     print(json.dumps(daten), flush=True)
                 finally:
                     prozess.terminate()
-            netz.pruefe()
+            datenordner.pruefe()
 
 
 if __name__ == "__main__":

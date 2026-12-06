@@ -15,15 +15,13 @@ UI_HEADER = {
 }
 
 
-def _ursprung(wert: str, *, host: bool = False):
-    if not wert or any(c.isspace() or c in "\\,%" for c in wert):
+def _ursprung(wert: str):
+    if not wert or any(c.isspace() or c in "\\,%?#" for c in wert):
         return None
     try:
         url = urlsplit(wert)
         if (url.scheme not in ("http", "https") or not url.hostname
                 or url.username is not None or url.path or url.query or url.fragment):
-            return None
-        if not host and wert.endswith(("#", "?")):
             return None
         return url.scheme, url.hostname, url.port or (443 if url.scheme == "https" else 80)
     except ValueError:
@@ -34,7 +32,7 @@ async def pruefe(request: Request, weiter):
     # Der Server-Socket liefert das lokale Ziel auch bei einer Wildcard-Bindung.
     # Ein vom Client gelieferter DNS-Name wird dadurch nicht zum erlaubten Host.
     hosts = request.headers.getlist("host")
-    adresse = _ursprung(f"{request.scope['scheme']}://{hosts[0]}", host=True) if len(hosts) == 1 else None
+    adresse = _ursprung(f"{request.scope['scheme']}://{hosts[0]}") if len(hosts) == 1 else None
     socket = request.scope.get("server")
     lokal = {"localhost", "127.0.0.1", "::1"}
     if socket:
