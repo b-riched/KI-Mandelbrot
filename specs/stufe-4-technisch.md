@@ -114,6 +114,21 @@ Schreibaktionen nur explizit, während laufender Anfrage sperren. Bei Timeout od
 
 ## 8. Fenster, Plattform und Bedienung (R29, R41–R42)
 
+Der Arbeitszustand nach E25 verwendet versioniertes `sessionStorage` pro Tab.
+Die Wiederherstellung setzt Bildbezüge erst nach Auflösung der aktuellen
+Galerie. Die Job-Konsole verwendet die Revision der angezeigten Jobfassung.
+Ein Konflikt aktualisiert die Ansicht lesend und erfordert für jede weitere
+Mutation eine ausdrückliche Aktion. Die Namensvorschau
+`GET /api/jobnamensvorschlag` reserviert keinen Namen.
+`GET /api/zustand?details=true` ergänzt Zeit, Alter, zuletzt gemeldeten Job
+und verfügbare Arbeiter-Ereignisinformationen.
+
+Ein geometrisch eingebetteter Referenzausschnitt erhält bei einer kürzeren
+Bildschirmkante unter 12 CSS-Pixeln einen 12 × 10 CSS-Pixel großen Marker.
+Das hält die Spitze als Orientierungspunkt sichtbar, wenn die Rahmenlinien
+eng zusammenfallen. Für Doppeltap gelten bis zu 350 ms und 24 CSS-Pixel
+Abstand zwischen zwei Taps auf demselben Galeriebild.
+
 Ein maßgeblicher Zustandsinhaber pro MM-Sitzung, z.B. Hauptfenster mit revisionsnummerierten Zustandsänderungen. Abgedockte Konsole erhält Snapshot und sendet validierte Benutzeraktionen; BroadcastChannel mit sitzungsspezifischem Kanal bzw. postMessage mit strikter Origin-Prüfung als Vorschlag. Zustandsänderungen geordnet anwenden, veraltete Nachrichten abweisen; keine Feedbackschleifen. Schreibaktionen nur einmal über Zustandsinhaber ausführen. Nach Abdocken Konsole im Bildfenster ausblenden; Bildansicht nutzt die verfügbare Anwendungsfläche. Beim Schließen der Konsole wieder andocken; beim Verlust des Hauptfensters Schreibaktionen sperren und verständliche Wiederanbindung ermöglichen. Keine Kopplung unabhängiger Browser-Sitzungen. Synchronisation umfasst R41-Felder, nicht zwingend lokale Pan-/Zoomansicht eines Fensters.
 
 Responsives Layout, Bedienkonsole auf iPad als Seitenbereich, Touch-Ziele ausreichend groß, Eingaben über Bildschirmtastatur, keine ausschließlich hover-basierte Funktion. Windows-Verknüpfung in unterstütztem Browser-App-Modus ohne Adressleiste; keine native App. iPad Home-Bildschirm über Web-App-Metadaten/Manifest und Safari-Funktion, ohne Offline-Zusage. **Prüfpunkt:** Browser-App-Modus, Popups und Home-Bildschirm auf tatsächlichem HTTP-Heimnetz (kein vorausgesetzter HTTPS-Secure-Context) praktisch prüfen. Kein Service Worker erforderlich; keine Sicherheitsmechanismen deaktivieren. Sollte gewünschte Integration HTTPS benötigen, separate Entscheidung vor Implementierung bzw. Abnahme. Lokale Einstellungen originbezogen speichern, keine privaten Pfade oder Jobs als offline-Schreibqueue; zuletzt geöffnetes Bild nur bei Verfügbarkeit wiederherstellen. Keine externe Telemetrie.

@@ -85,7 +85,7 @@ Jobnamen bleiben die global eindeutige ID, auch für Elternbeziehungen über Ser
 
 **R30.2 Darstellung.** Vorschaubild, Name, Bildgröße, Berechnungszeitpunkt, Schwelle (bei auto auch tatsächlich verwendeter Wert, sofern verfügbar), Serienname und relativer Zoomfaktor soweit bestimmbar. Neueste zuerst; ersatzweise Dateizeit als solche kennzeichnen. Alle Bilder gemeinsam anzeigen; nach Serie oder Einzelbildern filtern und Serien logisch gruppieren können. Fehlende Angaben kenntlich machen, keine Werte erfinden.
 
-**R30.3 Auswahl und Öffnen.** Einfacher Klick oder Antippen wählt aus. Doppelklick wählt aus und öffnet unmittelbar. Die unabhängig von der Galerie-Scrollposition erreichbare Schaltfläche „Bild öffnen“ dient auch der Tastatur- und Touch-Bedienung. Auswahl und Anzeigebild bleiben bei der automatischen Galerieaktualisierung erhalten. MandelManager und API-Dokumentation verlinken direkt aufeinander.
+**R30.3 Auswahl und Öffnen.** Einfacher Klick oder Antippen wählt aus. Doppelklick oder Doppeltap auf demselben Eintrag wählt aus und öffnet unmittelbar (E28). Eine Scrollgeste bricht die Erkennung ab. Die unabhängig von der Galerie-Scrollposition erreichbare Schaltfläche „Bild öffnen“ dient auch der Tastatur- und Touch-Bedienung. Auswahl und Anzeigebild bleiben bei der automatischen Galerieaktualisierung erhalten. MandelManager und API-Dokumentation verlinken direkt aufeinander.
 
 **R30.4 Referenzrahmen.** Bei Auswahl eines Galeriebildes, dessen mathematischer Bereich vollständig innerhalb des Anzeigebildes liegt, wird sein Bereich als Referenzrahmen angezeigt. Prüfung anhand der Koordinaten, unabhängig von Eltern-Kind-Beziehungen und Serien. Bildbreite, Lage und Seitenverhältnis berücksichtigen; Rahmen bei Ansichtszoom und Verschiebung korrekt mitführen; optisch vom bearbeitbaren Auswahlrahmen unterscheiden, nicht selbst bearbeitbar. Per Taste und Touch-Bedienelement ein-/ausschaltbar. Kein Rahmen bei fehlenden Metadaten oder nicht vollständiger geometrischer Überdeckung. Umschaltung verändert keine Jobs, Bilder oder Auswahlparameter.
 
@@ -98,6 +98,10 @@ Original-PNG ohne Verzerrung anzeigen. Vergrößern, Verkleinern auch unter Orig
 **R32.1** Rahmen per Maus oder Touch positionieren, verschieben und skalieren. Bei Kindbild festes Seitenverhältnis des Elternbildes; bei unabhängiger Berechnung das frei gewählte Zielformat. Keine Verzerrung.
 **R32.2** Rahmen darf Bildgrenzen überschreiten; grafische Auswahl gültig bei positiver Überschneidungsfläche mit Anzeigebild. Bloße Berührung oder vollständiges Außerhalb ungültig. Außerhalb liegende Rahmenteile dürfen geclippt werden; mathematische Mitte, Breite, Höhe und vollständiger Berechnungsbereich bleiben erhalten.
 **R32.3** Rahmenänderungen aktualisieren numerische Werte. Ansichtszoom und Verschieben ändern den mathematischen Ausschnitt nicht.
+
+**R32.4** Ein neu erzeugter Rahmen wird mittig im sichtbaren Bildbereich positioniert. Eckenbezogene und symmetrische Skalierung stehen auch ohne Tastatur zur Verfügung. Beim symmetrischen Skalieren bleiben Mittelpunkt, Seitenverhältnis und Ansichtszoom erhalten.
+
+**E26/E27.** Der Referenzrahmen entfällt, wenn die Auswahl fehlt oder dasselbe Bild geöffnet ist. Ein anderes Bild mit identischem Ausschnitt darf als Referenz erscheinen. Ein zu kleiner eingebetteter Ausschnitt erscheint als Positionsmarker mit der Spitze an seinem mathematischen Mittelpunkt. Bei ausreichender Bildschirmgröße wird wieder der Referenzrahmen angezeigt.
 
 ### R33 – Numerische Ausschnittwahl
 Mittelpunkt X/Y und mathematische Breite als Dezimaltext eingeben. Gültige Werte erscheinen als geometrisch entsprechender Rahmen, soweit sichtbar. Numerisch darf der Ausschnitt auch vollständig außerhalb des Anzeigebildes liegen; sichtbarer Hinweis. Ungültige/unvollständige Eingaben verhindern Jobanlage. Grafische und numerische Auswahl sind gleichwertige Definitionswege.
@@ -134,6 +138,8 @@ Elternbild und direkte vorhandene Kindbilder öffnen; mehrstufige Ketten verfolg
 Gemeinsames Fenster; Bedienkonsole am PC abdockbar, auf zweiten Monitor verschiebbar und wieder andockbar. Nach Abdocken ist die Konsole auf dem Bildmonitor ausgeblendet; die Bildansicht nutzt die verfügbare Anwendungsfläche. Beide Fenster synchronisieren Anzeigebild, Galeriebild, Auswahl- und Referenzrahmen, Referenzrahmenschalter, Koordinaten, Berechnungsmodus, Parameter, Serie/relativer Zoomfaktor, Jobs und Betriebszustand. Fensterwechsel erzeugt keine Jobs oder Freigaben.
 
 ### R42 – Plattformunterstützung
+
+**E25.** Nach gewöhnlichem Neuladen und nach der Rückkehr aus API-Dokumentation oder Jobmanager stellt der MandelManager den Arbeitszustand des jeweiligen Tabs wieder her. Dazu gehören die Bildidentitäten, Galerieposition, Filter, Gruppierung, Ansicht, Ausschnitt und Dezimaltexte, Referenzanzeige, Berechnungsmodus und Jobentwurf. Beim Wiederherstellen werden gespeicherte Werte und Bildidentitäten geprüft. Aus wiederhergestellten Werten wird keine schreibende Operation ausgelöst.
 Windows-PC mit Maus/Tastatur und Mehrmonitorbetrieb; Mac mit Maus/Trackpad/Tastatur; iPad mit Touch und Seitenkonsole. Windows-Verknüpfung startet eigenes Fenster ohne gewöhnliche Adressleiste. iPad Home-Bildschirm. Alle wesentlichen Funktionen auch ohne physische Tastatur. Geeignete lokale Browsereinstellungen speichern; zuletzt verwendetes verfügbares Bild öffnen, sonst Galerie. Keine geräteübergreifende Synchronisation persönlicher Einstellungen.
 
 ### R43 – Verbindungsunterbrechung

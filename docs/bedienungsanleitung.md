@@ -713,7 +713,55 @@ Das aktuelle Verfahren ist im [NB02-Plan](stufe-3/implementierungsplan-nb02.md) 
 
 `--ueberschreiben` ersetzt bei den direkten Bildbefehlen den bestehenden Laufordner vollständig. Nur bewusst verwenden. Ein neuer Name erhält den bisherigen Lauf. Für Job-Zustandswechsel gilt dagegen kein Überschreiben; Konflikte sind vor einem Wiederanlauf zu klären. Originaldaten und Originalquellen bleiben unangetastet.
 
-## 13. Weiterführende Dokumente
+## 13. Job-Konsole und Bildgenealogie im MandelManager
+
+1. Ein Bild in der Galerie auswählen und mit **Bild öffnen**, Doppelklick
+   oder Doppeltap öffnen.
+2. Unter **Ausschnitt** einen mittigen Rahmen erzeugen oder den Ausschnitt
+   numerisch eingeben. Die Eckgriffe skalieren von der Gegenecke aus. Die
+   Schaltflächen **Mitte vergrößern** und **Mitte verkleinern** lassen den
+   Mittelpunkt unverändert. Im unabhängigen Modus zuerst das Zielraster
+   angeben.
+3. **Ausschnitt übernehmen** wählen. Übernommene Parameter und Standardwerte
+   prüfen und bei Bedarf anpassen. **Job planen** legt einen geplanten Job an.
+4. Mit **Starten** den geplanten Job freigeben. **Verwerfen** archiviert ihn
+   nach Bestätigung. Bei einem Revisionskonflikt den neu geladenen Stand
+   prüfen und erneut bewusst entscheiden.
+5. Unter **Jobzustände** die Warteschlange und das Arbeiter-Lebenszeichen
+   prüfen. **Ergebnis öffnen** wechselt nach erfolgreicher Veröffentlichung zur
+   Bildansicht. Unter **Verwandte Bilder** führen die Links zu vorhandenen
+   Eltern- und Kindbildern.
+
+Der Browser stellt Bildansicht, Galerie, Ausschnitt und Jobentwurf beim
+Neuladen und bei der Rückkehr aus der API-Dokumentation im selben Tab wieder
+her. Die Konsole sendet dabei keine schreibenden Anfragen.
+
+### Isolierte Begutachtung starten und beenden
+
+In einer PowerShell-Konsole in den bereitgestellten isolierten Demo-Ordner
+wechseln. Mit dem Python der isolierten Installation den Server starten.
+Für die Berechnung eigener Demo-Jobs in einer zweiten Konsole aus demselben
+Ordner den Arbeiter starten.
+
+```powershell
+Set-Location -LiteralPath '<Demo-Ordner>'
+& '<Isolierte-Installation>\.venv\Scripts\python.exe' -m mandelbrot server
+```
+
+```powershell
+Set-Location -LiteralPath '<Demo-Ordner>'
+& '<Isolierte-Installation>\.venv\Scripts\python.exe' -m mandelbrot arbeiter
+```
+
+Die vorhandene Demo-Konfiguration bestimmt Host und Port. Für den Zugriff im
+Heimnetz die Adresse des Demo-Rechners mit diesem Port verwenden. Der
+Arbeiter verarbeitet beim Start auch bereits freigegebene Jobs im
+Demo-Ordner. Vor dem Start die Warteschlange prüfen. Hält ein anderer
+Arbeiter die maschinenweite Sperre, bleibt die Konsole verfügbar und
+freigegebene Jobs warten. Zum Beenden zuerst den eigenen Arbeiter und dann
+den eigenen Server in ihren Konsolen mit **Strg+C** beenden.
+
+## 14. Weiterführende Dokumente
 
 - [Dokumentationsübersicht](README.md)
 - [Projektstatus](projektstatus.md)
