@@ -50,7 +50,7 @@ async function verbinde(adresse) {
   };
 }
 
-let page, browser;
+let page, browser, zweiterClient;
 try {
   const port = await warte(async () => (await readFile(join(profil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
   const devtools = `http://127.0.0.1:${port}/json`;
@@ -70,6 +70,12 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: origin });
   await warte(() => dom("document.querySelectorAll('article').length >= 1"));
+  const zweitesZiel = await fetch(devtools + '/new?about:blank', { method: 'PUT' }).then(r => r.json());
+  zweiterClient = await verbinde(zweitesZiel.webSocketDebuggerUrl);
+  await zweiterClient.frage('Page.navigate', { url: origin });
+  const zweiterStatus = async (ausdruck) => (await zweiterClient.frage('Runtime.evaluate',
+    { expression: ausdruck, returnByValue: true })).result.value;
+  await warte(() => zweiterStatus("document.querySelector('#arbeiterstatus')?.textContent.includes('Lebenszeichen')"));
   const bild = () => dom("document.querySelector('#anzeigetitel').textContent");
   const input = (id, value) => dom(`(() => {
     const f=document.getElementById(${JSON.stringify(id)}); f.value=${JSON.stringify(value)};
@@ -120,6 +126,7 @@ try {
   for (const name of ['ProbeKind','ProbeFrei']) {
     await warte(() => dom(`${zeile(name)}?.textContent.includes('Fertig')`), 45000);
   }
+  await warte(() => zweiterStatus(`${zeile('ProbeFrei')}?.textContent.includes('Fertig')`));
   await aktion('ProbeKind', 'Ergebnis öffnen');
   await warte(async () => await bild() === 'ProbeKind');
   await warte(() => dom("document.getElementById('genealogie').textContent.includes('Eltern')"));
@@ -132,6 +139,7 @@ try {
 } finally {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);
   page?.schliesse();
+  zweiterClient?.schliesse();
   browser?.schliesse();
   if (lauf.exitCode === null) lauf.kill();
 }
