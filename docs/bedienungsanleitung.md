@@ -314,6 +314,21 @@ und **Execute** mit einem JSON-Objekt wie diesem.
 Erwartet sind HTTP 201 und `stand: geplant`. Die Namen `geplant`,
 `angelegt` und `freigegeben` sind als Anfragedaten unzulässig. Erst
 `POST /api/jobs/gesamt/freigeben` liefert HTTP 200 mit `stand: neu`.
+Bei **Try it out** im Freigabeformular ist `{}` die Vorgabe für einen
+kompatiblen Aufruf ohne ausgewählte Revision. Wer die Änderung seit der
+Ansicht ausdrücklich prüfen möchte, trägt den unveränderten Wert
+`revision` aus `GET /api/jobs/{name}` ein. HTTP 409 bedeutet in diesem
+Fall, dass die gesendete Revision nicht zu den aktuellen Jobdateibytes
+passt.
+
+Der Befehl `server` startet ausschließlich den Server. Ist die Demo
+damit gestartet, den Arbeiter in einem zweiten Terminal aus demselben
+isolierten Projektordner mit `python -m mandelbrot arbeiter` starten.
+Das Kommando muss denselben Python-Interpreter und dieselbe
+`mandelbrot.toml` verwenden. Bei einer belegten maschinenweiten Sperre
+läuft bereits ein Worker oder die Sperre ist nicht erreichbar. Geplante
+Jobs über die API freigeben. Sobald der Arbeiter sie verarbeitet, wechselt
+der Status von `neu` über `laeuft` nach `fertig` oder `fehler`.
 
 ### MandelManager 4-D aufbauen und starten
 
