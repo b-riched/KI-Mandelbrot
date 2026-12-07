@@ -104,7 +104,7 @@ try {
   await feld('abbruchgrenze', '50');
   await cdp('Page.reload');
   await warte(() => dom("document.querySelector('#job-form').elements.namedItem('name').value==='ProbeKind'"));
-  assert.equal((await felder())[0], genau);
+  await warte(async () => (await felder())[0] === genau);
   assert.equal(await bild(), 'Eltern');
   assert.equal(await dom(`${zeile('ProbeKind')} ? true : false`), false);
   await knopf('job-planen');
