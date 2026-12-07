@@ -125,6 +125,7 @@ try {
   await warte(() => dom("document.getElementById('genealogie').textContent.includes('Eltern')"));
   await dom("[...document.querySelectorAll('#genealogie button')].find(b=>b.textContent.includes('Eltern')).click()");
   await warte(async () => await bild() === 'Eltern');
+  await warte(() => dom("!document.querySelector('#neuer-rahmen').disabled"));
   await knopf('neuer-rahmen');
   assert.ok((await felder())[2]);
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
