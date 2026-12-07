@@ -9,6 +9,7 @@ export interface Ergebnis {
   schwelle_automatisch?: boolean;
   relativer_zoomfaktor?: string | null;
   fehler?: string;
+  elternbild?: string | null;
 }
 
 export function id(bild: Ergebnis): string {

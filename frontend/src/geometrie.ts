@@ -156,3 +156,12 @@ export function zoome(a: Ansicht, anker: Punkt, faktor: number): Ansicht {
   const bild = ansichtZuBild(anker, a);
   return { x: anker.x - bild.x * faktor, y: anker.y - bild.y * faktor, faktor };
 }
+
+export function umMitteSkalieren(b: Bereich, faktor: Zahl): Bereich {
+  if (faktor.n <= 0n) throw new RangeError('Skalierung muss positiv sein.');
+  return { ...b, b: b.b.mal(faktor), h: b.h.mal(faktor) };
+}
+
+export function referenzIstMarker(b: number, h: number): boolean {
+  return Math.min(b, h) < 12;
+}

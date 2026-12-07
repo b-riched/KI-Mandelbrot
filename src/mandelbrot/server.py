@@ -97,7 +97,7 @@ def _job(einstellungen: Einstellungen, stand: str, datei: Path,
             job["fehler"] = text.split("\n\n")[0].strip()  # ohne die Fehlerspur
         except OSError:
             job["fehler"] = "Der Grund ist nicht festgehalten."
-    if stand == "fertig":
+    if stand in {"fertig", "fehler"}:
         try:
             (bestand if bestand is not None else ergebnisse.erfasse(
                 einstellungen.ergebnisse
@@ -112,7 +112,7 @@ def _job(einstellungen: Einstellungen, stand: str, datei: Path,
 def _alle_jobs(einstellungen: Einstellungen, staende=STAENDE) -> list[dict]:
     """Alle Jobs, neueste zuerst."""
     gefunden: dict[str, dict] = {}
-    bestand = ergebnisse.erfasse(einstellungen.ergebnisse) if "fertig" in staende else None
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse) if {"fertig", "fehler"}.intersection(staende) else None
     for stand in staende:
         for datei in warteschlange.jobs_im_stand(einstellungen, stand):
             job = _job(einstellungen, stand, datei, bestand)
@@ -335,10 +335,12 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
         return praezision.validiere(angaben)
 
     @app.get("/api/zustand", summary="Zustand: Jobs je Stand, Ergebnisse, Arbeiter")
-    def zustand():
-        zeichen = arbeiter.lies_lebenszeichen(einstellungen)
+    def zustand(details: bool = False):
+        zeichen = arbeiter.lies_lebenszeichen(einstellungen, details=True) if details else (
+            arbeiter.lies_lebenszeichen(einstellungen)
+        )
         bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
-        return {
+        antwort = {
             "programm": f"ki-mandelbrot {__version__}",
             "jobs": {
                 stand: len(warteschlange.jobs_im_stand(einstellungen, stand)) for stand in STAENDE
@@ -350,6 +352,27 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
             "arbeiter_aktiv": zeichen["aktiv"],
             "laufender_job": zeichen["job"] if zeichen["aktiv"] else None,
         }
+        if details:
+            antwort["arbeiter"] = {
+                "zeit": zeichen["zeit"], "alter_sekunden": zeichen.get("alter_sekunden"),
+                "frisch": zeichen.get("frisch", False), "beendet": zeichen.get("beendet", False),
+                "zuletzt_gemeldeter_job": zeichen["job"],
+                "ereignis": protokoll.letztes_arbeiterereignis(einstellungen),
+            }
+        return antwort
+
+    @app.get("/api/jobnamensvorschlag", summary="Unverbindlichen Jobnamen vorschlagen")
+    def schlage_namen_vor(serie: str | None = None, elternbild: str | None = None):
+        if serie:
+            jobs.pruefe_name(serie)
+        if elternbild:
+            ablage.pruefe_name(elternbild)
+        try:
+            name = (_serienname(einstellungen, {"serie": serie, "elternbild": elternbild})
+                    if serie else _zeitname(einstellungen))
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
+        return {"name": name}
 
     @app.post("/api/jobs", status_code=201, summary="Job anlegen")
     def lege_job_an(

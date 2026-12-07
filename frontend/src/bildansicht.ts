@@ -1,6 +1,8 @@
 import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten,
-  liesGeometrie, matheZuBild, rand, schneidet, Zahl, zentriere, zoome } from './geometrie.ts';
+  liesGeometrie, matheZuBild, rand, referenzIstMarker, schneidet, umMitteSkalieren,
+  Zahl, zentriere, zoome } from './geometrie.ts';
 import type { Ansicht, Bereich, Geometrie, Punkt, Raster } from './geometrie.ts';
+import type { Bildzustand } from './arbeitszustand.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const abstand = (a: Punkt, b: Punkt) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -37,7 +39,7 @@ export class Bildansicht {
   private a: Ansicht = { x: 0, y: 0, faktor: 1 };
   private fit = true;
   private pointer = new Map<number, Punkt>();
-  private aktion?: { start: Punkt; ansicht: Ansicht; anker?: Mathepunkt; bewegt?: Bereich; aktiv?: boolean };
+  private aktion?: { start: Punkt; ansicht: Ansicht; anker?: Mathepunkt; bewegt?: Bereich; aktiv?: boolean; neu?: boolean };
   private pinch?: { anker: Punkt; abstand: number; ansicht: Ansicht };
 
   constructor() {
@@ -49,6 +51,14 @@ export class Bildansicht {
     el('original').addEventListener('click', () => this.einpassen(1));
     el('zoom-plus').addEventListener('click', () => this.zoom(this.mitte(), 1.25));
     el('zoom-minus').addEventListener('click', () => this.zoom(this.mitte(), .8));
+    el('neuer-rahmen').addEventListener('click', () => this.neuerRahmen());
+    el('rahmen-plus').addEventListener('click', () => this.skaliere('1.25'));
+    el('rahmen-minus').addEventListener('click', () => this.skaliere('0.8'));
+    el('bildraster-verwenden').addEventListener('click', () => {
+      if (!this.geometrie) return;
+      this.format.value = `${this.geometrie.raster.b}x${this.geometrie.raster.h}`;
+      this.numerisch();
+    });
     this.referenzWahl.addEventListener('change', () => this.zeichnen());
     document.addEventListener('keydown', (event) => {
       if (event.key.toLowerCase() === 'r' && event.target instanceof HTMLElement
@@ -76,7 +86,23 @@ export class Bildansicht {
     this.canvas.addEventListener('lostpointercapture', (event) => this.ende(event, false));
   }
 
-  oeffne(name: string, basis: string): void {
+  zustand(): Bildzustand {
+    return { ansicht: { ...this.a }, fit: this.fit, referenz: this.referenzWahl.checked,
+      modus: this.modus.value === 'frei' ? 'frei' : 'kind',
+      geste: this.geste.value === 'rahmen' ? 'rahmen' : 'pan',
+      format: this.format.value, x: this.x.value, y: this.y.value, breite: this.breite.value };
+  }
+
+  entwurf() {
+    if (!this.geometrie || !this.auswahl) return;
+    const kind = this.modus.value === 'kind';
+    if (kind && !schneidet(this.auswahl, this.geometrie.mitte)) return;
+    return { mitte_x: this.x.value, mitte_y: this.y.value, breite: this.breite.value,
+      raster: this.zielraster(), kind,
+      zoom: kind ? this.geometrie.mitte.b.durch(this.auswahl.b).text(5) : undefined };
+  }
+
+  oeffne(name: string, basis: string, wiederherstellen?: Bildzustand): void {
     this.img?.remove();
     this.bildAnfrage?.abort();
     this.validierung?.abort();
@@ -84,7 +110,17 @@ export class Bildansicht {
     this.geometrie = this.auswahl = this.vorschlag = undefined;
     this.aktion = this.pinch = undefined;
     this.pointer.clear();
-    this.x.value = this.y.value = this.breite.value = '';
+    this.x.value = wiederherstellen?.x ?? '';
+    this.y.value = wiederherstellen?.y ?? '';
+    this.breite.value = wiederherstellen?.breite ?? '';
+    if (wiederherstellen) {
+      this.modus.value = wiederherstellen.modus;
+      this.geste.value = wiederherstellen.geste;
+      this.format.value = wiederherstellen.format;
+      this.referenzWahl.checked = wiederherstellen.referenz;
+    }
+    el('formatwahl').hidden = this.modus.value === 'kind';
+    this.aktionen();
     this.rahmenmeldung.textContent = this.diagnose.textContent = '';
     this.bildmeldung.textContent = 'Originalbild wird geladen …';
     this.canvas.hidden = true;
@@ -103,12 +139,17 @@ export class Bildansicht {
       this.canvas.hidden = false;
       el<HTMLFieldSetElement>('ansicht-bedienung').disabled = false;
       this.einpassen();
+      if (wiederherstellen && !wiederherstellen.fit) {
+        this.fit = false;
+        this.a = { ...wiederherstellen.ansicht };
+        this.zeichnen();
+      }
       void this.metadaten(basis, controller.signal).then((g) => {
         if (this.img !== img) return;
         if (g.raster.b !== img.naturalWidth || g.raster.h !== img.naturalHeight) throw new Error();
         this.geometrie = g;
         el<HTMLFieldSetElement>('auswahl-bedienung').disabled = false;
-        this.zeichnen();
+        this.numerisch();
       }).catch(() => {
         if (this.img === img) this.rahmenmeldung.textContent = 'Bildgeometrie fehlt oder passt nicht zum Original.';
       });
@@ -183,6 +224,51 @@ export class Bildansicht {
     return { b: Number(m[1]), h: Number(m[2]) };
   }
 
+  private aktionen(): void {
+    el<HTMLButtonElement>('neuer-rahmen').disabled = !this.geometrie;
+    for (const id of ['rahmen-plus', 'rahmen-minus']) {
+      el<HTMLButtonElement>(id).disabled = !this.auswahl;
+    }
+    el<HTMLButtonElement>('entwurf-uebernehmen').disabled = !this.entwurf();
+  }
+
+  private sichtbareMitte(): Punkt | undefined {
+    if (!this.geometrie) return;
+    const f = this.flaechenmass(), g = this.geometrie.raster;
+    const l = Math.max(0, this.a.x), o = Math.max(0, this.a.y);
+    const r = Math.min(f.b, this.a.x + g.b * this.a.faktor);
+    const u = Math.min(f.h, this.a.y + g.h * this.a.faktor);
+    if (l < r && o < u) return { x: (l + r) / 2, y: (o + u) / 2 };
+  }
+
+  private neuerRahmen(): void {
+    const mitte = this.sichtbareMitte();
+    if (!mitte || !this.geometrie) {
+      this.rahmenmeldung.textContent = 'Zuerst das Bild einpassen.';
+      return;
+    }
+    try {
+      const r = this.zielraster();
+      const m = this.mathe(mitte);
+      const b = this.geometrie.mitte.b.durch(new Zahl(3n));
+      this.uebernehmeRahmen({ ...m, b, h: b.mal(new Zahl(BigInt(r.h), BigInt(r.b))) });
+      this.geste.value = 'rahmen';
+    } catch (fehler) {
+      this.rahmenmeldung.textContent = fehler instanceof Error ? fehler.message : 'Zielraster prüfen.';
+    }
+  }
+
+  private skaliere(faktor: string): void {
+    if (!this.auswahl || !this.geometrie) return;
+    const neu = umMitteSkalieren(this.auswahl, Zahl.lies(faktor));
+    if (schneidet(neu, this.geometrie.mitte)) {
+      this.breite.value = neu.b.text();
+      this.numerisch();
+    } else {
+      this.rahmenmeldung.textContent = 'Grafischer Ausschnitt braucht eine positive Überdeckung.';
+    }
+  }
+
   private numerisch(): void {
     const texte = { mitte_x: this.x.value, mitte_y: this.y.value, breite: this.breite.value };
     this.validierung?.abort();
@@ -191,6 +277,7 @@ export class Bildansicht {
     this.auswahl = undefined;
     if (!this.geometrie || Object.values(texte).every(t => !t.trim())) {
       this.rahmenmeldung.textContent = '';
+      this.aktionen();
       this.zeichnen();
       return;
     }
@@ -212,6 +299,7 @@ export class Bildansicht {
     } catch (fehler) {
       this.rahmenmeldung.textContent = fehler instanceof Error ? fehler.message : 'Eingaben prüfen.';
     }
+    this.aktionen();
     this.zeichnen();
   }
 
@@ -277,7 +365,11 @@ export class Bildansicht {
             return;
           }
         }
-        this.aktion.anker = this.mathe(p);
+        const mitte = this.sichtbareMitte();
+        if (mitte) {
+          this.aktion.anker = this.mathe(mitte);
+          this.aktion.neu = true;
+        }
       }
     }
   }
@@ -304,11 +396,12 @@ export class Bildansicht {
             y: s.bewegt.y.plus(m.y.minus(start.y)) };
         } else if (s.anker) {
           const r = this.zielraster(), form = new Zahl(BigInt(r.h), BigInt(r.b));
-          const dx = m.x.minus(s.anker.x), dy = m.y.minus(s.anker.y);
+          const basis = s.neu ? this.mathe(s.start) : s.anker;
+          const dx = m.x.minus(basis.x), dy = m.y.minus(basis.y);
           const yBreite = dy.abs().durch(form);
           const b = dx.abs().cmp(yBreite) > 0n ? dx.abs() : yBreite;
           const h = b.mal(form);
-          this.vorschlag = { b, h,
+          this.vorschlag = s.neu ? { ...s.anker, b, h } : { b, h,
             x: s.anker.x.plus(dx.n < 0n ? new Zahl(-b.n,b.d).durch(halb) : b.durch(halb)),
             y: s.anker.y.plus(dy.n < 0n ? new Zahl(-h.n,h.d).durch(halb) : h.durch(halb)),
           };
@@ -329,20 +422,24 @@ export class Bildansicht {
     this.aktion = this.vorschlag = this.pinch = undefined;
     if (behalten && v && this.geometrie) {
       if (schneidet(v, this.geometrie.mitte)) {
-        const g = this.geometrie;
-        const dx = g.mitte.b.durch(Zahl.lies(String(g.raster.b * this.a.faktor)));
-        const dy = g.mitte.h.durch(Zahl.lies(String(g.raster.h * this.a.faktor)));
-        const darstellung = (wert: Zahl, schritt: Zahl) =>
-          wert.text(Math.min(220, Math.max(1, wert.ordnung() - schritt.ordnung() + 3)));
-        this.x.value = darstellung(v.x, dx);
-        this.y.value = darstellung(v.y, dy);
-        this.breite.value = darstellung(v.b, dx);
-        this.numerisch();
+        this.uebernehmeRahmen(v);
       } else {
         this.rahmenmeldung.textContent = 'Grafischer Ausschnitt braucht eine positive Überdeckung.';
       }
     }
     this.zeichnen();
+  }
+
+  private uebernehmeRahmen(v: Bereich): void {
+    const g = this.geometrie!;
+    const dx = g.mitte.b.durch(Zahl.lies(String(g.raster.b * this.a.faktor)));
+    const dy = g.mitte.h.durch(Zahl.lies(String(g.raster.h * this.a.faktor)));
+    const darstellung = (wert: Zahl, schritt: Zahl) =>
+      wert.text(Math.min(220, Math.max(1, wert.ordnung() - schritt.ordnung() + 3)));
+    this.x.value = darstellung(v.x, dx);
+    this.y.value = darstellung(v.y, dy);
+    this.breite.value = darstellung(v.b, dx);
+    this.numerisch();
   }
 
   private zeichnen(): void {
@@ -370,7 +467,15 @@ export class Bildansicht {
       c.save();
       c.beginPath(); c.rect(this.a.x, this.a.y, bildB, bildH); c.clip();
       if (this.referenz && this.referenzWahl.checked && enthalten(this.referenz, this.geometrie.mitte)) {
-        this.rahmen(c, this.rechteck(this.referenz), '#59e2ff', false);
+        const r = this.rechteck(this.referenz);
+        if (referenzIstMarker(r.r-r.l, r.u-r.o)) {
+          const p = bildZuAnsicht(matheZuBild(this.referenz.x, this.referenz.y, this.geometrie), this.a);
+          c.fillStyle = '#59e2ff';
+          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x-5, p.y-12);
+          c.lineTo(p.x+5, p.y-12); c.closePath(); c.fill();
+        } else {
+          this.rahmen(c, r, '#59e2ff', false);
+        }
       }
       const ausw = this.vorschlag ?? this.auswahl;
       if (ausw) this.rahmen(c, this.rechteck(ausw),

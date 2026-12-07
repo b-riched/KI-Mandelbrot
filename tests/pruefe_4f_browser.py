@@ -1,0 +1,67 @@
+"""Job-Konsole mit Edge, Server und Arbeiter in einem isolierten NB02-Lauf."""
+
+import argparse
+import json
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from d20_mandelmanager import stelle_bereit
+from mandelbrot import arbeiter, server
+from nb02_pfade import Laufordner, argumente, ausfuehrung, pruefe
+from pruefe_4e_browser import erzeuge_bild
+
+
+def warte_auf(datei, laeuft):
+    frist = time.monotonic() + 35
+    while not datei.is_file():
+        if not laeuft() or time.monotonic() >= frist:
+            raise RuntimeError(f"Prüfschritt fehlt: {datei.name}")
+        time.sleep(.1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    argumente(parser.add_argument)
+    parser.add_argument("--browser", required=True, type=Path)
+    parser.add_argument("--node", required=True, type=Path)
+    args = parser.parse_args()
+    installation, wurzel, alias = pruefe(lambda n: getattr(args, "k08_" + n.replace("-", "_")))
+    if args.k08_medium != "lokal":
+        parser.error("Die 4-F-Browserprüfung erfordert eine isolierte lokale Testwurzel.")
+    ausfuehrung(installation, Path.cwd(), [server, arbeiter])
+    with Laufordner(wurzel, alias).nutze() as lauf:
+        projekt = lauf.fall()
+        ergebnisse = projekt / "_ERGEBNISSE"
+        ergebnisse.mkdir()
+        erzeuge_bild(ergebnisse, "Eltern", 640, "4")
+        dienst = threading.Thread(target=stelle_bereit, args=(projekt,))
+        dienst.start()
+        browser = None
+        try:
+            datei = projekt / "server.json"
+            warte_auf(datei, dienst.is_alive)
+            port = json.loads(datei.read_text(encoding="ascii"))["port"]
+            signal = projekt / "worker-start"
+            browser = subprocess.Popen([str(args.node), "frontend/tools/4f-pruefung.mjs",
+                                        str(args.browser), str(projekt / "Browser"),
+                                        f"http://127.0.0.1:{port}", str(signal)])
+            warte_auf(signal, lambda: browser.poll() is None)
+            subprocess.run([sys.executable, "-B", "-m", "mandelbrot", "arbeiter", "--einmal"],
+                           cwd=projekt, check=True, timeout=60)
+            if browser.wait(timeout=45):
+                raise RuntimeError("Browserprüfung fehlgeschlagen.")
+        finally:
+            if browser and browser.poll() is None:
+                browser.terminate()
+                browser.wait(timeout=10)
+            (projekt / "stop").touch()
+            dienst.join(timeout=15)
+            if dienst.is_alive():
+                raise RuntimeError("Testserver konnte nicht beendet werden.")
+
+
+if __name__ == "__main__":
+    main()

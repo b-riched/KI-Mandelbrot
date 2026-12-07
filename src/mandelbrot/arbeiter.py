@@ -48,7 +48,7 @@ def schreibe_lebenszeichen(
     os.replace(teil, datei)
 
 
-def lies_lebenszeichen(einstellungen: Einstellungen) -> dict:
+def lies_lebenszeichen(einstellungen: Einstellungen, *, details: bool = False) -> dict:
     """Liefert {"aktiv": bool, "job": Name oder None, "zeit": Text oder None}."""
     try:
         inhalt = json.loads((einstellungen.jobs / LEBENSZEICHEN).read_text(encoding="utf-8"))
@@ -56,13 +56,17 @@ def lies_lebenszeichen(einstellungen: Einstellungen) -> dict:
         job = inhalt.get("job")
     except (OSError, ValueError, KeyError, TypeError):
         return {"aktiv": False, "job": None, "zeit": None}
-    if inhalt.get("beendet"):
-        return {"aktiv": False, "job": None, "zeit": inhalt["zeit"]}
-    return {
-        "aktiv": job is not None or alter <= LEBENSZEICHEN_GUELTIG,
-        "job": job,
+    beendet = bool(inhalt.get("beendet"))
+    antwort = {
+        "aktiv": not beendet and (job is not None or alter <= LEBENSZEICHEN_GUELTIG),
+        "job": None if beendet else job,
         "zeit": inhalt["zeit"],
     }
+    if details:
+        antwort["alter_sekunden"] = int(alter) if alter >= 0 else None
+        antwort["beendet"] = beendet
+        antwort["frisch"] = 0 <= alter <= LEBENSZEICHEN_GUELTIG
+    return antwort
 
 
 # ------------------------------------------------------------------ ein Job

@@ -408,6 +408,7 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/ergebnisse/{name}",
         "/api/ergebnisse/{name}/bild.png",
         "/api/ergebnisse/{name}/vorschau.png",
+        "/api/jobnamensvorschlag",
         "/api/jobs",
         "/api/jobs/{name}",
         "/api/jobs/{name}/freigeben",

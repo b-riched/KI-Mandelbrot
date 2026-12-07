@@ -72,6 +72,13 @@ article { border: 1px solid var(--linie); border-radius: .5rem; background: #222
 .entwurf input, .entwurf select { width: 100%; min-width: 0; }
 .entwurf input { font: inherit; border: 1px solid var(--linie); border-radius: .35rem; padding: .4rem; }
 #genauigkeit, #rahmenmeldung { font-size: .84rem; color: var(--leise); overflow-wrap: anywhere; }
+.aktionen, #genealogie { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.genealogie { padding-top: .65rem; }
+.bildflaeche { height: calc(100vh - 17rem); }
+#jobliste { padding: .3rem 0 0; list-style: none; }
+#jobliste li { padding: .45rem 0; border-top: 1px solid var(--linie); overflow-wrap: anywhere; }
+#jobliste button { margin: .25rem .25rem 0 0; }
+#job-ausschnitt, #job-meldung, #arbeiterstatus, #job-herkunft { margin: .35rem 0; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   main { display: block; }
   .ansicht { position: static; padding: .8rem; }

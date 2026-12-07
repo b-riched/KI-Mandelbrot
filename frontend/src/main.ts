@@ -2,6 +2,10 @@ import './stil.css';
 import { filtere, Galerie, gruppiere, id, schwellentext } from './galerie.ts';
 import type { Ergebnis } from './galerie.ts';
 import { Bildansicht } from './bildansicht.ts';
+import { ladeArbeitszustand, sichereArbeitszustand } from './arbeitszustand.ts';
+import type { Bildzustand } from './arbeitszustand.ts';
+import { Jobkonsole } from './jobkonsole.ts';
+import { Doppeltap, verwandte } from './jobmodell.ts';
 
 const modell = new Galerie();
 const element = <K extends HTMLElement>(name: string) => document.getElementById(name) as K;
@@ -15,6 +19,27 @@ const bildansicht = new Bildansicht();
 const anzeigetitel = element('anzeigetitel');
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const karten = new Map<string, { karte: HTMLElement; wert: string }>();
+const taps = new Doppeltap();
+let letzterTouch = -Infinity;
+let gespeichert = ladeArbeitszustand();
+const konsole = new Jobkonsole(name => void oeffneNamen(name), () => void abfragen());
+konsole.stelleWiederHer(gespeichert?.entwurf);
+
+window.addEventListener('pagehide', () => {
+  // Bei frühem Neuladen bis zur ersten Bestandssicht den bisherigen Zustand behalten.
+  if (gespeichert) return;
+  sichereArbeitszustand({
+    version: 1, geoeffnet: modell.geoeffnet ? id(modell.geoeffnet) : undefined,
+    auswahl: modell.auswahl ?? undefined, filter: filter.value, gruppiert: gruppenwahl.checked,
+    bild: bildansicht.zustand(), entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
+  });
+});
+
+element('entwurf-uebernehmen').addEventListener('click', () => {
+  const entwurf = bildansicht.entwurf();
+  if (!entwurf) return;
+  void konsole.uebernehme({ ...entwurf, elternbild: entwurf.kind ? modell.geoeffnet?.name : undefined });
+});
 
 function text(tag: 'p' | 'h3' | 'span' | 'strong' | 'time', inhalt: string) {
   const knoten = document.createElement(tag);
@@ -30,7 +55,7 @@ function zeigeAuswahl(): void {
   const bild = modell.gewaehlt;
   auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
   oeffnen.disabled = bild?.metadatenstatus !== 'regulär';
-  bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär'
+  bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär' && bild.name !== modell.geoeffnet?.name
     ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
   for (const { karte } of karten.values()) {
     karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
@@ -49,9 +74,37 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
   });
   knopf.addEventListener('dblclick', (event) => {
     event.preventDefault();
+    if (performance.now() - letzterTouch < 400) return;
     modell.auswahl = id(bild);
     zeigeAuswahl();
     oeffneBild();
+  });
+  let beruehrung: { id: number; x: number; y: number } | undefined;
+  knopf.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      beruehrung = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    } else if (event.pointerType === 'touch') {
+      beruehrung = undefined;
+      taps.verwerfe();
+    }
+  });
+  knopf.addEventListener('pointercancel', () => {
+    beruehrung = undefined;
+    taps.verwerfe();
+  });
+  knopf.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'touch') return;
+    letzterTouch = performance.now();
+    const b = beruehrung;
+    beruehrung = undefined;
+    if (!b || b.id !== event.pointerId || Math.hypot(event.clientX-b.x, event.clientY-b.y) > 10) {
+      taps.verwerfe();
+      return;
+    }
+    if (taps.tippe(id(bild), event.clientX, event.clientY, letzterTouch)) {
+      modell.auswahl = id(bild);
+      oeffneBild();
+    }
   });
   const vorschau = document.createElement('div');
   vorschau.className = 'vorschau';
@@ -87,8 +140,7 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
   return karte;
 }
 
-function zeigeGalerie(): void {
-  const aktuelleAuswahl = filter.value;
+function zeigeGalerie(aktuelleAuswahl = filter.value): void {
   const serien = gruppiere(modell.bilder);
   const optionen = [new Option('Alle Bilder', '')];
   if (serien.has(null)) optionen.push(new Option('Einzelbilder', 'null'));
@@ -132,8 +184,46 @@ function zeigeGalerie(): void {
 function oeffneBild(): void {
   const bild = modell.oeffneAuswahl();
   if (!bild) return;
+  zeigeBild(bild);
+}
+
+function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
   anzeigetitel.textContent = bild.name;
-  bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`);
+  bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen);
+  zeigeAuswahl();
+  zeigeGenealogie();
+}
+
+async function oeffneNamen(name: string): Promise<void> {
+  const finde = () => modell.bilder.find(b => b.name === name && b.metadatenstatus === 'regulär');
+  if (!finde()) await abfragen();
+  const bild = finde();
+  if (bild) {
+    modell.geoeffnet = bild;
+    zeigeBild(bild);
+  } else {
+    element('job-meldung').textContent = 'Das Ergebnis ist derzeit nicht in der Galerie verfügbar.';
+  }
+}
+
+function zeigeGenealogie(): void {
+  const liste = element('genealogie');
+  const bild = modell.geoeffnet;
+  if (!bild) return;
+  const { eltern, kinder } = verwandte(bild, modell.bilder);
+  const knopf = (titel: string, bezug: Ergebnis) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = `${titel}: ${bezug.name}${bezug.serie ? ' · ' + bezug.serie : ''}`;
+    b.addEventListener('click', () => void oeffneNamen(bezug.name));
+    return b;
+  };
+  liste.replaceChildren(eltern ? knopf('Elternbild', eltern) :
+    text('p', bild.elternbild ? 'Elternbild nicht verfügbar: ' + bild.elternbild : 'Kein Elternbild dokumentiert.'));
+  if (!kinder.length) liste.append(text('p', 'Keine verfügbaren Kindbilder.'));
+  for (const kind of kinder) {
+    liste.append(knopf('Kindbild' + (kind.relativer_zoomfaktor ? ' × ' + kind.relativer_zoomfaktor : ''), kind));
+  }
 }
 
 let stand: string | undefined;
@@ -148,7 +238,25 @@ async function aktualisiere(): Promise<void> {
       const bilder: Ergebnis[] = JSON.parse(neuerStand);
       if (!Array.isArray(bilder)) throw new Error();
       modell.aktualisiere(bilder);
-      zeigeGalerie();
+      konsole.setzeBilder(modell.bilder.filter(b => b.metadatenstatus === 'regulär').map(b => b.name));
+      if (gespeichert) {
+        const s = gespeichert;
+        gespeichert = undefined;
+        const bild = modell.bilder.find(b => id(b) === s.geoeffnet && b.metadatenstatus === 'regulär');
+        modell.auswahl = s.auswahl && modell.bilder.some(b => id(b) === s.auswahl) ? s.auswahl : null;
+        gruppenwahl.checked = s.gruppiert;
+        zeigeGalerie(s.filter);
+        if (bild) {
+          modell.geoeffnet = bild;
+          zeigeBild(bild, s.bild);
+        } else if (s.geoeffnet) {
+          element('bildmeldung').textContent = 'Das zuvor geöffnete Bild ist nicht mehr verfügbar.';
+        }
+        requestAnimationFrame(() => window.scrollTo(0, s.scroll));
+      } else {
+        zeigeGalerie();
+        zeigeGenealogie();
+      }
       stand = neuerStand;
     }
     const meldung = antwort.headers.get('X-Ergebnis-Teilsicht') === 'ja'
@@ -162,18 +270,13 @@ async function aktualisiere(): Promise<void> {
   }
 }
 
-filter.addEventListener('change', zeigeGalerie);
-gruppenwahl.addEventListener('change', zeigeGalerie);
+filter.addEventListener('change', () => zeigeGalerie());
+gruppenwahl.addEventListener('change', () => zeigeGalerie());
 oeffnen.addEventListener('click', oeffneBild);
-let laeuft = false;
-async function abfragen() {
-  if (laeuft) return;
-  laeuft = true;
-  try {
-    await aktualisiere();
-  } finally {
-    laeuft = false;
-  }
+let ladung: Promise<void> | undefined;
+function abfragen(): Promise<void> {
+  if (!ladung) ladung = aktualisiere().finally(() => { ladung = undefined; });
+  return ladung;
 }
 void abfragen();
 window.setInterval(() => void abfragen(), 5000);

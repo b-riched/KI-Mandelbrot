@@ -1,0 +1,294 @@
+import { arbeiterText, jobdaten, parameter, raster, revisionsdaten } from './jobmodell.ts';
+import type { Entwurf, Job, Lebenszeichen, Parameter } from './jobmodell.ts';
+
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const jobUrl = (name: string) => '/api/jobs/' + encodeURIComponent(name);
+const standard = { abbruchgrenze: '1005', palette: '1', schwelle: 'auto', max_bereiche: '255' };
+const standText = { geplant: 'Geplant', neu: 'Wartet', laeuft: 'Wird berechnet', fertig: 'Fertig', fehler: 'Fehler' };
+
+class APIFehler extends Error {
+  constructor(readonly status: number, text: string) { super(text); }
+}
+
+async function api<T>(url: string, post?: object): Promise<T> {
+  const c = new AbortController();
+  const t = window.setTimeout(() => c.abort(), 12000);
+  try {
+    const r = await fetch(url, post ? { method: 'POST', signal: c.signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(post) }
+      : { cache: 'no-store', signal: c.signal });
+    const daten = await r.json();
+    if (!r.ok) throw new APIFehler(r.status, typeof daten.fehler === 'string' ? daten.fehler : 'Anfrage fehlgeschlagen.');
+    return daten as T;
+  } finally { window.clearTimeout(t); }
+}
+
+function object(w: unknown): Record<string, unknown> {
+  return w && typeof w === 'object' && !Array.isArray(w) ? w as Record<string, unknown> : {};
+}
+
+export class Jobkonsole {
+  private readonly form = el<HTMLFormElement>('job-form');
+  private readonly jobListe = el('jobliste');
+  private readonly meldung = el('job-meldung');
+  private readonly status = el('arbeiterstatus');
+  private readonly zusammenfassung = el('job-ausschnitt');
+  private readonly herkunft = el('job-herkunft');
+  private entwurf?: Entwurf;
+  private jobs: Job[] = [];
+  private verfuegbareBilder = new Set<string>();
+  private lesbar = false;
+  private ladung?: Promise<void>;
+  private schreibend = false;
+  private eingabeNr = 0;
+  private uebernahmeNr = 0;
+  private loeckchen = 0;
+
+  constructor(private readonly oeffne: (name: string) => void, private readonly galerieAktualisieren: () => void) {
+    this.form.addEventListener('input', () => { this.eingabeNr++; });
+    this.form.addEventListener('submit', event => { event.preventDefault(); void this.plane(); });
+    el('job-vorschlag').addEventListener('click', () => void this.vorschlag());
+    el('jobs-aktualisieren').addEventListener('click', () => void this.aktualisiere());
+    window.addEventListener('focus', () => void this.aktualisiere());
+    void this.poll();
+  }
+
+  private feld(name: keyof Parameter): HTMLInputElement | HTMLSelectElement {
+    return this.form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+  }
+
+  private werte(): Parameter {
+    return Object.fromEntries(parameter.map(n => [n, this.feld(n).value])) as Parameter;
+  }
+
+  zustand(): unknown {
+    return { entwurf: this.entwurf, parameter: this.werte(), herkunft: this.herkunft.textContent };
+  }
+
+  stelleWiederHer(roh: unknown): void {
+    const w = object(roh), d = object(w.entwurf), r = object(d.raster);
+    if (typeof d.mitte_x !== 'string' || typeof d.mitte_y !== 'string'
+        || typeof d.breite !== 'string' || typeof d.kind !== 'boolean'
+        || (d.kind && (typeof d.elternbild !== 'string' || d.elternbild.length > 255))) return;
+    try {
+      const z = raster(`${r.b}x${r.h}`);
+      const e: Entwurf = { mitte_x: d.mitte_x, mitte_y: d.mitte_y, breite: d.breite, raster: z,
+        kind: d.kind, elternbild: d.kind ? d.elternbild as string : undefined,
+        zoom: typeof d.zoom === 'string' && d.zoom.length <= 64 ? d.zoom : undefined };
+      const p = object(w.parameter);
+      const auswahl = Object.fromEntries(parameter.map(k => [k,
+        typeof p[k] === 'string' && p[k].length <= 1000 ? p[k] : ''])) as Parameter;
+      // Entwurf darf unfertige Parameter enthalten. Mathematischer Bereich und Modus werden geprüft.
+      jobdaten(e, { ...Object.fromEntries(parameter.map(k => [k,''])), groesse: `${z.b}x${z.h}` } as Parameter);
+      this.entwurf = e;
+      for (const k of parameter) this.feld(k).value = auswahl[k];
+      this.herkunft.textContent = typeof w.herkunft === 'string' && w.herkunft.length <= 400
+        ? w.herkunft : 'Wiederhergestellte lokale Eingaben.';
+      this.zeigeEntwurf();
+    } catch { this.meldung.textContent = 'Gespeicherter Jobentwurf konnte nicht wiederhergestellt werden.'; }
+  }
+
+  setzeBilder(namen: string[]): void {
+    this.verfuegbareBilder = new Set(namen.map(n => n.toLowerCase()));
+    this.zeigeEntwurf();
+  }
+
+  async uebernehme(e: Entwurf): Promise<void> {
+    const id = ++this.uebernahmeNr, eingabe = this.eingabeNr;
+    this.entwurf = e;
+    for (const p of parameter) this.feld(p).value = '';
+    this.feld('groesse').value = `${e.raster.b}x${e.raster.h}`;
+    this.feld('abbruchgrenze').value = standard.abbruchgrenze;
+    this.feld('schwelle').value = standard.schwelle;
+    this.feld('max_bereiche').value = standard.max_bereiche;
+    this.herkunft.textContent = 'Standardwerte: Abbruchgrenze 1005, Palette 1, Schwelle auto, 255 Farbbereiche.';
+    this.zeigeEntwurf();
+    this.meldung.textContent = 'Ausschnitt übernommen. Berechnungsparameter prüfen.';
+    if (!e.kind || !e.elternbild) return;
+    const name = e.elternbild;
+    const [job, bild] = await Promise.all([
+      api<unknown>(jobUrl(name)).catch(() => undefined),
+      api<unknown>('/api/ergebnisse/' + encodeURIComponent(name)).catch(() => undefined),
+    ]);
+    if (id !== this.uebernahmeNr || eingabe !== this.eingabeNr) return;
+    const j = object(object(job).angaben), b = object(bild), s = object(b.statistik);
+    const ueberwachung: Record<string, unknown> = {
+      abbruchgrenze: j.abbruchgrenze ?? b.abbruchgrenze, palette: j.palette ?? b.palette,
+      schwelle: j.schwelle ?? (s.schwelle_automatisch === true ? 'auto' :
+        s.schwelle_automatisch === false ? s.schwelle : undefined),
+      max_bereiche: j.max_bereiche ?? s.max_bereiche, serie: j.serie ?? object(b.job).serie,
+    };
+    const kopiert: string[] = [];
+    for (const k of ['abbruchgrenze','palette','schwelle','max_bereiche','serie'] as const) {
+      const v = ueberwachung[k];
+      if ((typeof v === 'string' && v.length <= 244) || (typeof v === 'number' && Number.isSafeInteger(v))) {
+        this.feld(k).value = String(v);
+        kopiert.push(k);
+      }
+    }
+    if (kopiert.length) this.herkunft.textContent = `Vom Elternbild: ${kopiert.join(', ')}. Sonstige Werte: Standard.`;
+  }
+
+  private elternSicher(e: Entwurf): boolean {
+    return !e.kind || !!e.elternbild && this.verfuegbareBilder.has(e.elternbild.toLowerCase());
+  }
+
+  private zeigeEntwurf(): void {
+    const e = this.entwurf;
+    const elternFehlt = e && !this.elternSicher(e);
+    el<HTMLFieldSetElement>('job-parameter').disabled = !e || this.schreibend || !!elternFehlt;
+    this.zusammenfassung.textContent = e
+      ? `${e.kind ? 'Kindbild von ' + e.elternbild : 'Unabhängiger Ausschnitt'} · X: ${e.mitte_x} · Y: ${e.mitte_y} · Breite: ${e.breite}`
+        + (e.zoom ? ' · Relativer Zoom × ' + e.zoom : '')
+        + (elternFehlt ? ' · Elternbild derzeit nicht verfügbar.' : '')
+      : 'Noch kein Ausschnitt übernommen.';
+  }
+
+  private async nameFuer(p: Parameter, e: Entwurf): Promise<string> {
+    const query = new URLSearchParams();
+    if (p.serie.trim()) query.set('serie', p.serie);
+    if (e.kind && e.elternbild) query.set('elternbild', e.elternbild);
+    return (await api<{ name: string }>('/api/jobnamensvorschlag?' + query)).name;
+  }
+
+  private async vorschlag(): Promise<void> {
+    const e = this.entwurf, nr = this.eingabeNr, id = this.uebernahmeNr;
+    if (!e || this.schreibend) return;
+    try {
+      const name = await this.nameFuer(this.werte(), e);
+      if (nr === this.eingabeNr && id === this.uebernahmeNr && !this.schreibend) {
+        this.feld('name').value = name;
+        this.meldung.textContent = 'Namensvorschlag eingetragen. Der Name ist noch frei vergebbar.';
+      }
+    } catch (fehler) { this.zeigeFehler(fehler, false); }
+  }
+
+  private async plane(): Promise<void> {
+    const e = this.entwurf;
+    if (!e || !this.elternSicher(e) || this.schreibend) return;
+    const p = this.werte();
+    let daten: ReturnType<typeof jobdaten>;
+    try { daten = jobdaten(e, p); } catch (fehler) { this.zeigeFehler(fehler, false); return; }
+    await this.aendere(async () => {
+      const r = await api<{ warnungen: string[] }>('/api/validiere-ausschnitt', {
+        mitte_x: daten.mitte_x, mitte_y: daten.mitte_y, breite: daten.breite, groesse: daten.groesse,
+      });
+      if (!daten.name) daten.name = await this.nameFuer(p, e);
+      this.meldung.textContent = `Plane ${daten.name} …`;
+      const job = await api<{ name: string }>('/api/jobs', daten);
+      this.meldung.textContent = `${job.name} ist geplant. ${r.warnungen.join(' ')}`;
+      this.feld('name').value = '';
+    });
+  }
+
+  private zeigeFehler(fehler: unknown, schreibend: boolean): void {
+    this.meldung.textContent = fehler instanceof APIFehler
+      ? fehler.status === 409
+        ? `${fehler.message} Bestand aktualisiert prüfen und Aktion ausdrücklich erneut wählen.`
+        : fehler.message
+      : schreibend ? 'Ausgang unklar. Jobbestand prüfen. Keine Aktion wurde automatisch wiederholt.'
+      : fehler instanceof Error ? fehler.message : 'Anfrage konnte nicht bestätigt werden.';
+  }
+
+  private async aendere(aktion: () => Promise<void>): Promise<void> {
+    if (this.schreibend) return;
+    this.schreibend = true;
+    this.zeigeEntwurf();
+    this.zeigeJobs();
+    try {
+      await this.ladung;
+      await aktion();
+    } catch (fehler) {
+      this.zeigeFehler(fehler, true);
+    } finally {
+      this.lesbar = false;
+      this.schreibend = false;
+      this.zeigeEntwurf();
+      this.zeigeJobs();
+      await this.aktualisiere();
+    }
+  }
+
+  private async mutiere(job: Job, aktion: 'freigeben' | 'verwerfen'): Promise<void> {
+    if (!this.lesbar || this.schreibend) return;
+    if (aktion === 'verwerfen' && !window.confirm(`Geplanten Job „${job.name}“ verwerfen und archivieren?`)) return;
+    await this.aendere(async () => {
+      const antwort = await api<{ archiv?: string; warnung?: string }>(
+        jobUrl(job.name) + '/' + aktion, revisionsdaten(job));
+      this.meldung.textContent = aktion === 'freigeben' ? `${job.name} ist freigegeben.`
+        : `${job.name} wurde archiviert.`;
+      if (antwort.warnung) this.meldung.textContent += ' ' + antwort.warnung;
+    });
+  }
+
+  aktualisiere(): Promise<void> {
+    if (this.schreibend) return Promise.resolve();
+    if (!this.ladung) this.ladung = this.lies().finally(() => { this.ladung = undefined; });
+    return this.ladung;
+  }
+
+  private async lies(): Promise<void> {
+    try {
+      const [jobs, status] = await Promise.all([api<Job[]>('/api/jobs'),
+        api<{ jobs: { neu: number }; arbeiter?: Lebenszeichen }>('/api/zustand?details=true')]);
+      const aenderung = jobs.some(j => j.stand === 'fertig' &&
+        !this.jobs.some(alt => alt.name === j.name && alt.stand === 'fertig'));
+      this.jobs = jobs;
+      this.lesbar = true;
+      this.status.textContent = arbeiterText(status.arbeiter, status.jobs.neu);
+      const ereignis = status.arbeiter?.ereignis;
+      if (ereignis) this.status.textContent += ` Ereignis: ${ereignis.ereignis} (${ereignis.zeit}).`;
+      this.loeckchen = 0;
+      if (aenderung) this.galerieAktualisieren();
+    } catch {
+      this.lesbar = false;
+      this.loeckchen = Math.min(3, this.loeckchen + 1);
+      this.status.textContent = 'Serverzustand nicht bestätigt. Letzter gelesener Jobbestand.';
+    }
+    this.zeigeJobs();
+  }
+
+  private async poll(): Promise<void> {
+    await this.aktualisiere();
+    window.setTimeout(() => void this.poll(), 2000 * 2 ** this.loeckchen);
+  }
+
+  private zeigeJobs(): void {
+    const vorher = this.jobListe.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement).dataset.jobaktion : undefined;
+    const liste = document.createDocumentFragment();
+    for (const job of this.jobs) {
+      const zeile = document.createElement('li');
+      const beschreibung = document.createElement('p');
+      beschreibung.textContent = `${job.name} · ${standText[job.stand] ?? 'Unbekannter Zustand'}`;
+      zeile.append(beschreibung);
+      if (job.fehler) {
+        const hinweis = document.createElement('p');
+        hinweis.textContent = job.fehler;
+        zeile.append(hinweis);
+      }
+      const knopf = (text: string, befehl: () => void, gesperrt: boolean) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = text; b.disabled = gesperrt;
+        b.dataset.jobaktion = JSON.stringify([job.name,text]);
+        b.addEventListener('click', befehl);
+        zeile.append(b);
+      };
+      if (job.stand === 'geplant') {
+        const gesperrt = this.schreibend || !this.lesbar || !/^[0-9a-f]{64}$/.test(job.revision);
+        knopf('Starten', () => void this.mutiere(job, 'freigeben'), gesperrt);
+        knopf('Verwerfen', () => void this.mutiere(job, 'verwerfen'), gesperrt);
+      }
+      if (job.ergebnis) knopf('Ergebnis öffnen', () => this.oeffne(job.name), false);
+      liste.append(zeile);
+    }
+    if (!this.jobs.length) {
+      const leer = document.createElement('li');
+      leer.textContent = this.lesbar ? 'Keine Jobs.' : 'Noch kein bestätigter Jobbestand.';
+      liste.append(leer);
+    }
+    this.jobListe.replaceChildren(liste);
+    if (vorher) Array.from(this.jobListe.querySelectorAll('button'))
+      .find(b => b.dataset.jobaktion === vorher)?.focus({ preventScroll: true });
+  }
+}

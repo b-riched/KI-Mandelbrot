@@ -27,6 +27,10 @@
           <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
           <p id="bildmeldung" role="status">Wähle ein Galeriebild aus und öffne es hier.</p>
         </div>
+        <section class="genealogie" aria-labelledby="genealogietitel">
+          <h2 id="genealogietitel">Verwandte Bilder</h2>
+          <div id="genealogie"><p>Öffne ein Galeriebild, um seine Beziehungen zu sehen.</p></div>
+        </section>
       </section>
       <aside class="konsole" aria-label="Bedienkonsole">
         <section class="auswahl" aria-labelledby="auswahltitel">
@@ -44,14 +48,48 @@
               <select id="modus"><option value="kind">Kindbild</option><option value="frei">Unabhängig</option></select>
             </label>
             <label id="formatwahl" hidden>Zielraster
-              <input id="format" type="text" value="1920x1080" maxlength="24" autocomplete="off">
+              <input id="format" type="text" placeholder="z. B. 1920x1080" maxlength="24" autocomplete="off">
+              <button id="bildraster-verwenden" type="button">Bildraster verwenden</button>
             </label>
             <label>Mittelpunkt X <input id="mitte-x" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
             <label>Mittelpunkt Y <input id="mitte-y" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
             <label>Mathematische Breite <input id="breite" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
           </fieldset>
+          <div class="aktionen">
+            <button type="button" id="neuer-rahmen" disabled>Neuer mittiger Rahmen</button>
+            <button type="button" id="rahmen-plus" disabled>Mitte vergrößern</button>
+            <button type="button" id="rahmen-minus" disabled>Mitte verkleinern</button>
+            <button type="button" id="entwurf-uebernehmen" disabled>Ausschnitt übernehmen</button>
+          </div>
           <p id="rahmenmeldung" role="status"></p>
           <p id="genauigkeit" role="status"></p>
+        </section>
+        <section class="entwurf" aria-labelledby="jobtitel">
+          <h2 id="jobtitel">Job-Konsole</h2>
+          <p id="job-ausschnitt">Noch kein Ausschnitt übernommen.</p>
+          <form id="job-form">
+            <fieldset id="job-parameter" disabled>
+              <legend>Berechnungsparameter</legend>
+              <label>Jobname <input name="name" maxlength="244" autocomplete="off" placeholder="Automatisch"></label>
+              <button type="button" id="job-vorschlag">Namen vorschlagen</button>
+              <label>Bildgröße <input name="groesse" maxlength="24" placeholder="z. B. 1920x1080"></label>
+              <label>Abbruchgrenze <input name="abbruchgrenze" type="number" min="10" max="1000000" step="1"></label>
+              <label>Palette <select name="palette">
+                <option value="">Standard (1)</option><option>0</option><option>1</option><option>2</option><option>3</option>
+              </select></label>
+              <label>Schwelle <input name="schwelle" maxlength="18" placeholder="auto"></label>
+              <label>Max. Farbbereiche <input name="max_bereiche" type="number" min="1" max="256" step="1"></label>
+              <label>Serie <input name="serie" maxlength="244" autocomplete="off"></label>
+              <label>Notiz <input name="notiz" maxlength="1000"></label>
+              <button type="submit" id="job-planen">Job planen</button>
+            </fieldset>
+          </form>
+          <p id="job-herkunft"></p>
+          <p id="job-meldung" role="status"></p>
+          <h3>Arbeiter und Warteschlange</h3>
+          <p id="arbeiterstatus" role="status"></p>
+          <button type="button" id="jobs-aktualisieren">Jobs aktualisieren</button>
+          <ul id="jobliste"></ul>
         </section>
         <section class="galerie" aria-labelledby="galerietitel">
           <div class="galeriekopf">
