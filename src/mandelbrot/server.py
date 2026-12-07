@@ -405,6 +405,12 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
     @app.post(
         "/api/jobs/{name}/freigeben",
         summary="Geplanten Job explizit freigeben",
+        description=(
+            "Der bisherige Aufruf ohne Body bleibt möglich. In Swagger UI ist "
+            "`{}` ein kompatibler Beispielaufruf. Für Revisionsschutz den "
+            "unveränderten Wert `revision` aus GET /api/jobs/{name} mitsenden."
+        ),
+        openapi_extra={"requestBody": {"content": {"application/json": {"example": {}}}}},
         responses={400: {"description": "Ungültiger Job"}, 404: {"description": "Job fehlt"},
                    409: {"description": "Anderer Stand oder Zielkonflikt"},
                    500: {"description": "Dateisystemfehler"}},
