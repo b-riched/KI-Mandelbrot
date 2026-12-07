@@ -29,6 +29,10 @@ class JobAblagefehler(OSError):
     """
 
 
+class Lebenszeichenfehler(JobAblagefehler):
+    """Der Status konnte nach den zulässigen Versuchen nicht gesichert werden."""
+
+
 LEBENSZEICHEN = "arbeiter.json"
 LEBENSZEICHEN_GUELTIG = 30.0  # Sekunden
 
@@ -40,23 +44,47 @@ def schreibe_lebenszeichen(
     einstellungen: Einstellungen, job: str | None, beendet: bool = False
 ) -> None:
     """Hält fest, ob der Arbeiter läuft und woran er gerade rechnet."""
-    einstellungen.jobs.mkdir(parents=True, exist_ok=True)
     datei = einstellungen.jobs / LEBENSZEICHEN
     teil = datei.with_name(datei.name + ".teil")
     inhalt = {"zeit": protokoll.zeittext(protokoll.jetzt()), "job": job, "beendet": beendet}
-    teil.write_text(json.dumps(inhalt), encoding="utf-8")
-    os.replace(teil, datei)
+    try:
+        einstellungen.jobs.mkdir(parents=True, exist_ok=True)
+        teil.write_text(json.dumps(inhalt), encoding="utf-8")
+    except OSError as fehler:
+        raise Lebenszeichenfehler(f"Lebenszeichen konnte nicht vorbereitet werden: {fehler}") from fehler
+
+    for versuch, pause in enumerate((0.05, 0.15, 0.30, None), start=1):
+        try:
+            os.replace(teil, datei)
+            return
+        except OSError as fehler:
+            # Windows meldet fehlende Löschfreigabe je nach Treiber auch als Zugriff verweigert.
+            if getattr(fehler, "winerror", None) not in {5, 32, 33}:
+                raise Lebenszeichenfehler(f"Lebenszeichen konnte nicht ersetzt werden: {fehler}") from fehler
+            if pause is None:
+                raise Lebenszeichenfehler(
+                    f"Lebenszeichen nach {versuch} Versuchen weiterhin nicht ersetzbar: {fehler}"
+                ) from fehler
+            time.sleep(pause)
 
 
 def lies_lebenszeichen(einstellungen: Einstellungen, *, details: bool = False) -> dict:
     """Liefert {"aktiv": bool, "job": Name oder None, "zeit": Text oder None}."""
     try:
         inhalt = json.loads((einstellungen.jobs / LEBENSZEICHEN).read_text(encoding="utf-8"))
-        alter = time.time() - datetime.fromisoformat(inhalt["zeit"]).timestamp()
+        if not isinstance(inhalt, dict):
+            raise ValueError("Lebenszeichen muss ein JSON-Objekt sein.")
+        zeit = datetime.fromisoformat(inhalt["zeit"])
+        if zeit.tzinfo is None:
+            raise ValueError("Zeitzone fehlt.")
+        alter = time.time() - zeit.timestamp()
         job = inhalt.get("job")
-    except (OSError, ValueError, KeyError, TypeError):
+        beendet = inhalt.get("beendet", False)
+        if (job is not None and (not isinstance(job, str) or not job)
+                or not isinstance(beendet, bool) or alter < 0):
+            raise ValueError("Lebenszeichen enthält ungültige Statusdaten.")
+    except (OSError, OverflowError, ValueError, KeyError, TypeError):
         return {"aktiv": False, "job": None, "zeit": None}
-    beendet = bool(inhalt.get("beendet"))
     antwort = {
         "aktiv": not beendet and (job is not None or alter <= LEBENSZEICHEN_GUELTIG),
         "job": None if beendet else job,
@@ -487,7 +515,7 @@ def _arbeite(
     protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter gestartet")
     bearbeitet = 0
     lesefehler = 0
-    ablagefehler = False
+    ablagefehler = None
     try:
         while not soll_enden():
             try:
@@ -515,16 +543,22 @@ def _arbeite(
             erfolg = bearbeite(einstellungen, job_datei)
             print(f"  {'fertig' if erfolg else 'gescheitert'}: {job_datei.stem}", flush=True)
             bearbeitet += 1
-    except JobAblagefehler:
-        ablagefehler = True
+    except JobAblagefehler as fehler:
+        ablagefehler = fehler
         raise
     finally:
         if ablagefehler:
-            with suppress(OSError):
-                schreibe_lebenszeichen(einstellungen, None, beendet=True)
+            if not isinstance(ablagefehler, Lebenszeichenfehler):
+                with suppress(OSError):
+                    schreibe_lebenszeichen(einstellungen, None, beendet=True)
             with suppress(OSError):
                 protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter beendet")
         else:
-            schreibe_lebenszeichen(einstellungen, None, beendet=True)
+            try:
+                schreibe_lebenszeichen(einstellungen, None, beendet=True)
+            except Lebenszeichenfehler:
+                with suppress(OSError):
+                    protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter beendet")
+                raise
             protokoll.schreibe(einstellungen, protokoll.OHNE_JOB, "arbeiter beendet")
     return bearbeitet
