@@ -70,6 +70,9 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: origin });
   await warte(() => dom("document.querySelectorAll('article').length >= 1"));
+  await warte(() => dom(`[...document.querySelectorAll('article button')]
+    .find(b=>b.querySelector('strong').textContent==='Innen')
+    ?.querySelector('img')?.naturalWidth > 0`));
   const zweitesZiel = await fetch(devtools + '/new?about:blank', { method: 'PUT' }).then(r => r.json());
   zweiterClient = await verbinde(zweitesZiel.webSocketDebuggerUrl);
   await zweiterClient.frage('Page.navigate', { url: origin });

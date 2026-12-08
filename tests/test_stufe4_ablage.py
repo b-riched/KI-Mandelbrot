@@ -338,6 +338,28 @@ def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
     assert warteschlange.stand_von(werte, name) == "laeuft"
 
 
+def test_arbeiter_meldet_tatsaechlichen_rechenfortschritt(werte, monkeypatch):
+    jobdatei = lege_job(werte, "Bild")
+    zeit = [100.0]
+    zeichen = []
+    berechne = berechnen.berechne_bild
+
+    def berechne_mit_uhr(bild, grenze, fortschritt):
+        assert zeichen == ["Bild"]
+
+        def fortschritt_mit_uhr():
+            zeit[0] += 5.0
+            fortschritt()
+
+        return berechne(bild, grenze, fortschritt_mit_uhr)
+
+    monkeypatch.setattr(arbeiter.time, "perf_counter", lambda: zeit[0])
+    monkeypatch.setattr(arbeiter, "schreibe_lebenszeichen", lambda _, name: zeichen.append(name))
+    monkeypatch.setattr(berechnen, "berechne_bild", berechne_mit_uhr)
+    assert arbeiter.bearbeite(werte, jobdatei)
+    assert len(zeichen) >= 2 and set(zeichen) == {"Bild"}
+
+
 def test_fertiger_job_bleibt_bei_protokollfehler_fertig(werte, monkeypatch, caplog):
     name = "Bild"
     jobdatei = lege_job(werte, name)

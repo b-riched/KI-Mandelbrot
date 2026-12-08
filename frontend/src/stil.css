@@ -114,7 +114,7 @@ article { border: 1px solid var(--linie); border-radius: .5rem; background: #222
 @media (max-width: 760px) {
   main { display: block; }
   .ansicht { position: static; height: auto; overflow: visible; padding: .8rem; }
-  .bildflaeche { height: min(45vh, 23rem); min-height: 11rem; }
+  .bildflaeche { flex: auto; height: min(45dvh, 23rem); }
   .konsole { border-left: 0; border-top: 1px solid var(--linie); }
   .kopf { padding: 0 .8rem; }
   .kopf a { font-size: .88rem; }

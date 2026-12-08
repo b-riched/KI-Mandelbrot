@@ -7,9 +7,10 @@ import sys
 import threading
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 from d20_mandelmanager import stelle_bereit
-from mandelbrot import arbeiter, server
+from mandelbrot import arbeiter, server, vorschauen
 from nb02_pfade import Laufordner, argumente, ausfuehrung, pruefe
 from pruefe_4e_browser import erzeuge_bild
 from stufe3 import lege_job, projekt as projekt_anlegen
@@ -21,6 +22,21 @@ def warte_auf(datei, laeuft):
         if not laeuft() or time.monotonic() >= frist:
             raise RuntimeError(f"Prüfschritt fehlt: {datei.name}")
         time.sleep(.1)
+
+
+def stelle_mit_vorschaufehler_bereit(projekt, fehler):
+    lies = vorschauen.Vorschauen.lies
+    sperre = threading.Lock()
+
+    def einmal_unverfuegbar(cache, datei, raster):
+        with sperre:
+            if datei.parent.name == "Innen" and not fehler:
+                fehler.append(datei)
+                raise vorschauen.Vorschaufehler(503, "Simulierte Vorschau-Auslastung")
+        return lies(cache, datei, raster)
+
+    with patch.object(vorschauen.Vorschauen, "lies", einmal_unverfuegbar):
+        stelle_bereit(projekt)
 
 
 def main():
@@ -43,7 +59,8 @@ def main():
         historisch = lege_job(werte, "AlteProbe", stand="fertig")
         fehlerhaft = lege_job(werte, "Fehlerprobe", stand="fehler")
         bestand = {datei: datei.read_bytes() for datei in (historisch, fehlerhaft)}
-        dienst = threading.Thread(target=stelle_bereit, args=(projekt,))
+        vorschaufehler = []
+        dienst = threading.Thread(target=stelle_mit_vorschaufehler_bereit, args=(projekt, vorschaufehler))
         dienst.start()
         browser = None
         try:
@@ -59,6 +76,7 @@ def main():
                            cwd=projekt, check=True, timeout=60)
             if browser.wait(timeout=45):
                 raise RuntimeError("Browserprüfung fehlgeschlagen.")
+            assert len(vorschaufehler) == 1
             assert all(datei.read_bytes() == inhalt for datei, inhalt in bestand.items())
         finally:
             if browser and browser.poll() is None:
