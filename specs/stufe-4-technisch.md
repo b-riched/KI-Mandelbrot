@@ -133,7 +133,8 @@ bei fertig gemeldeten Einträgen vor deren Darstellung. Der Datenabruf
 und die Joboperationen bleiben unverändert.
 
 Ein geometrisch eingebetteter Referenzausschnitt erhält bei einer kürzeren
-Bildschirmkante unter 12 CSS-Pixeln einen 12 × 10 CSS-Pixel großen Marker.
+Bildschirmkante unter 12 CSS-Pixeln einen 20 CSS-Pixel breiten und
+24 CSS-Pixel hohen Marker. Die Spitze bleibt am projizierten Mittelpunkt.
 Das hält die Spitze als Orientierungspunkt sichtbar, wenn die Rahmenlinien
 eng zusammenfallen. Für Doppeltap gelten bis zu 350 ms und 24 CSS-Pixel
 Abstand zwischen zwei Taps auf demselben Galeriebild.

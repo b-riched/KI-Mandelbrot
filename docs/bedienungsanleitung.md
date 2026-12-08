@@ -722,10 +722,12 @@ Das aktuelle Verfahren ist im [NB02-Plan](stufe-3/implementierungsplan-nb02.md) 
    Schaltflächen **Mitte vergrößern** und **Mitte verkleinern** lassen den
    Mittelpunkt unverändert. Im unabhängigen Modus zuerst das Zielraster
    angeben.
-   Mit **Rahmen ausblenden** wird der Ausschnitt unsichtbar. Bildnavigation
-   und **Ausschnitt übernehmen** bleiben verfügbar. **Rahmen einblenden**
-   stellt den Ausschnitt wieder dar. **Neuer mittiger Rahmen** zeigt den
-   neu erzeugten Ausschnitt sofort.
+   Mit **Auswahlrahmen (A)** über dem Bild oder mit **A** bei Fokus
+   außerhalb der Eingabefelder den Rahmen aus- oder einblenden.
+   Bildnavigation und **Ausschnitt übernehmen** bleiben verfügbar.
+   **Neuer mittiger Rahmen** zeigt den neu erzeugten Ausschnitt sofort.
+   Kleine Referenzausschnitte erscheinen als Positionspfeil mit der Spitze
+   am mathematischen Mittelpunkt.
 3. **Ausschnitt übernehmen** wählen. Übernommene Parameter und Standardwerte
    prüfen und bei Bedarf anpassen. **Job planen** legt einen geplanten Job an.
 4. Mit **Starten** den geplanten Job freigeben. **Verwerfen** archiviert ihn
