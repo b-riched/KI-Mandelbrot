@@ -115,6 +115,9 @@ Schreibaktionen nur explizit, während laufender Anfrage sperren. Bei Timeout od
 ## 8. Fenster, Plattform und Bedienung (R29, R41–R42)
 
 Der Arbeitszustand nach E25 verwendet versioniertes `sessionStorage` pro Tab.
+Die Rahmen-Sichtbarkeit gemäß E31 gehört zum Bildzustand. Ältere
+gespeicherte Zustände verwenden standardmäßig einen sichtbaren Rahmen.
+Der Schalter ändert weder Ausschnittkoordinaten noch den Jobentwurf.
 Die Wiederherstellung setzt Bildbezüge erst nach Auflösung der aktuellen
 Galerie. Die Job-Konsole verwendet die Revision der angezeigten Jobfassung.
 Ein Konflikt aktualisiert die Ansicht lesend und erfordert für jede weitere
@@ -122,6 +125,12 @@ Mutation eine ausdrückliche Aktion. Die Namensvorschau
 `GET /api/jobnamensvorschlag` reserviert keinen Namen.
 `GET /api/zustand?details=true` ergänzt Zeit, Alter, zuletzt gemeldeten Job
 und verfügbare Arbeiter-Ereignisinformationen.
+
+Die Funktionsfarben gemäß E32 sind zentral im Stylesheet definiert.
+Die Jobliste erfasst für E33 beim Klick die Namen der aktuell fertigen
+Jobs. Der Filter gilt für diesen Seitenaufruf und greift ausschließlich
+bei fertig gemeldeten Einträgen vor deren Darstellung. Der Datenabruf
+und die Joboperationen bleiben unverändert.
 
 Ein geometrisch eingebetteter Referenzausschnitt erhält bei einer kürzeren
 Bildschirmkante unter 12 CSS-Pixeln einen 12 × 10 CSS-Pixel großen Marker.

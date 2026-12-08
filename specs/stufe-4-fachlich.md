@@ -101,6 +101,8 @@ Original-PNG ohne Verzerrung anzeigen. Vergrößern, Verkleinern auch unter Orig
 
 **R32.4** Ein neu erzeugter Rahmen wird mittig im sichtbaren Bildbereich positioniert. Eckenbezogene und symmetrische Skalierung stehen auch ohne Tastatur zur Verfügung. Beim symmetrischen Skalieren bleiben Mittelpunkt, Seitenverhältnis und Ansichtszoom erhalten.
 
+**E31.** Der Auswahlrahmen lässt sich aus- und wieder einblenden. Die mathematischen Parameter und die Übernahme in die Job-Konsole bleiben dabei verfügbar. Beim ausgeblendeten Rahmen dienen Gesten auf dem Bild der Navigation. Ein neu erzeugter Rahmen wird eingeblendet. Der Arbeitszustand nach E25 umfasst die Sichtbarkeit.
+
 **E26/E27.** Der Referenzrahmen entfällt, wenn die Auswahl fehlt oder dasselbe Bild geöffnet ist. Ein anderes Bild mit identischem Ausschnitt darf als Referenz erscheinen. Ein zu kleiner eingebetteter Ausschnitt erscheint als Positionsmarker mit der Spitze an seinem mathematischen Mittelpunkt. Bei ausreichender Bildschirmgröße wird wieder der Referenzrahmen angezeigt.
 
 ### R33 – Numerische Ausschnittwahl
@@ -138,6 +140,10 @@ Elternbild und direkte vorhandene Kindbilder öffnen; mehrstufige Ketten verfolg
 Gemeinsames Fenster; Bedienkonsole am PC abdockbar, auf zweiten Monitor verschiebbar und wieder andockbar. Nach Abdocken ist die Konsole auf dem Bildmonitor ausgeblendet; die Bildansicht nutzt die verfügbare Anwendungsfläche. Beide Fenster synchronisieren Anzeigebild, Galeriebild, Auswahl- und Referenzrahmen, Referenzrahmenschalter, Koordinaten, Berechnungsmodus, Parameter, Serie/relativer Zoomfaktor, Jobs und Betriebszustand. Fensterwechsel erzeugt keine Jobs oder Freigaben.
 
 ### R42 – Plattformunterstützung
+
+**E32.** Aktionstasten verwenden Funktionsfarben: Blau für Bildnavigation, Violett für Ausschnittdefinition, Türkis für Referenzrahmen und Genealogie, Grün für Jobanlage und Freigabe, Rot für Verwerfen und Grau für Verwaltung und Aktualisierung. Beschriftung, Fokus und Zustandsanzeige bleiben erkennbar. Die Bedienung berücksichtigt PC und Touchgeräte.
+
+**E33.** „Historie ausblenden“ blendet die beim Betätigen bereits fertigen Jobs in der aktuellen Ansicht aus. Geplante, freigegebene, laufende und fehlerhafte Jobs bleiben sichtbar. Später fertiggestellte Jobs erscheinen regulär. Manuelle und automatische Aktualisierung behalten die getroffene Auswahl bei. Die vollständige Anzeige lässt sich wiederherstellen. Job- und Ergebnisbestand, Archive, Genealogie und Ereignisprotokolle werden durch den Anzeigefilter nicht geändert.
 
 **E25.** Nach gewöhnlichem Neuladen und nach der Rückkehr aus API-Dokumentation oder Jobmanager stellt der MandelManager den Arbeitszustand des jeweiligen Tabs wieder her. Dazu gehören die Bildidentitäten, Galerieposition, Filter, Gruppierung, Ansicht, Ausschnitt und Dezimaltexte, Referenzanzeige, Berechnungsmodus und Jobentwurf. Beim Wiederherstellen werden gespeicherte Werte und Bildidentitäten geprüft. Aus wiederhergestellten Werten wird keine schreibende Operation ausgelöst.
 Windows-PC mit Maus/Tastatur und Mehrmonitorbetrieb; Mac mit Maus/Trackpad/Tastatur; iPad mit Touch und Seitenkonsole. Windows-Verknüpfung startet eigenes Fenster ohne gewöhnliche Adressleiste. iPad Home-Bildschirm. Alle wesentlichen Funktionen auch ohne physische Tastatur. Geeignete lokale Browsereinstellungen speichern; zuletzt verwendetes verfügbares Bild öffnen, sonst Galerie. Keine geräteübergreifende Synchronisation persönlicher Einstellungen.
