@@ -224,7 +224,7 @@ Beispiel:
 .venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.75 --mitte-y=0 --breite=3.5 --groesse hd --schwelle 20 --max-bereiche 255 --palette 2 --name gesamt-palette2
 ```
 
-Die Optionen der neuen Form und die historische Form dürfen nicht gemischt werden. Die historische Form benötigt alle vier Angaben `--xmin`, `--xmax`, `--ymin` und `--ymax`; sie erzeugt weiterhin ein Raster von 480 × 480 Bildpunkten und behält die Bildlage von 1991 bei. Auch in dieser Form kann `--abbruchgrenze` verwendet werden.
+`berechne` verwendet R10 mit Mittelpunkt, Breite und Raster. Die früheren vier Grenzoptionen werden abgelehnt. Historische Originale können weiterhin mit `original` betrachtet und mit `vergleiche` gezielt gegen den historischen Referenzrechenweg geprüft werden. Für neue Bilder den aktuellen Rechenweg verwenden.
 
 ### 4.4 Grenze der Rechengenauigkeit
 
@@ -557,7 +557,12 @@ einstellbar. Beim iPad-Test die Windows-Firewall für private Netze prüfen. Die
 
 `arbeiter` rechnet dauerhaft, `arbeiter --einmal` arbeitet die
 Warteschlange ab und `server` startet nur die API. `start` betreibt den
-Server und startet den Arbeiter als Kindprozess. Bei einem belegten
+Server und startet den Arbeiter als Kindprozess. Wenn der eigene Arbeiter
+beim Aufruf nicht gestartet werden kann oder später endet, meldet `start`
+den Ausfall mit einer Konsolendiagnose und der MandelManager zeigt ihn im
+Arbeiterstatus. Der laufende Server bleibt für Bildbetrachtung, Diagnose
+und Planung erreichbar. Ein Neustart des Arbeiters ist eine bewusste
+Bedienaktion. Bei einem belegten
 Serverport endet der Serverstart mit Rückgabewert 1. Beim Ende von
 `start` wartet das Programm bis zu fünf Sekunden auf den Arbeiter
 und beendet ihn nötigenfalls.
@@ -748,6 +753,17 @@ ergänzen die Beschriftung der Schaltflächen.
 Der Browser stellt Bildansicht, Galerie, Ausschnitt und Jobentwurf beim
 Neuladen und bei der Rückkehr aus der API-Dokumentation im selben Tab wieder
 her. Die Konsole sendet dabei keine schreibenden Anfragen.
+
+### Korrekturen nach der V&V bis 4-F begutachten
+
+- Bei einem Kindbild führt `Namen vorschlagen` die Nummer des Elternbilds fort. Der Vorschlag darf vor dem Planen bearbeitet werden.
+- Beim Öffnen eines anderen Bildes verschwindet der bisherige Auswahlrahmen. Die Checkbox ist entsprechend ausgeschaltet. Einen alten, bewusst in die Job-Konsole übernommenen Entwurf erkennt man weiter an seinem Elternbildbezug.
+- Eltern- und Kindbilder lassen sich unter der Bildfläche öffnen. Bei wenig Platz kann bis zur Genealogie gescrollt werden. Der Bildbetrachter passt die Bildfläche an den verfügbaren Raum an.
+- Eine unzulässige Koordinate oder Joboperation erzeugt eine hellrote Fehlermeldung. Dezimalangaben dürfen je 260 Zeichen und einen Exponenten von −400 bis +400 enthalten. Die vorhandene numerische Auflösungsprüfung gilt weiterhin. Die Jobnotiz unterstützt bis zu 4.000 Zeichen.
+- Mehrere Fenster können dieselbe Galerie abfragen und behalten ihren jeweiligen Auswahl- und Entwurfszustand. Neue Ergebnisse erscheinen nach der nächsten Aktualisierung. Bei einem vorübergehend nicht verfügbaren Vorschaubild versucht die Oberfläche den Abruf bis zu zweimal erneut.
+- Historische Bildlagen bleiben als PNG betrachtbar. Ausschnitt, Referenzrahmen und Elternbezug für neue Jobs setzen aktuelle R10-Metadaten voraus. In neuen `lauf.json` bezeichnet `rechenverfahren.zahlentyp` den Zahlentyp der Berechnung. Die dort gespeicherten Sollkoordinaten sind mathematische Eingaben.
+
+Der HTTP-Server setzt ein vertrauenswürdiges Heimnetz voraus. Clients rufen ihn über seine IP-Adresse mit Port oder lokal über `localhost` auf. Der bestehende API-Zugang ist für die Rechner in diesem Netz vorgesehen und hat keine Benutzeranmeldung.
 
 ### Isolierte Begutachtung starten und beenden
 

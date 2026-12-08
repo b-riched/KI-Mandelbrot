@@ -1,6 +1,6 @@
 # Projektstatus
 
-Stand: 04.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
+Stand: 08.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
 
 | Stufe | Status | Nachweis |
 |---|---|---|
@@ -9,7 +9,7 @@ Stand: 04.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen
 | 2a | Vollständig abgenommen am 03.12.2026 | [Abnahmenachtrag](stufe-3/abnahme-stufe-2a-und-3.md) |
 | 2b | Bewusst zurückgestellt | GPU-Einsatz erst bei geklärtem Bedarf und Zweck; GPU bleibt optional, CPU-Nutzung und andere Hardware dürfen nicht ausgeschlossen werden. |
 | 3 | Vollständig abgenommen am 03.12.2026; produktive Inbetriebnahme freigegeben | [Abschlussbericht](stufe-3/abschlussbericht-stufe-3.md), [3C-09](stufe-3/abschlussnachweis-3c-09.md) |
-| 4 | Noch nicht begonnen | [Stufenkonzept](../specs/stufenkonzept.md) |
+| 4 | Konsolidierte V&V-Korrekturen bis 4-F geprüft und isoliert bereitgestellt | [Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md) |
 
 ## Abnahmemarken Stufe 3
 
@@ -42,7 +42,7 @@ Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand
 
 ### Stufe 4 – unabhängige V&V
 
-Der Programm- und Teststand `5758157` ist für die unabhängige Prüfung in PR #19 dokumentiert. Die [V&V-Übergabe](stufe-4/vv-uebergabe.md) hält die persönliche Begutachtung, die zugeordneten automatisierten und unabhängigen Nachweise sowie die offenen Prüfungen fest. Die formelle Abnahme und Produktivfreigabe für Stufe 4 stehen aus.
+Die unabhängige V&V bis einschließlich 4-F bezog sich auf den bisherigen Programm- und Teststand `5758157` und die Übergabedokumentation `b31eba5`. Der lokal geprüfte Korrekturstand `4c09932` liegt auf `stufe-4-mandelmanager` für PR #19 und ist in der isolierten Demo zur Begutachtung verfügbar. D20 auf SMB und die formellen Geräteprüfungen D21/D22 bleiben offen. Die unabhängige Nachprüfung, die formelle Abnahme und die Produktivfreigabe der Stufe 4 stehen aus. [V&V-Übergabe](stufe-4/vv-uebergabe.md) · [Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
 
 ### Stufe 3
 

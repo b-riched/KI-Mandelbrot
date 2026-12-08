@@ -57,7 +57,7 @@ Galerie zeigt erkennbare defekte Einträge mit Diagnose, Teilsicht ausdrücklich
 
 ## 4. Planen
 
-Nur Serveranlage während Betrieb. Unter Serversperre mit jobs.pruefe prüfen: globale Job-/Seriennamen, Elternauflösung, R19, R15, positive Überschneidung R35.5 bei Elternbild. Unabhängige numerische Jobs dürfen außerhalb liegen. Namenskonflikt 409, ungültige Parameter 400, nicht lesbarer Bestand 503. Serienanspruch entsteht durch Jobdatei in geplant; diese ist die Reservierung. Jobdatei vollständig über temporäre Datei schreiben und kollisionssicher veröffentlichen. Zwei gleichzeitige Anlagen gleichen Namens: genau eine 201. Serie gilt als vorhanden, wenn eine aktive Jobdatei, reguläre Laufmetadaten oder Container sie nennt. Namensvorschau reserviert nichts. Serienjobname: Elternname, sonst Serienname, Bindestrich und kleinste freie positive Nummer mit mindestens drei Stellen ab 001; Konflikt melden, nicht still umbenennen. Zeitstempel angelegt bei jeder Serverneuanlage neu setzen; bestehendes JSON-Format beibehalten.
+Nur Serveranlage während Betrieb. Unter Serversperre mit jobs.pruefe prüfen: globale Job-/Seriennamen, Elternauflösung, R19, R15, positive Überschneidung R35.5 bei Elternbild. Unabhängige numerische Jobs dürfen außerhalb liegen. Namenskonflikt 409, ungültige Parameter 400, nicht lesbarer Bestand 503. Serienanspruch entsteht durch Jobdatei in geplant; diese ist die Reservierung. Jobdatei vollständig über temporäre Datei schreiben und kollisionssicher veröffentlichen. Zwei gleichzeitige Anlagen gleichen Namens: genau eine 201. Serie gilt als vorhanden, wenn eine aktive Jobdatei, reguläre Laufmetadaten oder Container sie nennt. Namensvorschau reserviert nichts. Automatischer Jobname mit Elternbild oder Serie: Elternbildname, sonst Serienname, Bindestrich und erste freie Nummer ab 001 bzw. nach der vorhandenen Elternbildnummer; Konflikt melden, nicht still umbenennen. Zeitstempel angelegt bei jeder Serverneuanlage neu setzen; bestehendes JSON-Format beibehalten.
 
 ## 5. Ausführen und Wiederanlauf
 
@@ -126,3 +126,9 @@ T1 D02/D13; T2 D09/D18; T3/T4/T7/T8 D18; T5/T6 D10/D11/D16. Vollständige Regres
 ## 9. Entscheidungen
 
 E1 Revision optional API, obligatorisch MM. E2 geloescht statt endgültigem Löschen. E3 bestehende Jobnamensregeln für Serie. E4 lokale Startsperre. E5 vollständiger Hash. E6 Veröffentlichung ohne Überschreiben. E7 vereinfachter Wiederanlauf. E8 manuelle Anlage nur bei gestoppten Prozessen. E9 schlanke Architektur. Keine Serienzoomstufen in Stufe 4.
+
+## Konsolidierte V&V-Korrekturen
+
+Temporäre Pfade auf der Ebene der Ergebniswurzel belegen den zugehörigen Jobnamen bereits bei der Planung, auch bei abweichender Groß- und Kleinschreibung. Der eigene Job in `laeuft` kann im exklusiven Wiederanlauf den zugehörigen Rest prüfen. Fremde oder widersprüchliche Reste bleiben erhalten.
+
+Vor Veröffentlichung eines vollständig erscheinenden temporären Ergebnisses werden Laufidentität, PNG-Format und Raster, PNG-Lesbarkeit sowie NumPy-Format, Dateilänge, Rasterform und Zahlentyp der Arrays geprüft. Der Schreiber legt Laufmetadaten als standardformatiertes UTF-8-JSON ab. Die Wiederanlaufprüfung berücksichtigt abgeschnittene Dokumente mit kompakten und mehrzeiligen Rasterlisten. Protokollierungsfehler nach abgeschlossenem Wechsel nach `fertig` werden diagnostiziert und lassen den Jobzustand und das Ergebnis bestehen.

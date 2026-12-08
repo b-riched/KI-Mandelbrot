@@ -181,6 +181,7 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 **Umfang**
 
 - **Zwei Bereiche:** Bildansicht und Bedienkonsole. Am PC lässt sich die Konsole als eigenes Fenster abdocken und auf einen anderen Monitor ziehen, während das Bild den Hauptmonitor füllt. Am iPad bleibt sie ein Seitenbereich neben dem Bild. Beide Bereiche zeigen denselben Stand (Bild, Auswahl).
+- Die konsolidierte V&V nach 4-F vereinheitlicht die Neuberechnung und Ausschnittgeometrie auf R10. Die historischen Originale und ihre separaten Referenzprüfungen bleiben erhalten. Die flache Ergebnisablage wird weiterhin gelesen.
 - **Galerie** aller regulären fertigen Bilder, neueste zuerst, mit Serienfilter und Gruppierung. Beide Ablagetiefen unter `_ERGEBNISSE/<Jobname>/` und `_ERGEBNISSE/<Serie>/<Jobname>/` sind gleichberechtigt. Flache historische Serienbilder werden nach ihren Metadaten gruppiert. Irrelevante Fremdobjekte bleiben erhalten und Konflikte werden soweit sicher möglich lokal behandelt. Job- und Seriennamen teilen einen globalen Namensraum. Es gibt keine Migration.
 - **Bildansicht** mit Vergrößern, Verkleinern, Einpassen und Verschieben; schaltbarer Referenzrahmen für vorhandene Bildbereiche.
 - **Ausschnittwahl:** Ein Rahmen im Seitenverhältnis des Bildes, das entstehen soll. Position und Breite sind per Maus oder Finger frei wählbar. Alternativ gibt man `mitte_x`, `mitte_y` und Breite als Dezimaltext in der Konsole ein. Der Rahmen erscheint dann im Bild und lässt sich weiter verschieben, die Zahlen folgen.

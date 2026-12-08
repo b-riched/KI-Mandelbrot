@@ -4,6 +4,8 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 
 ## Aktuelle Dokumente
 
+- [Konsolidierter V&V-Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
+- [Änderungsauswirkungsanalyse zur V&V](stufe-4/vv-korrekturen-auswirkungsanalyse.md)
 - [Stufe 4 – Übergabe zur unabhängigen V&V](stufe-4/vv-uebergabe.md) – persönliche Begutachtung, Prüfnachweise und offene Anforderungen.
 - [Bedienungsanleitung](bedienungsanleitung.md) – Installation, Bedienung und Prüfungen des aktuellen Softwarestands.
 - [Projektstatus](projektstatus.md) – Entwicklungsstand, Abnahmen und Betriebsfreigaben.
