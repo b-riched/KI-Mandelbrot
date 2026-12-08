@@ -4,6 +4,7 @@ export interface Bildzustand {
   ansicht: Ansicht;
   fit: boolean;
   referenz: boolean;
+  rahmenSichtbar?: boolean;
   modus: 'kind' | 'frei';
   geste: 'pan' | 'rahmen';
   format: string;
@@ -40,6 +41,7 @@ export function liesArbeitszustand(roh: string | null): Arbeitszustand | undefin
     const bild = b && b.ansicht && zahl(b.ansicht.x, 100000000) && zahl(b.ansicht.y, 100000000)
       && zahl(b.ansicht.faktor, 64) && b.ansicht.faktor > 0
       && typeof b.fit === 'boolean' && typeof b.referenz === 'boolean'
+      && (b.rahmenSichtbar === undefined || typeof b.rahmenSichtbar === 'boolean')
       && (b.modus === 'kind' || b.modus === 'frei') && (b.geste === 'pan' || b.geste === 'rahmen')
       && text(b.format, 24) && text(b.x, 260) && text(b.y, 260) && text(b.breite, 260) ? b : undefined;
     return { version: 1, bild, filter: s.filter, gruppiert: s.gruppiert, scroll: s.scroll,

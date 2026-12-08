@@ -36,8 +36,35 @@ h3 { font-size: .95rem; margin: .9rem 0 .45rem; color: var(--akzent); overflow-w
 .auswahl, .galerie { padding: 1rem; }
 .auswahl { display: grid; gap: .45rem; border-bottom: 1px solid var(--linie); }
 #auswahlname { color: var(--leise); overflow-wrap: anywhere; }
-#oeffnen { justify-self: start; background: var(--akzent); color: #1d1539; font-weight: 650; }
-#oeffnen:disabled { opacity: .48; }
+#oeffnen { justify-self: start; }
+[data-funktion="bild"] { --funktionsfarbe: #245e9c; }
+[data-funktion="ausschnitt"] { --funktionsfarbe: #7950a1; }
+[data-funktion="referenz"] { --funktionsfarbe: #237b80; }
+[data-funktion="job"] { --funktionsfarbe: #387847; }
+[data-funktion="verwerfen"] { --funktionsfarbe: #b53a3a; }
+[data-funktion="verwaltung"] { --funktionsfarbe: #647180; }
+button[data-funktion], [data-funktion] > button, .schalter {
+  min-height: 2.75rem;
+  background: var(--funktionsfarbe);
+  color: #fff;
+  border: 1px solid #ffffff50;
+  font-weight: 650;
+}
+.schalter {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .45rem .65rem; border-radius: .35rem;
+}
+.schalter input { accent-color: #b8f5f2; }
+.schalter:has(:checked) { box-shadow: inset 0 0 0 2px #b8f5f2; }
+button[data-funktion]:disabled, [data-funktion] > button:disabled, .schalter:has(:disabled) {
+  background: #282936;
+  color: #aaa9c3;
+  border-color: #555568;
+}
+button[data-funktion]:active:not(:disabled), [data-funktion] > button:active:not(:disabled) {
+  box-shadow: inset 0 0 0 2px #fff;
+  transform: translateY(1px);
+}
 button, select { border: 1px solid var(--linie); border-radius: .35rem; padding: .45rem .65rem; }
 button:not(:disabled) { cursor: pointer; }
 .galeriekopf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem .8rem; }

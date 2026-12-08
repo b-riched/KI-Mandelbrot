@@ -19,6 +19,8 @@ export class Bildansicht {
   private readonly rahmenmeldung = el('rahmenmeldung');
   private readonly diagnose = el('genauigkeit');
   private readonly referenzWahl = el<HTMLInputElement>('referenz');
+  private readonly rahmenSchalter = el<HTMLButtonElement>('rahmen-sichtbar');
+  private rahmenSichtbar = true;
   private readonly modus = el<HTMLSelectElement>('modus');
   private readonly geste = el<HTMLSelectElement>('geste');
   private readonly format = el<HTMLInputElement>('format');
@@ -52,6 +54,12 @@ export class Bildansicht {
     el('zoom-plus').addEventListener('click', () => this.zoom(this.mitte(), 1.25));
     el('zoom-minus').addEventListener('click', () => this.zoom(this.mitte(), .8));
     el('neuer-rahmen').addEventListener('click', () => this.neuerRahmen());
+    this.rahmenSchalter.addEventListener('click', () => {
+      this.rahmenSichtbar = !this.rahmenSichtbar;
+      this.aktion = this.vorschlag = undefined;
+      this.aktionen();
+      this.zeichnen();
+    });
     el('rahmen-plus').addEventListener('click', () => this.skaliere('1.25'));
     el('rahmen-minus').addEventListener('click', () => this.skaliere('0.8'));
     el('bildraster-verwenden').addEventListener('click', () => {
@@ -88,6 +96,7 @@ export class Bildansicht {
 
   zustand(): Bildzustand {
     return { ansicht: { ...this.a }, fit: this.fit, referenz: this.referenzWahl.checked,
+      rahmenSichtbar: this.rahmenSichtbar,
       modus: this.modus.value === 'frei' ? 'frei' : 'kind',
       geste: this.geste.value === 'rahmen' ? 'rahmen' : 'pan',
       format: this.format.value, x: this.x.value, y: this.y.value, breite: this.breite.value };
@@ -113,6 +122,7 @@ export class Bildansicht {
     this.x.value = wiederherstellen?.x ?? '';
     this.y.value = wiederherstellen?.y ?? '';
     this.breite.value = wiederherstellen?.breite ?? '';
+    this.rahmenSichtbar = wiederherstellen?.rahmenSichtbar ?? true;
     if (wiederherstellen) {
       this.modus.value = wiederherstellen.modus;
       this.geste.value = wiederherstellen.geste;
@@ -226,8 +236,10 @@ export class Bildansicht {
 
   private aktionen(): void {
     el<HTMLButtonElement>('neuer-rahmen').disabled = !this.geometrie;
+    this.rahmenSchalter.disabled = !this.auswahl;
+    this.rahmenSchalter.textContent = this.rahmenSichtbar ? 'Rahmen ausblenden' : 'Rahmen einblenden';
     for (const id of ['rahmen-plus', 'rahmen-minus']) {
-      el<HTMLButtonElement>(id).disabled = !this.auswahl;
+      el<HTMLButtonElement>(id).disabled = !this.auswahl || !this.rahmenSichtbar;
     }
     el<HTMLButtonElement>('entwurf-uebernehmen').disabled = !this.entwurf();
   }
@@ -251,6 +263,7 @@ export class Bildansicht {
       const r = this.zielraster();
       const m = this.mathe(mitte);
       const b = this.geometrie.mitte.b.durch(new Zahl(3n));
+      this.rahmenSichtbar = true;
       this.uebernehmeRahmen({ ...m, b, h: b.mal(new Zahl(BigInt(r.h), BigInt(r.b))) });
       this.geste.value = 'rahmen';
     } catch (fehler) {
@@ -350,7 +363,7 @@ export class Bildansicht {
       this.zeichnen();
     } else {
       this.aktion = { start: p, ansicht: this.a };
-      if (this.geste.value === 'rahmen' && this.geometrie) {
+      if (this.rahmenSichtbar && this.geste.value === 'rahmen' && this.geometrie) {
         const auswahl = this.auswahl;
         if (auswahl) {
           const r = this.rechteck(auswahl);
@@ -478,7 +491,7 @@ export class Bildansicht {
         }
       }
       const ausw = this.vorschlag ?? this.auswahl;
-      if (ausw) this.rahmen(c, this.rechteck(ausw),
+      if (this.rahmenSichtbar && ausw) this.rahmen(c, this.rechteck(ausw),
         schneidet(ausw, this.geometrie.mitte) ? '#ffd178' : '#ff8484', true);
       c.restore();
     });

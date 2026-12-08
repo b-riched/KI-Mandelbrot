@@ -12,6 +12,7 @@ from d20_mandelmanager import stelle_bereit
 from mandelbrot import arbeiter, server
 from nb02_pfade import Laufordner, argumente, ausfuehrung, pruefe
 from pruefe_4e_browser import erzeuge_bild
+from stufe3 import lege_job, projekt as projekt_anlegen
 
 
 def warte_auf(datei, laeuft):
@@ -37,6 +38,10 @@ def main():
         ergebnisse = projekt / "_ERGEBNISSE"
         ergebnisse.mkdir()
         erzeuge_bild(ergebnisse, "Eltern", 640, "4")
+        werte = projekt_anlegen(projekt)
+        historisch = lege_job(werte, "AlteProbe", stand="fertig")
+        fehlerhaft = lege_job(werte, "Fehlerprobe", stand="fehler")
+        bestand = {datei: datei.read_bytes() for datei in (historisch, fehlerhaft)}
         dienst = threading.Thread(target=stelle_bereit, args=(projekt,))
         dienst.start()
         browser = None
@@ -53,6 +58,7 @@ def main():
                            cwd=projekt, check=True, timeout=60)
             if browser.wait(timeout=45):
                 raise RuntimeError("Browserprüfung fehlgeschlagen.")
+            assert all(datei.read_bytes() == inhalt for datei, inhalt in bestand.items())
         finally:
             if browser and browser.poll() is None:
                 browser.terminate()

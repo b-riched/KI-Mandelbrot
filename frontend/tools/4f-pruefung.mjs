@@ -88,6 +88,19 @@ try {
   const zeile = (name) => `[...document.querySelectorAll('#jobliste li')].find(e=>e.textContent.includes(${JSON.stringify(name)}))`;
   const aktion = (name, titel) => dom(`[...${zeile(name)}.querySelectorAll('button')]
     .find(b=>b.textContent===${JSON.stringify(titel)}).click(); true`);
+  const farben = async () => dom(`(() => {
+    const luminanz = farbe => farbe.match(/\\d+/g).slice(0, 3).map(Number)
+      .map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4)
+      .reduce((l, n, i) => l + n * [.2126, .7152, .0722][i], 0);
+    const elemente = ['#zoom-plus','#rahmen-sichtbar','.schalter',
+      '#job-planen','#jobs-aktualisieren','button[data-funktion="verwerfen"]'];
+    const stile = elemente.map(s => getComputedStyle(document.querySelector(s)));
+    return new Set(stile.map(s => s.backgroundColor)).size === elemente.length
+      && stile.every(s => {
+        const [dunkel, hell] = [luminanz(s.color), luminanz(s.backgroundColor)].sort((a,b) => a-b);
+        return (hell + .05) / (dunkel + .05) >= 4.5;
+      });
+  })()`);
   await dom("document.querySelector('article button').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");
   await warte(() => dom("!document.querySelector('#neuer-rahmen').disabled"));
   assert.equal(await bild(), 'Eltern');
@@ -98,6 +111,12 @@ try {
   assert.notEqual((await felder())[2], vorher[2]);
   const genau = '-0.75000000000000000001';
   await input('mitte-x', genau);
+  const ausschnitt = await felder();
+  await knopf('rahmen-sichtbar');
+  assert.deepEqual(await felder(), ausschnitt);
+  assert.match(await dom("document.querySelector('#rahmen-sichtbar').textContent"), /einblenden/);
+  await knopf('zoom-plus');
+  assert.deepEqual(await felder(), ausschnitt);
   await knopf('entwurf-uebernehmen');
   await feld('name', 'ProbeKind');
   await feld('groesse', '48x48');
@@ -105,13 +124,23 @@ try {
   await cdp('Page.reload');
   await warte(() => dom("document.querySelector('#job-form').elements.namedItem('name').value==='ProbeKind'"));
   await warte(async () => (await felder())[0] === genau);
+  assert.match(await dom("document.querySelector('#rahmen-sichtbar').textContent"), /einblenden/);
   assert.equal(await bild(), 'Eltern');
   assert.equal(await dom(`${zeile('ProbeKind')} ? true : false`), false);
   await knopf('job-planen');
   await warte(() => dom(`${zeile('ProbeKind')}?.textContent.includes('Geplant')`));
+  assert.ok(await farben());
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 768, height: 1024, deviceScaleFactor: 1, mobile: true });
+  assert.ok(await farben());
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await aktion('ProbeKind', 'Starten');
   await warte(() => dom(`${zeile('ProbeKind')}?.textContent.includes('Wartet')`));
   assert.match(await dom("document.getElementById('arbeiterstatus').textContent"), /Kein auswertbares/);
+  await warte(() => dom(`Boolean(${zeile('AlteProbe')}) && Boolean(${zeile('Fehlerprobe')})`));
+  await knopf('jobhistorie');
+  assert.equal(await dom(`Boolean(${zeile('AlteProbe')})`), false);
+  assert.equal(await dom(`Boolean(${zeile('Fehlerprobe')}) && Boolean(${zeile('ProbeKind')})`), true);
+  await knopf('jobs-aktualisieren');
   await input('modus','frei');
   await input('format','48x32');
   await knopf('entwurf-uebernehmen');
@@ -127,6 +156,10 @@ try {
     await warte(() => dom(`${zeile(name)}?.textContent.includes('Fertig')`), 45000);
   }
   await warte(() => zweiterStatus(`${zeile('ProbeFrei')}?.textContent.includes('Fertig')`));
+  assert.equal(await dom(`Boolean(${zeile('AlteProbe')})`), false);
+  assert.equal(await zweiterStatus(`Boolean(${zeile('AlteProbe')})`), true);
+  await knopf('jobhistorie');
+  assert.equal(await dom(`Boolean(${zeile('AlteProbe')})`), true);
   await aktion('ProbeKind', 'Ergebnis öffnen');
   await warte(async () => await bild() === 'ProbeKind');
   await warte(() => dom("document.getElementById('genealogie').textContent.includes('Eltern')"));
@@ -135,6 +168,13 @@ try {
   await warte(() => dom("!document.querySelector('#neuer-rahmen').disabled"));
   await knopf('neuer-rahmen');
   assert.ok((await felder())[2]);
+  await knopf('rahmen-sichtbar');
+  const verborgen = await felder();
+  await knopf('rahmen-sichtbar');
+  assert.deepEqual(await felder(), verborgen);
+  await knopf('rahmen-sichtbar');
+  await knopf('neuer-rahmen');
+  assert.match(await dom("document.querySelector('#rahmen-sichtbar').textContent"), /ausblenden/);
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
 } finally {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);

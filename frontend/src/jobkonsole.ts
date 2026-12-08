@@ -36,6 +36,7 @@ export class Jobkonsole {
   private readonly herkunft = el('job-herkunft');
   private entwurf?: Entwurf;
   private jobs: Job[] = [];
+  private ausgeblendeteJobs = new Set<string>();
   private verfuegbareBilder = new Set<string>();
   private lesbar = false;
   private ladung?: Promise<void>;
@@ -49,6 +50,11 @@ export class Jobkonsole {
     this.form.addEventListener('submit', event => { event.preventDefault(); void this.plane(); });
     el('job-vorschlag').addEventListener('click', () => void this.vorschlag());
     el('jobs-aktualisieren').addEventListener('click', () => void this.aktualisiere());
+    el('jobhistorie').addEventListener('click', () => {
+      this.ausgeblendeteJobs = this.ausgeblendeteJobs.size ? new Set()
+        : new Set(this.jobs.filter(job => job.stand === 'fertig').map(job => job.name));
+      this.zeigeJobs();
+    });
     window.addEventListener('focus', () => void this.aktualisiere());
     void this.poll();
   }
@@ -257,7 +263,11 @@ export class Jobkonsole {
     const vorher = this.jobListe.contains(document.activeElement)
       ? (document.activeElement as HTMLElement).dataset.jobaktion : undefined;
     const liste = document.createDocumentFragment();
+    const historie = el<HTMLButtonElement>('jobhistorie');
+    historie.textContent = this.ausgeblendeteJobs.size ? 'Vollständige Historie anzeigen' : 'Historie ausblenden';
+    historie.disabled = !this.ausgeblendeteJobs.size && !this.jobs.some(job => job.stand === 'fertig');
     for (const job of this.jobs) {
+      if (job.stand === 'fertig' && this.ausgeblendeteJobs.has(job.name)) continue;
       const zeile = document.createElement('li');
       const beschreibung = document.createElement('p');
       beschreibung.textContent = `${job.name} · ${standText[job.stand] ?? 'Unbekannter Zustand'}`;
@@ -267,24 +277,26 @@ export class Jobkonsole {
         hinweis.textContent = job.fehler;
         zeile.append(hinweis);
       }
-      const knopf = (text: string, befehl: () => void, gesperrt: boolean) => {
+      const knopf = (text: string, funktion: string, befehl: () => void, gesperrt: boolean) => {
         const b = document.createElement('button');
         b.type = 'button'; b.textContent = text; b.disabled = gesperrt;
         b.dataset.jobaktion = JSON.stringify([job.name,text]);
+        b.dataset.funktion = funktion;
         b.addEventListener('click', befehl);
         zeile.append(b);
       };
       if (job.stand === 'geplant') {
         const gesperrt = this.schreibend || !this.lesbar || !/^[0-9a-f]{64}$/.test(job.revision);
-        knopf('Starten', () => void this.mutiere(job, 'freigeben'), gesperrt);
-        knopf('Verwerfen', () => void this.mutiere(job, 'verwerfen'), gesperrt);
+        knopf('Starten', 'job', () => void this.mutiere(job, 'freigeben'), gesperrt);
+        knopf('Verwerfen', 'verwerfen', () => void this.mutiere(job, 'verwerfen'), gesperrt);
       }
-      if (job.ergebnis) knopf('Ergebnis öffnen', () => this.oeffne(job.name), false);
+      if (job.ergebnis) knopf('Ergebnis öffnen', 'bild', () => this.oeffne(job.name), false);
       liste.append(zeile);
     }
-    if (!this.jobs.length) {
+    if (!liste.childElementCount) {
       const leer = document.createElement('li');
-      leer.textContent = this.lesbar ? 'Keine Jobs.' : 'Noch kein bestätigter Jobbestand.';
+      leer.textContent = !this.lesbar ? 'Noch kein bestätigter Jobbestand.'
+        : this.jobs.length ? 'Keine sichtbaren Jobs.' : 'Keine Jobs.';
       liste.append(leer);
     }
     this.jobListe.replaceChildren(liste);

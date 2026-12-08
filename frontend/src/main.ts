@@ -214,6 +214,7 @@ function zeigeGenealogie(): void {
   const knopf = (titel: string, bezug: Ergebnis) => {
     const b = document.createElement('button');
     b.type = 'button';
+    b.dataset.funktion = 'referenz';
     b.textContent = `${titel}: ${bezug.name}${bezug.serie ? ' · ' + bezug.serie : ''}`;
     b.addEventListener('click', () => void oeffneNamen(bezug.name));
     return b;
