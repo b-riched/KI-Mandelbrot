@@ -142,16 +142,16 @@ def _zeitname(einstellungen: Einstellungen) -> str:
     return name
 
 
-def _serienname(einstellungen: Einstellungen, angaben: dict) -> str:
-    grund = angaben.get("elternbild") or angaben["serie"]
+def _fortlaufender_name(einstellungen: Einstellungen, elternbild: str | None, serie: str | None) -> str:
+    if serie is not None:
+        if not isinstance(serie, str):
+            raise Eingabefehler("'serie' muss ein Text in Anführungszeichen sein.")
+        jobs.pruefe_name(serie)
+    grund = elternbild or serie
     if not isinstance(grund, str):
-        raise Eingabefehler("Elternbild und Serie müssen als Text angegeben werden.")
-    serie = angaben["serie"]
-    if not isinstance(serie, str):
-        raise Eingabefehler("Die Serie muss als Text angegeben werden.")
-    jobs.pruefe_name(serie)
+        raise Eingabefehler("'elternbild' muss ein Text in Anführungszeichen sein.")
     nummer, stellen = 1, 3
-    if angaben.get("elternbild"):
+    if elternbild:
         ablage.pruefe_name(grund)
         treffer = re.fullmatch(r"(.+)-([0-9]+)", grund)
         if treffer:
@@ -415,13 +415,9 @@ def erzeuge_app(
 
     @app.get("/api/jobnamensvorschlag", summary="Unverbindlichen Jobnamen vorschlagen")
     def schlage_namen_vor(serie: str | None = None, elternbild: str | None = None):
-        if serie:
-            jobs.pruefe_name(serie)
-        if elternbild:
-            ablage.pruefe_name(elternbild)
         try:
-            name = (_serienname(einstellungen, {"serie": serie, "elternbild": elternbild})
-                    if serie else _zeitname(einstellungen))
+            name = (_fortlaufender_name(einstellungen, elternbild, serie or None)
+                    if elternbild or serie else _zeitname(einstellungen))
         except OSError as fehler:
             raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
         return {"name": name}
@@ -445,8 +441,9 @@ def erzeuge_app(
         with anlegen:
             if name is None:
                 try:
-                    name = (_serienname(einstellungen, angaben) if angaben.get("serie")
-                            else _zeitname(einstellungen))
+                    serie, elternbild = angaben.get("serie"), angaben.get("elternbild")
+                    name = (_fortlaufender_name(einstellungen, elternbild, serie or None)
+                            if elternbild or serie else _zeitname(einstellungen))
                 except OSError as fehler:
                     raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
             else:

@@ -444,11 +444,14 @@ def test_fortlaufender_namensvorschlag_liest_bestand_einmal(werte, seite, monkey
     antwort = seite.get("/api/jobnamensvorschlag", params={"serie": "Zoom", "elternbild": "DemoZoom-022"})
     assert antwort.json() == {"name": "DemoZoom-026"}
     assert aufrufe == [werte.ergebnisse]
-    assert seite.get("/api/jobnamensvorschlag", params={"serie": "Zoom", "elternbild": "DemoZoom-099"}).json() == {
+    assert seite.get("/api/jobnamensvorschlag", params={"elternbild": "DemoZoom-099"}).json() == {
         "name": "DemoZoom-100",
     }
     assert seite.post("/api/jobs", json={**KLEIN, "name": "demozoom-025"}).status_code == 409
     assert (werte.ergebnisse / "DemoZoom-025.TEIL").is_dir()
+    lege_ergebnis(werte, "DemoZoom", raster=(48, 32))
+    antwort = seite.post("/api/jobs", json={**KLEIN, "elternbild": "DemoZoom"})
+    assert antwort.status_code == 201 and antwort.json()["name"] == "DemoZoom-001"
 
 
 @pytest.mark.parametrize("host", ["testserver:0", "testserver:", "testserver:65536",
