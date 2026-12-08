@@ -167,7 +167,24 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
             return fehler.pos == len(ergaenzt)
         return ende == len(ergaenzt)
 
-    def objekt(rest: str, felder: dict) -> None:
+    def abgeschnittener_string(rest: str, fehler: json.JSONDecodeError) -> bool:
+        return rest.startswith('"') and (
+            fehler.msg.startswith("Unterminated string")
+            or (fehler.msg.startswith(r"Invalid \u")
+                and re.fullmatch(r"u[0-9a-fA-F]{0,3}", rest[fehler.pos:]) is not None)
+        )
+
+    def identitaetspraefix(rest: str, wert, tiefe: int) -> bool:
+        kompakt = json.dumps(wert, ensure_ascii=False)
+        if kompakt.startswith(rest):
+            return True
+        if isinstance(wert, list):
+            mehrzeilig = json.dumps(wert, ensure_ascii=False, indent=2)
+            eingerueckt = mehrzeilig.replace("\n", "\n" + "  " * tiefe)
+            return eingerueckt.startswith(rest)
+        return False
+
+    def objekt(rest: str, felder: dict, tiefe: int = 1) -> None:
         rest = rest.lstrip()
         if not rest:
             return
@@ -179,7 +196,7 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
             try:
                 key, ende = decoder.raw_decode(rest)
             except json.JSONDecodeError as fehler:
-                if rest.startswith('"') and fehler.msg.startswith("Unterminated string"):
+                if abgeschnittener_string(rest, fehler):
                     return
                 raise
             if not isinstance(key, str) or key in gesehen:
@@ -200,12 +217,11 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
                     erwartet = felder.get(key, {})
                     if not isinstance(erwartet, dict):
                         raise ValueError("Widersprüchliche Identität.") from fehler
-                    objekt(rest, erwartet)
+                    objekt(rest, erwartet, tiefe + 1)
                 elif key in felder:
-                    erwarteter_text = json.dumps(felder[key], ensure_ascii=False)
-                    if not erwarteter_text.startswith(rest):
+                    if not identitaetspraefix(rest, felder[key], tiefe):
                         raise ValueError("Widersprüchliche Identität.") from fehler
-                elif not (fehler.pos == len(rest) or fehler.msg.startswith("Unterminated string")
+                elif not (fehler.pos == len(rest) or abgeschnittener_string(rest, fehler)
                           or any(s.startswith(rest) for s in ("null", "true", "false"))
                           or zahl_am_dateiende(rest)):
                     raise
@@ -215,7 +231,7 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
                 return
             if key in felder and not _stimmt(wert, felder[key], vollstaendig=False):
                 # Eine am Dateiende abgeschnittene Zahl kann ein gültiger Präfix sein.
-                if nach_wert or not json.dumps(felder[key], ensure_ascii=False).startswith(rest):
+                if nach_wert or not identitaetspraefix(rest, felder[key], tiefe):
                     raise ValueError("Widersprüchliche Identität.")
             if not nach_wert:
                 return

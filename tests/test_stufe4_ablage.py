@@ -266,7 +266,8 @@ def test_t3_unsichere_wiederaufnahme_erhaelt_bestand(werte, hindernis):
     assert warteschlange.stand_von(werte, "Bild") == "laeuft"
 
 
-def test_t3_laufmetadaten_an_jeder_bytegrenze(werte):
+@pytest.mark.parametrize("kompakter_raster", [False, True])
+def test_t3_laufmetadaten_an_jeder_bytegrenze(werte, kompakter_raster):
     name = "Bild"
     lege_job(werte, name, {**KLEIN, "serie": "Reihe"})
     assert arbeiter.arbeite(werte, einmal=True) == 1
@@ -277,11 +278,15 @@ def test_t3_laufmetadaten_an_jeder_bytegrenze(werte):
     metadatei = teil / ablage.DATEI_BESCHREIBUNG
     daten = json.loads(metadatei.read_bytes())
     daten["statistik"]["stichprobe"] = [-1.25, 1.25e-12]
-    daten["job"].update(notiz="Größe", rechenzeit_sekunden=1.25)
+    daten["job"].update(notiz='Größe "Zitat" \\Pfad \x01', rechenzeit_sekunden=1.25)
     for zeitstempel in (job.angelegt, None):
         if zeitstempel is None:
             del daten["job"]["angelegt"]
-        roh = ablage._als_json(daten).encode("utf-8")
+        text = ablage._als_json(daten)
+        if kompakter_raster:
+            b, h = daten["raster"]
+            text = text.replace(f"[\n    {b},\n    {h}\n  ]", f"[{b}, {h}]", 1)
+        roh = text.encode("utf-8")
         for laenge in range(len(roh) + 1):
             metadatei.write_bytes(roh[:laenge])
             # Erst das schließende Objektende verlangt vollständige Identität.
@@ -293,6 +298,19 @@ def test_t3_laufmetadaten_an_jeder_bytegrenze(werte):
                 assert arbeiter._temporaerer_bestand(teil, job)[1] == geschlossen, (
                     laenge, roh[max(0, laenge - 32):laenge]
                 )
+
+
+def test_laufmetadaten_erhalten_freitext_eines_vollstaendigen_jobs(werte):
+    name, serie, elternbild = "Bild [12 34]", "Serie [56 78]", "Eltern [90 12]"
+    notiz = 'Koordinaten [-1.25 0.125], [1920 1080] \\ "Größe"\n[' + "1" * 1000
+    lege_ergebnis(werte, elternbild, raster=(48, 32))
+    lege_job(werte, name, {**KLEIN, "serie": serie, "elternbild": elternbild, "notiz": notiz})
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, name) == "fertig"
+    daten = json.loads((werte.ergebnisse / serie / name / ablage.DATEI_BESCHREIBUNG).read_bytes())
+    assert {key: daten["job"][key] for key in ("name", "serie", "elternbild", "notiz")} == {
+        "name": name, "serie": serie, "elternbild": elternbild, "notiz": notiz,
+    }
 
 
 @pytest.mark.parametrize("wert", ["01.", "-01e", "+1e", "1. ", "1.,", "1.2e+-", "[01e", "NaN", "-Infinity"])

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -116,14 +115,7 @@ def schreibe_lauf(
 
 
 def _als_json(inhalt: dict) -> str:
-    """JSON mit zwei Leerzeichen Einzug. Zahlenlisten stehen in einer Zeile."""
-    text = json.dumps(inhalt, indent=2, ensure_ascii=False)
-
-    def einzeilig(treffer: re.Match) -> str:
-        return "[" + ", ".join(treffer.group(1).split()).replace(",,", ",") + "]"
-
-    text = re.sub(r"\[\s*((?:-?\d+(?:\.\d+)?,?\s*)+)\]", einzeilig, text)
-    return text + "\n"
+    return json.dumps(inhalt, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def lies_lauf(ordner: str | Path) -> Lauf:
