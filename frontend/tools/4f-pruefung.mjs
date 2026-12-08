@@ -92,7 +92,7 @@ try {
     const luminanz = farbe => farbe.match(/\\d+/g).slice(0, 3).map(Number)
       .map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4)
       .reduce((l, n, i) => l + n * [.2126, .7152, .0722][i], 0);
-    const elemente = ['#zoom-plus','#rahmen-sichtbar','.schalter',
+    const elemente = ['#zoom-plus','label:has(#rahmen-sichtbar)','label:has(#referenz)',
       '#job-planen','#jobs-aktualisieren','button[data-funktion="verwerfen"]'];
     const stile = elemente.map(s => getComputedStyle(document.querySelector(s)));
     return new Set(stile.map(s => s.backgroundColor)).size === elemente.length
@@ -101,7 +101,12 @@ try {
         return (hell + .05) / (dunkel + .05) >= 4.5;
       });
   })()`);
-  await dom("document.querySelector('article button').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");
+  const karte = (name, aktion) => dom(`[...document.querySelectorAll('article button')]
+    .find(b=>b.querySelector('strong').textContent===${JSON.stringify(name)})
+    .dispatchEvent(new MouseEvent(${JSON.stringify(aktion)},{bubbles:true}))`);
+  const sichtbar = () => dom("document.querySelector('#rahmen-sichtbar').checked");
+  const tasteA = (ziel) => dom(`${ziel}.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true}))`);
+  await karte('Eltern', 'dblclick');
   await warte(() => dom("!document.querySelector('#neuer-rahmen').disabled"));
   assert.equal(await bild(), 'Eltern');
   await knopf('neuer-rahmen');
@@ -112,9 +117,13 @@ try {
   const genau = '-0.75000000000000000001';
   await input('mitte-x', genau);
   const ausschnitt = await felder();
-  await knopf('rahmen-sichtbar');
+  assert.equal(await sichtbar(), true);
+  assert.equal(await dom("document.querySelector('#referenz').parentElement.nextElementSibling.contains(document.querySelector('#rahmen-sichtbar'))"), true);
+  await tasteA("document.querySelector('#mitte-x')");
+  assert.equal(await sichtbar(), true);
+  await tasteA('document.body');
   assert.deepEqual(await felder(), ausschnitt);
-  assert.match(await dom("document.querySelector('#rahmen-sichtbar').textContent"), /einblenden/);
+  assert.equal(await sichtbar(), false);
   await knopf('zoom-plus');
   assert.deepEqual(await felder(), ausschnitt);
   await knopf('entwurf-uebernehmen');
@@ -124,7 +133,7 @@ try {
   await cdp('Page.reload');
   await warte(() => dom("document.querySelector('#job-form').elements.namedItem('name').value==='ProbeKind'"));
   await warte(async () => (await felder())[0] === genau);
-  assert.match(await dom("document.querySelector('#rahmen-sichtbar').textContent"), /einblenden/);
+  assert.equal(await sichtbar(), false);
   assert.equal(await bild(), 'Eltern');
   assert.equal(await dom(`${zeile('ProbeKind')} ? true : false`), false);
   await knopf('job-planen');
@@ -174,7 +183,34 @@ try {
   assert.deepEqual(await felder(), verborgen);
   await knopf('rahmen-sichtbar');
   await knopf('neuer-rahmen');
-  assert.match(await dom("document.querySelector('#rahmen-sichtbar').textContent"), /ausblenden/);
+  assert.equal(await sichtbar(), true);
+  await knopf('fit');
+  await dom(`(() => {
+    const prototyp = CanvasRenderingContext2D.prototype;
+    for (const methode of ['moveTo', 'lineTo']) {
+      const original = prototyp[methode];
+      prototyp[methode] = function(x, y) {
+        if (this.fillStyle === '#59e2ff') {
+          if (methode === 'moveTo') window.markerProbe = [];
+          window.markerProbe?.push([x, y]);
+        }
+        return original.call(this, x, y);
+      };
+    }
+  })()`);
+  await karte('Innen', 'click');
+  const marker = () => dom("window.markerProbe?.length === 3 && window.markerProbe");
+  const [spitze, links, rechts] = await warte(marker);
+  assert.deepEqual(links, [spitze[0] - 10, spitze[1] - 24]);
+  assert.deepEqual(rechts, [spitze[0] + 10, spitze[1] - 24]);
+  const mitte = await dom("['width','height'].map(k=>document.querySelector('canvas').getBoundingClientRect()[k]/2)");
+  assert.ok(spitze.every((n, i) => Math.abs(n - mitte[i]) < 1));
+  await dom("window.markerProbe = undefined");
+  await knopf('zoom-plus');
+  const gezoomt = await warte(marker);
+  for (const [i, punkt] of [spitze, links, rechts].entries()) {
+    assert.ok(punkt.every((n, k) => Math.abs(n - gezoomt[i][k]) < .001));
+  }
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
 } finally {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);

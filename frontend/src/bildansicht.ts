@@ -19,7 +19,7 @@ export class Bildansicht {
   private readonly rahmenmeldung = el('rahmenmeldung');
   private readonly diagnose = el('genauigkeit');
   private readonly referenzWahl = el<HTMLInputElement>('referenz');
-  private readonly rahmenSchalter = el<HTMLButtonElement>('rahmen-sichtbar');
+  private readonly rahmenSchalter = el<HTMLInputElement>('rahmen-sichtbar');
   private rahmenSichtbar = true;
   private readonly modus = el<HTMLSelectElement>('modus');
   private readonly geste = el<HTMLSelectElement>('geste');
@@ -54,8 +54,8 @@ export class Bildansicht {
     el('zoom-plus').addEventListener('click', () => this.zoom(this.mitte(), 1.25));
     el('zoom-minus').addEventListener('click', () => this.zoom(this.mitte(), .8));
     el('neuer-rahmen').addEventListener('click', () => this.neuerRahmen());
-    this.rahmenSchalter.addEventListener('click', () => {
-      this.rahmenSichtbar = !this.rahmenSichtbar;
+    this.rahmenSchalter.addEventListener('change', () => {
+      this.rahmenSichtbar = this.rahmenSchalter.checked;
       this.aktion = this.vorschlag = undefined;
       this.aktionen();
       this.zeichnen();
@@ -69,9 +69,13 @@ export class Bildansicht {
     });
     this.referenzWahl.addEventListener('change', () => this.zeichnen());
     document.addEventListener('keydown', (event) => {
-      if (event.key.toLowerCase() === 'r' && event.target instanceof HTMLElement
-          && !event.target.closest('input, textarea, select, [contenteditable]')
-          && !el<HTMLFieldSetElement>('ansicht-bedienung').disabled) {
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey
+          || event.metaKey || !(event.target instanceof HTMLElement)
+          || event.target.closest('input, textarea, select, [contenteditable]')
+          || el<HTMLFieldSetElement>('ansicht-bedienung').disabled) return;
+      const taste = event.key.toLowerCase();
+      if (taste === 'a') this.rahmenSchalter.click();
+      if (taste === 'r') {
         this.referenzWahl.checked = !this.referenzWahl.checked;
         this.zeichnen();
       }
@@ -237,7 +241,7 @@ export class Bildansicht {
   private aktionen(): void {
     el<HTMLButtonElement>('neuer-rahmen').disabled = !this.geometrie;
     this.rahmenSchalter.disabled = !this.auswahl;
-    this.rahmenSchalter.textContent = this.rahmenSichtbar ? 'Rahmen ausblenden' : 'Rahmen einblenden';
+    this.rahmenSchalter.checked = !!this.auswahl && this.rahmenSichtbar;
     for (const id of ['rahmen-plus', 'rahmen-minus']) {
       el<HTMLButtonElement>(id).disabled = !this.auswahl || !this.rahmenSichtbar;
     }
@@ -484,8 +488,8 @@ export class Bildansicht {
         if (referenzIstMarker(r.r-r.l, r.u-r.o)) {
           const p = bildZuAnsicht(matheZuBild(this.referenz.x, this.referenz.y, this.geometrie), this.a);
           c.fillStyle = '#59e2ff';
-          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x-5, p.y-12);
-          c.lineTo(p.x+5, p.y-12); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x-10, p.y-24);
+          c.lineTo(p.x+10, p.y-24); c.closePath(); c.fill();
         } else {
           this.rahmen(c, r, '#59e2ff', false);
         }

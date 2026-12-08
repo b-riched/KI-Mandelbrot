@@ -38,6 +38,7 @@ def main():
         ergebnisse = projekt / "_ERGEBNISSE"
         ergebnisse.mkdir()
         erzeuge_bild(ergebnisse, "Eltern", 640, "4")
+        erzeuge_bild(ergebnisse, "Innen", 64, ".025")
         werte = projekt_anlegen(projekt)
         historisch = lege_job(werte, "AlteProbe", stand="fertig")
         fehlerhaft = lege_job(werte, "Fehlerprobe", stand="fehler")

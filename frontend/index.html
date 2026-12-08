@@ -22,6 +22,7 @@
           <button type="button" id="zoom-plus" aria-label="Vergrößern">+</button>
           <button type="button" id="zoom-minus" aria-label="Verkleinern">−</button>
           <label class="schalter" data-funktion="referenz"><input id="referenz" type="checkbox" checked> Referenzrahmen (R)</label>
+          <label class="schalter" data-funktion="ausschnitt"><input id="rahmen-sichtbar" type="checkbox" disabled> Auswahlrahmen (A)</label>
         </fieldset>
         <div id="bildflaeche" class="bildflaeche">
           <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
@@ -57,7 +58,6 @@
           </fieldset>
           <div class="aktionen" data-funktion="ausschnitt">
             <button type="button" id="neuer-rahmen" disabled>Neuer mittiger Rahmen</button>
-            <button type="button" id="rahmen-sichtbar" disabled>Rahmen ausblenden</button>
             <button type="button" id="rahmen-plus" disabled>Mitte vergrößern</button>
             <button type="button" id="rahmen-minus" disabled>Mitte verkleinern</button>
             <button type="button" id="entwurf-uebernehmen" disabled>Ausschnitt übernehmen</button>
