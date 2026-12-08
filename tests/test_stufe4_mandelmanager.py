@@ -1,4 +1,5 @@
 import io
+import stat
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Event
 
@@ -108,3 +109,49 @@ def test_vorschau_kapazitaet_und_parallelitaet(tmp_path, monkeypatch):
             fertig.set()
         assert all(lauf.result() == b"1234" for lauf in laeufe)
     assert len(cache._cache) == 1 and cache._bytes == 4
+
+
+def test_vorschau_erzwungene_byte_und_eintragsgrenzen(tmp_path, monkeypatch):
+    cache = vorschauen.Vorschauen()
+    assert vorschauen.MAX_PNG_BYTES == 64 * 1024 * 1024
+    assert vorschauen.CACHE_ANZAHL == 512
+    monkeypatch.setattr(vorschauen, "MAX_PNG_BYTES", 4)
+    monkeypatch.setattr(vorschauen, "CACHE_ANZAHL", 2)
+    dekodiert = []
+
+    def klein(pfad, raster):
+        dekodiert.append(pfad)
+        return b"123"
+
+    monkeypatch.setattr(vorschauen, "_klein", klein)
+    bilder = [tmp_path / f"{index}.png" for index in range(4)]
+    for index, bild in enumerate(bilder):
+        bild.write_bytes(b"0123" if index < 3 else b"01234")
+    for bild in bilder[:3]:
+        assert cache.lies(bild, None) == b"123"
+    assert list(cache._cache) == bilder[1:3]
+    with pytest.raises(vorschauen.Vorschaufehler) as fehler:
+        cache.lies(bilder[3], None)
+    assert fehler.value.status == 413 and dekodiert == bilder[:3]
+
+
+def test_bilddateiumleitung_wird_nicht_ausgeliefert(tmp_path, monkeypatch):
+    werte = projekt(tmp_path)
+    ordner = lege_ergebnis(werte, "Bild")
+    datei = ordner / ablage.DATEI_BILD
+    fremd = tmp_path / "fremd.png"
+    datei.rename(fremd)
+    try:
+        datei.symlink_to(fremd)
+    except OSError as fehler:
+        if getattr(fehler, "winerror", None) != 1314:
+            raise
+        datei.write_bytes(fremd.read_bytes())
+        modus = vorschauen.ergebnisse.modus
+        monkeypatch.setattr(vorschauen.ergebnisse, "modus",
+                            lambda pfad: stat.S_IFLNK if pfad == datei else modus(pfad))
+    vorher = fremd.read_bytes()
+    with TestClient(server.erzeuge_app(werte)) as client:
+        for route in ("bild.png", "vorschau.png"):
+            assert client.get(f"/api/ergebnisse/Bild/{route}").status_code != 200
+    assert fremd.read_bytes() == vorher
