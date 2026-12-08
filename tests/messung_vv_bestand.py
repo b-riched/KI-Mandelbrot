@@ -12,6 +12,7 @@ import threading
 import time
 from urllib.request import urlopen
 
+import numpy as np
 import uvicorn
 
 from mandelbrot import ablage, ergebnisse, server
@@ -60,6 +61,8 @@ def erzeuge_bestand(werte, anzahl):
             datei = bild / ablage.DATEI_BESCHREIBUNG
             daten = json.loads(datei.read_bytes())
             daten["job"] = {"name": bild.name, "serie": serie}
+            np.save(bild / ablage.DATEI_ROH, np.zeros((64, 48), dtype=np.int16))
+            np.save(bild / ablage.DATEI_GLATT, np.zeros((64, 48), dtype=np.float32))
             datei.write_text(json.dumps(daten), encoding="utf-8")
             if i % 10:
                 container = werte.ergebnisse / serie
@@ -92,7 +95,10 @@ def messung(werte, anzahl, umdrehungen):
                     for i in range(umdrehungen):
                         time.sleep(max(0, start + i - time.monotonic()))
                         for pfad in ("/api/ergebnisse", "/api/jobs", "/api/zustand?details=true"):
-                            ms, _ = anfrage(adresse, pfad)
+                            ms, daten = anfrage(adresse, pfad)
+                            if pfad == "/api/ergebnisse":
+                                assert len(daten) == anzahl
+                                assert all(bild["metadatenstatus"] == "regulär" for bild in daten)
                             messwerte.append(ms)
                     return messwerte
 
