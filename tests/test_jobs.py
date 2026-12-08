@@ -55,6 +55,11 @@ def test_schwelle_auto_in_jeder_schreibweise(werte):
         ({"breite": None}, "fehlt: breite"),
         ({"mitte_x": -0.75}, "Anführungszeichen"),
         ({"breite": 3}, "Anführungszeichen"),
+        ({"mitte_x": "0" * 261}, "260 Zeichen"),
+        ({"mitte_x": "1e401"}, "400"),
+        ({"mitte_y": "1e-401"}, "400"),
+        ({"mitte_x": "1e400"}, "Rechenbereichs"),
+        ({"mitte_y": "1_000"}, "keine Zahl"),
         ({"mitte_y": "oben"}, "keine Zahl"),
         ({"breite": "0"}, "größer als 0"),
         ({"farbe": "rot"}, "Unbekannte Angabe im Job: farbe"),
@@ -94,6 +99,15 @@ def test_unerlaubter_jobname(werte, name):
 
 
 # ------------------------------------------------------------------- R19
+
+
+def test_historische_bildlage_ist_kein_r10_elternbild(werte):
+    lauf = lege_ergebnis(werte, "eltern", raster=(48, 32)) / "lauf.json"
+    daten = json.loads(lauf.read_bytes())
+    daten["lage"] = "wie 1991"
+    lauf.write_text(json.dumps(daten), encoding="utf-8")
+    with pytest.raises(Eingabefehler, match="Geometrie des Elternbildes"):
+        jobs.pruefe({**KLEIN, "elternbild": "eltern"}, "kind", werte)
 
 
 def test_r19_angegebene_groesse_gilt_auch_mit_elternbild(werte):

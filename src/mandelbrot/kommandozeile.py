@@ -8,6 +8,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from . import __version__, ablage, arbeiter, autostart, berechnen, einstellungen
 from .einfaerben import bild
 from .original import LESETABELLE, lies_dat
 from .paletten import ANZAHL_PALETTEN, palette
+from .praezision import pruefe_dezimaltext
 from .statistik import (
     MAX_BEREICHE_1991,
     MAX_BEREICHE_STANDARD,
@@ -27,7 +29,6 @@ from .statistik import (
 )
 from .typen import (
     ABBRUCHGRENZE,
-    Ausschnitt,
     Bildausschnitt,
     Eingabefehler,
     pruefe_abbruchgrenze,
@@ -127,8 +128,7 @@ def _befehl_original(args) -> int:
     return 0
 
 
-_FORM_1991 = ("xmin", "xmax", "ymin", "ymax")
-_FORM_NEU = ("mitte_x", "mitte_y", "breite", "groesse")
+_R10_FELDER = ("mitte_x", "mitte_y", "breite", "groesse")
 
 
 def _optionen(namen) -> str:
@@ -136,34 +136,18 @@ def _optionen(namen) -> str:
 
 
 def _befehl_berechne(args) -> int:
-    wie_1991 = [n for n in _FORM_1991 if getattr(args, n) is not None]
-    neu = [n for n in _FORM_NEU if getattr(args, n) is not None]
-    if wie_1991 and neu:
-        raise Eingabefehler(
-            "Bitte nur eine Form benutzen: entweder "
-            f"{_optionen(_FORM_1991)} oder {_optionen(_FORM_NEU)}. "
-            f"Angegeben sind {_optionen(wie_1991 + neu)}"
-        )
-    if not wie_1991 and not neu:
-        raise Eingabefehler(
-            f"Es fehlt der Ausschnitt: entweder {_optionen(_FORM_1991)} "
-            f"oder {_optionen(_FORM_NEU)}"
-        )
-    form, vorhanden = (_FORM_NEU, neu) if neu else (_FORM_1991, wie_1991)
-    fehlend = [n for n in form if n not in vorhanden]
+    fehlend = [feld for feld in _R10_FELDER if getattr(args, feld) is None]
+    if len(fehlend) == len(_R10_FELDER):
+        raise Eingabefehler("Es fehlt der Ausschnitt: " + _optionen(fehlend))
     if fehlend:
         raise Eingabefehler("Es fehlt: " + _optionen(fehlend))
+    for feld in ("mitte_x", "mitte_y", "breite"):
+        pruefe_dezimaltext(feld, getattr(args, feld))
 
     grenze = ABBRUCHGRENZE
     if args.abbruchgrenze is not None:
         grenze = pruefe_abbruchgrenze(_ganze_zahl(args.abbruchgrenze, "Die Abbruchgrenze"))
-    if neu:
-        gegenstand = Bildausschnitt.aus_text(
-            args.mitte_x, args.mitte_y, args.breite, args.groesse
-        )
-        berechnen.pruefe_genauigkeit(gegenstand)  # Fehler nach R15 vor der Rechnung
-    else:
-        gegenstand = Ausschnitt.aus_text(args.xmin, args.xmax, args.ymin, args.ymax)
+    gegenstand = Bildausschnitt.aus_text(args.mitte_x, args.mitte_y, args.breite, args.groesse)
     nummer = _palette(args.palette, PALETTE_STANDARD)
     schwelle = _schwelle(args.schwelle or "auto")
     max_bereiche = (
@@ -175,15 +159,12 @@ def _befehl_berechne(args) -> int:
     ordner = _lauf_ordner(args.name or _zeitname())
     _pruefe_frei(ordner, args.ueberschreiben)
 
-    if neu:
-        roh, glatt, warnungen = berechnen.berechne_bild(gegenstand, grenze)
-        for warnung in warnungen:
-            print(f"Warnung: {warnung}", file=sys.stderr)
-    else:
-        # Die Form wie 1991 bleibt wie in Stufe 1, ohne gebrochene Abbruchwerte.
-        roh, glatt = berechnen.abbruchwerte(gegenstand, grenze=grenze), None
+    roh, glatt, warnungen = berechnen.berechne_bild(gegenstand, grenze)
+    for warnung in warnungen:
+        print(f"Warnung: {warnung}", file=sys.stderr)
     stufen, statistik = _statistik(roh, schwelle, max_bereiche, grenze)
     angaben = ablage.beschreibung("berechnet", gegenstand, nummer, grenze)
+    angaben["rechenverfahren"]["warnungen"] = warnungen
     angaben["statistik"] = statistik
     ablage.schreibe_lauf(
         ordner,
@@ -440,7 +421,7 @@ def _netzadressen() -> list[str]:
     return list(dict.fromkeys(a for a in adressen if not a.startswith(("127.", "0."))))
 
 
-def _starte_server(werte) -> int:
+def _starte_server(werte, arbeiterstatus=None) -> int:
     """Lässt den Job-Server laufen, bis Strg+C gedrückt wird."""
     try:
         import uvicorn
@@ -463,7 +444,7 @@ def _starte_server(werte) -> int:
     sys.stdout.flush()
     try:
         uvicorn.run(
-            server.erzeuge_app(werte), host=werte.adresse, port=werte.port, log_level="warning",
+            server.erzeuge_app(werte, arbeiterstatus=arbeiterstatus), host=werte.adresse, port=werte.port, log_level="warning",
             proxy_headers=False,
         )
     except KeyboardInterrupt:
@@ -497,10 +478,39 @@ def _beende_arbeiter(prozess) -> None:
 def _befehl_start(args) -> int:
     werte = einstellungen.lade()
     einstellungen.lege_ordner_an(werte)
-    prozess = subprocess.Popen([sys.executable, "-m", "mandelbrot", "arbeiter"])
     try:
-        return _starte_server(werte)
+        prozess = subprocess.Popen([sys.executable, "-m", "mandelbrot", "arbeiter"])
+    except OSError as fehler:
+        print(f"Arbeiter konnte nicht gestartet werden: {fehler}. Der Server bleibt für Diagnose und Planung verfügbar.",
+              file=sys.stderr, flush=True)
+        _starte_server(werte, lambda: {"startfehler": True})
+        return 1
+
+    beendet = threading.Event()
+    unerwartet = threading.Event()
+
+    def arbeiterstatus():
+        code = prozess.poll()
+        return {"exitcode": code}
+
+    def beobachten():
+        while not beendet.wait(0.25):
+            code = prozess.poll()
+            if code is not None:
+                unerwartet.set()
+                print(f"Der gemeinsam gestartete Arbeiter wurde beendet (Exitcode {code}). "
+                      "Der Server bleibt für Diagnose und Planung verfügbar.",
+                      file=sys.stderr, flush=True)
+                return
+
+    waechter = threading.Thread(target=beobachten, daemon=True)
+    waechter.start()
+    try:
+        servercode = _starte_server(werte, arbeiterstatus)
+        return servercode or int(unerwartet.is_set() or prozess.poll() not in (0, None))
     finally:
+        beendet.set()
+        waechter.join()
         _beende_arbeiter(prozess)
 
 
@@ -571,8 +581,6 @@ def _parser() -> argparse.ArgumentParser:
     p.set_defaults(funktion=_befehl_original)
 
     p = befehle.add_parser("berechne", help="einen Ausschnitt neu rechnen")
-    for seite in ("xmin", "xmax", "ymin", "ymax"):
-        p.add_argument(f"--{seite}", help="Form wie 1991: Dezimalzahl, zum Beispiel --xmin=-2.1")
     p.add_argument("--mitte-x", help="neue Form: Mittelpunkt, zum Beispiel --mitte-x=-0.75")
     p.add_argument("--mitte-y", help="neue Form: Mittelpunkt, zum Beispiel --mitte-y=0")
     p.add_argument("--breite", help="neue Form: Bildbreite in der Zahlenebene")

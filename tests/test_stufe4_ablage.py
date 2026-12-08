@@ -12,7 +12,9 @@ from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
+from PIL import Image
 from fastapi.testclient import TestClient
 
 from mandelbrot import ablage, arbeiter, berechnen, ergebnisse, jobs, protokoll, server, warteschlange
@@ -311,6 +313,47 @@ def test_laufmetadaten_erhalten_freitext_eines_vollstaendigen_jobs(werte):
     assert {key: daten["job"][key] for key in ("name", "serie", "elternbild", "notiz")} == {
         "name": name, "serie": serie, "elternbild": elternbild, "notiz": notiz,
     }
+
+
+@pytest.mark.parametrize("defekt", ["png-abgeschnitten", "png-raster", "npy-abgeschnitten", "npy-form"])
+def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
+    name = "Bild"
+    lege_job(werte, name)
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    teil = warteschlange.teilordner(werte, name)
+    ziel = werte.ergebnisse / name
+    ziel.rename(teil)
+    warteschlange.verschiebe(werte, name, "fertig", "laeuft")
+    if defekt == "png-raster":
+        Image.new("RGB", (4, 4)).save(teil / ablage.DATEI_BILD)
+    elif defekt == "npy-form":
+        np.save(teil / ablage.DATEI_STUFEN, np.zeros((4, 4), dtype=np.int16))
+    else:
+        datei = teil / (ablage.DATEI_BILD if defekt.startswith("png") else ablage.DATEI_ROH)
+        datei.write_bytes(datei.read_bytes()[:64])
+    vorher = _sicht(teil)
+    with pytest.raises(arbeiter.JobAblagefehler, match="Tempor"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert _sicht(teil) == vorher and not ziel.exists()
+    assert warteschlange.stand_von(werte, name) == "laeuft"
+
+
+def test_fertiger_job_bleibt_bei_protokollfehler_fertig(werte, monkeypatch, caplog):
+    name = "Bild"
+    jobdatei = lege_job(werte, name)
+    schreibe = protokoll.schreibe
+
+    def mit_fehler(einstellungen, job, ereignis, *args, **kwargs):
+        if ereignis == "fertig":
+            raise OSError("simulierter Protokollfehler")
+        return schreibe(einstellungen, job, ereignis, *args, **kwargs)
+
+    monkeypatch.setattr(protokoll, "schreibe", mit_fehler)
+    assert arbeiter.bearbeite(werte, jobdatei)
+    assert warteschlange.stand_von(werte, name) == "fertig"
+    daten = json.loads((werte.ergebnisse / name / ablage.DATEI_BESCHREIBUNG).read_bytes())
+    assert daten["rechenverfahren"] == {"zahlentyp": "Float64"}
+    assert "simulierter Protokollfehler" in caplog.text
 
 
 @pytest.mark.parametrize("wert", ["01.", "-01e", "+1e", "1. ", "1.,", "1.2e+-", "[01e", "NaN", "-Infinity"])

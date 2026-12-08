@@ -61,6 +61,8 @@ def beschreibung(
         "erzeugt": datetime.now().astimezone().isoformat(timespec="seconds"),
         "herkunft": herkunft,
     }
+    if herkunft == "berechnet":
+        angaben["rechenverfahren"] = {"zahlentyp": "Float64"}
     if isinstance(ausschnitt, Bildausschnitt):
         angaben["bild"] = ausschnitt.als_text()
         angaben["raster"] = [ausschnitt.pixel_b, ausschnitt.pixel_h]
@@ -148,6 +150,10 @@ def lies_lauf(ordner: str | Path) -> Lauf:
 
 def bild_aus(beschreibung: dict) -> Bildausschnitt:
     b = beschreibung["bild"]
+    if not isinstance(b, dict) or b.get("lage", "aufrecht") != "aufrecht" or (
+        beschreibung.get("lage", "aufrecht") != "aufrecht"
+    ):
+        raise Eingabefehler("Die gespeicherte Bildlage entspricht nicht R10.")
     breite, hoehe = beschreibung["raster"]
     return Bildausschnitt.aus_text(b["mitte_x"], b["mitte_y"], b["breite"], f"{breite}x{hoehe}")
 

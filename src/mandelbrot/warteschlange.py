@@ -131,21 +131,11 @@ def ergebnisziel(einstellungen: Einstellungen, name: str, serie: str | None) -> 
     return basis / name
 
 
-def pruefe_namensraum(
-    einstellungen: Einstellungen, name: str, serie: str | None = None, *,
-    eigener_job: Path | None = None, eigenes_ergebnis: bool = False,
-) -> None:
-    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
-    if bestand.teilsicht:
-        raise NamensbestandNichtLesbar("Ergebnisbestand ist nicht vollständig lesbar.")
-    for schluessel in (name.casefold(), (serie or "").casefold()):
-        if any(bild.unlesbar for bild in bestand.bilder.get(schluessel, ())):
-            raise NamensbestandNichtLesbar("Betroffener Ergebnisbestand ist nicht zuverlässig lesbar.")
-    bildnamen = set(bestand.bilder)
-    if eigenes_ergebnis and len(bestand.bilder.get(name.casefold(), [])) == 1:
-        bildnamen.discard(name.casefold())
+def _jobnamen_und_serien(
+    einstellungen: Einstellungen, eigener_job: Path | None = None,
+) -> tuple[set[str], set[str]]:
     jobnamen = set()
-    serien = set(bestand.serien)
+    serien = set()
     for stand in STAENDE:
         ordner = einstellungen.ordner_fuer(stand)
         if ordner.is_symlink() or ordner.is_junction():
@@ -170,6 +160,47 @@ def pruefe_namensraum(
                 raise
             if isinstance(jobserie, str):
                 serien.add(jobserie.casefold())
+    return jobnamen, serien
+
+
+def belegte_namen(einstellungen: Einstellungen, serie: str | None = None) -> set[str]:
+    """Erfasst einmalig die sichtbaren Belegungen für einen Namensvorschlag."""
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    if bestand.teilsicht:
+        raise NamensbestandNichtLesbar("Ergebnisbestand ist nicht vollständig lesbar.")
+    jobs, serien = _jobnamen_und_serien(einstellungen)
+    zielordner = ergebnisziel(einstellungen, "_", serie).parent
+    try:
+        zielnamen = {pfad.name.casefold() for pfad in zielordner.iterdir()}
+    except FileNotFoundError:
+        zielnamen = set()
+    teilnamen = {rest[:-len(TEIL)].casefold() for rest in bestand.teilreste}
+    return set(bestand.bilder) | bestand.serien | bestand.konflikte | jobs | serien | teilnamen | zielnamen
+
+
+def pruefe_namensraum(
+    einstellungen: Einstellungen, name: str, serie: str | None = None, *,
+    eigener_job: Path | None = None, eigenes_ergebnis: bool = False,
+) -> None:
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    if bestand.teilsicht:
+        raise NamensbestandNichtLesbar("Ergebnisbestand ist nicht vollständig lesbar.")
+    for schluessel in (name.casefold(), (serie or "").casefold()):
+        if any(bild.unlesbar for bild in bestand.bilder.get(schluessel, ())):
+            raise NamensbestandNichtLesbar("Betroffener Ergebnisbestand ist nicht zuverlässig lesbar.")
+    bildnamen = set(bestand.bilder)
+    if eigenes_ergebnis and len(bestand.bilder.get(name.casefold(), [])) == 1:
+        bildnamen.discard(name.casefold())
+    jobnamen, jobserien = _jobnamen_und_serien(einstellungen, eigener_job)
+    serien = bestand.serien | jobserien
+    eigene_teilablage = eigener_job == datei(einstellungen, "laeuft", name)
+    teilnamen = {
+        rest[:-len(TEIL)].casefold()
+        for rest in bestand.teilreste
+        if not (eigene_teilablage and rest == f"{name}{TEIL}")
+    }
+    if name.casefold() in teilnamen:
+        raise FileExistsError(f"Zum Jobnamen '{name}' ist bereits ein temporäres Ergebnis vorhanden.")
     if name.casefold() in bildnamen:
         raise FileExistsError(f"Zu dem Jobnamen '{name}' gibt es schon ein Ergebnis.")
     if name.casefold() in jobnamen | serien | bestand.konflikte:

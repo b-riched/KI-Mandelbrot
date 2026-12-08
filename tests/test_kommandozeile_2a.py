@@ -61,15 +61,10 @@ def test_abbruchgrenze_in_der_neuen_form(tmp_path):
     assert np.load(tmp_path / "ausgabe" / "kurz" / "roh.npy").max() == 51
 
 
-def test_abbruchgrenze_in_der_form_wie_1991(tmp_path):
-    befehl = ["berechne", *SCHNELL_1991, "--abbruchgrenze", "50", "--name", "alt"]
-    assert main(befehl) == 0
-    inhalt = _beschreibung(tmp_path, "alt")
-    assert inhalt["abbruchgrenze"] == 50 and inhalt["lage"] == "wie 1991"
-    assert inhalt["raster"] == [480, 480] and "bild" not in inhalt
-    assert sum(inhalt["statistik"]["breiten"]) == 50
-    # Die Form wie 1991 bleibt wie in Stufe 1, ohne gebrochene Abbruchwerte.
-    assert not (tmp_path / "ausgabe" / "alt" / "glatt.npy").exists()
+def test_berechne_lehnt_form_wie_1991_ab(tmp_path, capsys):
+    assert main(["berechne", *SCHNELL_1991]) == 2
+    assert "--xmin" in capsys.readouterr().err
+    assert not (tmp_path / "ausgabe").exists()
 
 
 def test_faerbe_auf_einem_neuen_lauf_rechnet_nicht_neu(tmp_path, monkeypatch):
@@ -96,8 +91,8 @@ def test_faerbe_auf_einem_neuen_lauf_rechnet_nicht_neu(tmp_path, monkeypatch):
         assert png.size == (96, 54)
 
 
-def test_lauf_im_format_1_bleibt_lesbar(tmp_path):
-    assert main(["berechne", *SCHNELL_1991, "--name", "alt"]) == 0
+def test_lauf_im_format_1_bleibt_lesbar(tmp_path, org_daten):
+    assert main(["original", str(org_daten / "M1.DAT"), "--name", "alt"]) == 0
     datei = tmp_path / "ausgabe" / "alt" / "lauf.json"
     inhalt = json.loads(datei.read_text(encoding="utf-8"))
     # So sah die Beschreibung in Stufe 1 aus: Format 1, ohne Angabe der Lage.
@@ -120,7 +115,7 @@ def test_warnung_an_der_genauigkeitsgrenze(tmp_path, capsys):
 @pytest.mark.parametrize(
     "befehl, stichwort",
     [
-        (["berechne", *AUSSEN, "--groesse", "hd", "--xmin=0"], "nur eine Form"),
+        (["berechne", *AUSSEN, "--groesse", "hd", "--xmin=0"], "--xmin"),
         (["berechne", *AUSSEN], "--groesse"),
         (["berechne", "--mitte-x=0", "--breite=1", "--groesse", "hd"], "--mitte-y"),
         (["berechne", *AUSSEN, "--groesse", "riesig"], "Bildgröße"),
@@ -129,7 +124,7 @@ def test_warnung_an_der_genauigkeitsgrenze(tmp_path, capsys):
         (["berechne", "--mitte-x=abc", "--mitte-y=0", "--breite=1", "--groesse", "hd"], "keine Zahl"),
         (["berechne", *AUSSEN, "--groesse", "hd", "--abbruchgrenze", "5"], "Abbruchgrenze"),
         (["berechne", *AUSSEN, "--groesse", "hd", "--abbruchgrenze", "viel"], "Abbruchgrenze"),
-        (["berechne", *SCHNELL_1991, "--abbruchgrenze", "2000000"], "Abbruchgrenze"),
+        (["berechne", *AUSSEN, "--groesse", "hd", "--abbruchgrenze", "2000000"], "Abbruchgrenze"),
         (["berechne", "--mitte-x=-1,75", "--mitte-y=0", "--breite=1e-14", "--groesse", "wqhd"], "zu klein"),
         (["berechne"], "Es fehlt der Ausschnitt"),
     ],

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import json
+import logging
 import os
 import re
 import stat
@@ -14,6 +15,9 @@ from contextlib import suppress
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+
+import numpy as np
+from PIL import Image
 
 from . import ablage, berechnen, ergebnisse, jobs, protokoll, warteschlange
 from .einfaerben import bild as faerbe
@@ -35,6 +39,7 @@ class Lebenszeichenfehler(JobAblagefehler):
 
 LEBENSZEICHEN = "arbeiter.json"
 LEBENSZEICHEN_GUELTIG = 30.0  # Sekunden
+LEBENSZEICHEN_INTERVALL = 5.0
 
 
 # ------------------------------------------------------------ Lebenszeichen
@@ -242,6 +247,29 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
     objekt(text, erwartet)
 
 
+def _pruefe_ergebnisdateien(teil: Path, job: jobs.Job) -> None:
+    raster = (job.bild.pixel_b, job.bild.pixel_h)
+    png = teil / ablage.DATEI_BILD
+    with Image.open(png, formats=["PNG"]) as bild:
+        if bild.size != raster:
+            raise ValueError("PNG-Raster stimmt nicht mit dem Job überein.")
+        bild.verify()
+    with Image.open(png, formats=["PNG"]) as bild:
+        bild.load()
+
+    rohtyp = np.int16 if job.abbruchgrenze + 1 <= np.iinfo(np.int16).max else np.int32
+    for name, typ in ((ablage.DATEI_ROH, rohtyp), (ablage.DATEI_GLATT, np.float32),
+                      (ablage.DATEI_STUFEN, np.int16)):
+        pfad = teil / name
+        daten = np.load(pfad, mmap_mode="r", allow_pickle=False)
+        try:
+            if (daten.shape != raster or daten.dtype != np.dtype(typ)
+                    or daten.offset + daten.nbytes != pfad.stat().st_size):
+                raise ValueError(f"{name}: Arrayform, Zahlentyp oder Dateilänge ist ungültig.")
+        finally:
+            del daten
+
+
 def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
     if not stat.S_ISDIR(ergebnisse.modus(teil)):
         raise ValueError("Temporärer Pfad ist kein regulärer Ordner.")
@@ -276,6 +304,10 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
         bild = ergebnisse.lies_temporaer(teil, job.name, job.serie)
         if bild.fehler or not _passt(metadaten, job):
             raise ValueError(bild.fehler or "Fremdes temporäres Ergebnis.")
+        try:
+            _pruefe_ergebnisdateien(teil, job)
+        except (EOFError, SyntaxError, Image.DecompressionBombError) as fehler:
+            raise ValueError(f"Unvollständige oder ungültige Ergebnisdatei: {fehler}") from fehler
         return eintraege, True
     return eintraege, False
 
@@ -362,8 +394,7 @@ def _wiederanlauf(einstellungen: Einstellungen, datei: Path, *, exklusiv: bool) 
                 teil.rmdir()
     if fertig:
         warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
-        with suppress(OSError):
-            protokoll.schreibe(einstellungen, name, "fertig", "nach Wiederanlauf")
+        _protokolliere_abschluss(einstellungen, name, "fertig", "nach Wiederanlauf")
         return "fertig"
     warteschlange.verschiebe(einstellungen, name, "laeuft", "neu")
     return "neu"
@@ -419,7 +450,16 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         if ergebnisse.modus(teil):
             raise JobAblagefehler(f"{name}: Temporärer Ergebnispfad ist bereits belegt.")
         beginn = time.perf_counter()
-        roh, glatt, warnungen = berechnen.berechne_bild(job.bild, job.abbruchgrenze)
+        letztes_zeichen = beginn
+
+        def fortschritt() -> None:
+            nonlocal letztes_zeichen
+            jetzt = time.perf_counter()
+            if jetzt - letztes_zeichen >= LEBENSZEICHEN_INTERVALL:
+                schreibe_lebenszeichen(einstellungen, name)
+                letztes_zeichen = jetzt
+
+        roh, glatt, warnungen = berechnen.berechne_bild(job.bild, job.abbruchgrenze, fortschritt)
         stufen, statistik = bilde_farbstufen(
             roh, job.schwelle, job.max_bereiche, job.abbruchgrenze
         )
@@ -457,16 +497,7 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")
         except OSError as fehler:
             raise JobAblagefehler(f"{name}: Wechsel nach fertig gescheitert: {fehler}") from fehler
-        for warnung in warnungen:
-            protokoll.schreibe(einstellungen, name, "warnung", warnung)
-        protokoll.schreibe(
-            einstellungen,
-            name,
-            "fertig",
-            f"{dauer} s, {job.bild.pixel_b} x {job.bild.pixel_h}, Abbruchgrenze {job.abbruchgrenze}",
-        )
-        return True
-    except JobAblagefehler:
+    except (JobAblagefehler, Lebenszeichenfehler):
         raise
     except Eingabefehler as fehler:
         _scheitere(einstellungen, name, str(fehler))
@@ -479,7 +510,20 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             traceback.format_exc(),
         )
         return False
-    # Strg+C lässt den Job in 'laeuft'. Der Wiederanlauf prüft das Endziel.
+    for warnung in warnungen:
+        _protokolliere_abschluss(einstellungen, name, "warnung", warnung)
+    _protokolliere_abschluss(
+        einstellungen, name, "fertig",
+        f"{dauer} s, {job.bild.pixel_b} x {job.bild.pixel_h}, Abbruchgrenze {job.abbruchgrenze}",
+    )
+    return True
+
+
+def _protokolliere_abschluss(einstellungen: Einstellungen, name: str, ereignis: str, text: str) -> None:
+    try:
+        protokoll.schreibe(einstellungen, name, ereignis, text)
+    except OSError:
+        logging.getLogger(__name__).exception("Abschlussprotokoll für %s (%s) fehlgeschlagen.", name, ereignis)
 
 
 # -------------------------------------------------------------- die Schleife

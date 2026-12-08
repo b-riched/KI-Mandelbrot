@@ -14,6 +14,7 @@ from PIL import Image
 from . import ablage, berechnen, ergebnisse
 from .einstellungen import Einstellungen
 from .paletten import ANZAHL_PALETTEN
+from .praezision import pruefe_dezimaltext
 from .statistik import MAX_BEREICHE_STANDARD, pruefe_einstellungen
 from .typen import ABBRUCHGRENZE, Bildausschnitt, Eingabefehler, pruefe_abbruchgrenze
 
@@ -144,14 +145,11 @@ def _grenzen(bild: Bildausschnitt) -> tuple[Decimal, Decimal, Decimal, Decimal]:
 
 def _pruefe_ueberschneidung(kind: Bildausschnitt, daten: dict) -> None:
     try:
-        eltern = ablage.gegenstand_aus(daten)
+        eltern = ablage.bild_aus(daten)
         with localcontext() as kontext:
             kontext.prec = 100
             kx, kxx, ky, kyy = _grenzen(kind)
-            if isinstance(eltern, Bildausschnitt):
-                ex, exx, ey, eyy = _grenzen(eltern)
-            else:
-                ex, exx, ey, eyy = eltern.xmin, eltern.xmax, eltern.ymin, eltern.ymax
+            ex, exx, ey, eyy = _grenzen(eltern)
     except (KeyError, TypeError, ValueError, Eingabefehler) as fehler:
         raise Eingabefehler("Die Geometrie des Elternbildes ist ungültig.") from fehler
     if max(kx, ex) >= min(kxx, exx) or max(ky, ey) >= min(kyy, eyy):
@@ -184,12 +182,7 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     if fehlend:
         raise Eingabefehler("Im Job fehlt: " + ", ".join(fehlend))
     for feld in PFLICHT:
-        if not isinstance(angaben[feld], str):
-            raise Eingabefehler(
-                f"'{feld}' muss als Text in Anführungszeichen stehen, zum Beispiel "
-                f'"{feld}": "-0.75". Sonst gehen Nachkommastellen verloren. '
-                f"Angegeben: {angaben[feld]!r}"
-            )
+        pruefe_dezimaltext(feld, angaben[feld])
 
     elternbild = _text(angaben, "elternbild") or None
     groesse = _text(angaben, "groesse")
@@ -238,6 +231,9 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     serie = _text(angaben, "serie") or None
     if serie:
         pruefe_name(serie)
+    notiz = _text(angaben, "notiz") or ""
+    if len(notiz) > 4000:
+        raise Eingabefehler("Die Notiz darf höchstens 4000 Zeichen enthalten.")
     return Job(
         name=name,
         bild=bild,
@@ -247,6 +243,6 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
         max_bereiche=max_bereiche,
         elternbild=elternbild,
         serie=serie,
-        notiz=_text(angaben, "notiz") or "",
+        notiz=notiz,
         angelegt=_text(angaben, "angelegt"),
     )

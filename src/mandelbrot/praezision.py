@@ -12,12 +12,22 @@ from .typen import Bildausschnitt, Eingabefehler
 _ZAHL = re.compile(r"[+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE]([+-]?[0-9]+))?\Z")
 
 
+def pruefe_dezimaltext(feld: str, text: object) -> None:
+    if not isinstance(text, str):
+        raise Eingabefehler(
+            f"'{feld}' muss als Dezimaltext in Anführungszeichen stehen."
+        )
+    treffer = _ZAHL.fullmatch(text.strip()) if len(text) <= 260 else None
+    if not treffer or abs(int(treffer[1] or "0")) > 400:
+        raise Eingabefehler(
+            f"{feld}: keine Zahl im zulässigen Format (bis 260 Zeichen, Exponent −400 bis 400)."
+        )
+
+
 def validiere(angaben: dict) -> dict:
     texte = {name: angaben.get(name) for name in ("mitte_x", "mitte_y", "breite")}
     for feld, text in texte.items():
-        treffer = _ZAHL.fullmatch(text.strip()) if isinstance(text, str) and len(text) <= 260 else None
-        if not treffer or abs(int(treffer[1] or "0")) > 400:
-            raise Eingabefehler(f"{feld}: Dezimaltext bis 260 Zeichen und Exponent zwischen −400 und 400 erwartet.")
+        pruefe_dezimaltext(feld, text)
     groesse = angaben.get("groesse")
     if not isinstance(groesse, str) or not re.fullmatch(r"[0-9]{1,5}x[0-9]{1,5}", groesse):
         raise Eingabefehler("Bildgröße als Breite x Höhe in Pixeln angeben.")
