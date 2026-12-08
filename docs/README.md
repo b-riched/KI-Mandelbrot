@@ -4,6 +4,7 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 
 ## Aktuelle Dokumente
 
+- [Stufe 4 – Übergabe zur unabhängigen V&V](stufe-4/vv-uebergabe.md) – persönliche Begutachtung, Prüfnachweise und offene Anforderungen.
 - [Bedienungsanleitung](bedienungsanleitung.md) – Installation, Bedienung und Prüfungen des aktuellen Softwarestands.
 - [Projektstatus](projektstatus.md) – Entwicklungsstand, Abnahmen und Betriebsfreigaben.
 - [Folgeaufgaben](folgeaufgaben.md) – offene, zurückgestellte und erledigte Aufgaben.

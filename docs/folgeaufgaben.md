@@ -36,3 +36,7 @@ F07 ist abgeschlossen; keine Migration erforderlich. Siehe [Projektstatus](proje
 NB02 (FA-04) ist abgeschlossen. NB07 (FA-06/FA-07) ist vollständig abgenommen und zur Übernahme nach main freigegeben am 04.12.2026. Die verpflichtenden Nacharbeiten vor Stufe 4 sind fachlich abgeschlossen. FA-21 ist abgeschlossen. Spezifikationen bleiben unter specs/. Historische Dokumente liegen in den Stufenverzeichnissen, stufenübergreifende bei der jüngsten betroffenen Stufe. Die Testnachweise der Stufe 3 liegen in stufe-3/testnachweise/. Historische Anleitungen bleiben erhalten; die aktuelle Anleitung wird zentral gepflegt.
 
 Historischer Ausgangsbestand: [Folgeaufgaben nach Stufe 3](stufe-3/folgeaufgaben-stufe-3.md).
+
+## Offene Anforderungen aus der Begutachtung von Stufe 4
+
+E35 (fortlaufende Namensvorschläge) und E36 (Auswahlrahmen bei Bildwechsel) sind offen. E37 (Kontrast des Referenzmarkers) bleibt eine bedarfsabhängige Entscheidung. Die Anforderungen und ihre Kriterien stehen in der [V&V-Übergabe](stufe-4/vv-uebergabe.md#offene-anforderungen-aus-der-begutachtung).

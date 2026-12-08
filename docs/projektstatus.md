@@ -40,4 +40,10 @@ Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand
 
 ## Verbleibende Arbeiten
 
+### Stufe 4 – unabhängige V&V
+
+Der Programm- und Teststand `5758157` ist für die unabhängige Prüfung in PR #19 dokumentiert. Die [V&V-Übergabe](stufe-4/vv-uebergabe.md) hält die persönliche Begutachtung, die zugeordneten automatisierten und unabhängigen Nachweise sowie die offenen Prüfungen fest. Die formelle Abnahme und Produktivfreigabe für Stufe 4 stehen aus.
+
+### Stufe 3
+
 C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückgestellt. NB02 (Testpfade) ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Implementierungs- und Abnahmenachweis](stufe-3/implementierungsnachweis-nb02.md). NB07 (Datenschutz) ist umgesetzt und nachgeprüft; Git-Historie bleibt laut Entscheidung der Projektleitung unverändert, die Selbstprüfung durch Codex wird ausnahmsweise akzeptiert. NB07 ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Abschlussnachweis NB07](stufe-3/abschlussnachweis-nb07.md). Die verpflichtenden Nacharbeiten vor Stufe 4 sind damit fachlich abgeschlossen. Die Dokumentationsreorganisation FA-21 ist abgeschlossen; siehe [Folgeaufgaben](folgeaufgaben.md).
