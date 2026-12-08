@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+from threading import Event
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -403,6 +404,29 @@ def test_startseite_ohne_build_verweist_auf_die_testseite(werte, tmp_path, monke
     assert antwort.status_code == 200 and 'href="/docs"' in antwort.text
     assert "noch nicht gebaut" in antwort.text
     assert seite.get("/docs").status_code == 200
+
+
+def test_lange_bestandserfassung_blockiert_weitere_clients_nicht(werte, seite, monkeypatch):
+    freigabe = Event()
+    eingetreten = Event()
+    aufrufe = []
+    erfasse = server.ergebnisse.erfasse
+
+    def langsam(pfad):
+        aufrufe.append(pfad)
+        eingetreten.set()
+        freigabe.wait(5)
+        return erfasse(pfad)
+
+    monkeypatch.setattr(server.ergebnisse, "erfasse", langsam)
+    try:
+        assert seite.get("/api/ergebnisse").headers["X-Ergebnis-Teilsicht"] == "ja"
+        assert eingetreten.is_set()
+        assert seite.get("/api/zustand").status_code == 200
+        assert seite.get("/api/jobs").status_code == 200
+        assert aufrufe == [werte.ergebnisse]
+    finally:
+        freigabe.set()
 
 
 def test_fortlaufender_namensvorschlag_liest_bestand_einmal(werte, seite, monkeypatch):

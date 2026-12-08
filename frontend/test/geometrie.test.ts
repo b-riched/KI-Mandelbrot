@@ -20,6 +20,13 @@ test('Die Geometrie setzt ein R10-Bild ohne abweichende Bildlage voraus', () => 
     bild: { mitte_x: '-0.75', mitte_y: '0.5', breite: '4' } }));
 });
 
+test('Normalisierte Laufkoordinaten behalten die Stellen des Exponenten', () => {
+  const x = '-0.' + '0'.repeat(399) + '1';
+  const bild = liesGeometrie({ raster: [32, 32], bild: { mitte_x: x, mitte_y: '0', breite: '4' } });
+  assert.equal(bild.mitte.x.cmp(Zahl.lies('-1e-400')), 0n);
+  assert.throws(() => Zahl.lies(x));
+});
+
 test('Fit, Zoomanker und Pan lassen mathematische Werte unabhängig', () => {
   const f = zentriere({ b: 400, h: 800 }, g.raster);
   assert.equal(f.faktor, .5);

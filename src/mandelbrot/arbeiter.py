@@ -250,6 +250,12 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
 def _pruefe_ergebnisdateien(teil: Path, job: jobs.Job) -> None:
     raster = (job.bild.pixel_b, job.bild.pixel_h)
     png = teil / ablage.DATEI_BILD
+    # Pillow prüft beim Verifizieren die vorherigen Chunks, aber nicht die CRC von IEND.
+    png_ende = b"\x00\x00\x00\x00IEND\xaeB`\x82"
+    with png.open("rb") as datei:
+        datei.seek(-len(png_ende), os.SEEK_END)
+        if datei.read() != png_ende:
+            raise ValueError("PNG-Abschluss fehlt oder ist beschädigt.")
     with Image.open(png, formats=["PNG"]) as bild:
         if bild.size != raster:
             raise ValueError("PNG-Raster stimmt nicht mit dem Job überein.")

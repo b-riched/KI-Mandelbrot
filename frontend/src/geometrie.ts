@@ -12,9 +12,10 @@ export class Zahl {
     this.d = (d < 0n ? -d : d) / a;
   }
 
-  static lies(wert: string): Zahl {
+  static lies(wert: string, zeichenlimit = 260): Zahl {
+    if (wert.length > zeichenlimit) throw new RangeError('Dezimaltext zu lang.');
     const m = /^([+-]?)([0-9]*)(?:[.,]([0-9]*))?(?:[eE]([+-]?[0-9]+))?$/.exec(wert.trim());
-    if (wert.length > 260 || !m || !(m[2] || m[3])) throw new RangeError('Dezimaltext prüfen.');
+    if (!m || !(m[2] || m[3])) throw new RangeError('Dezimaltext prüfen.');
     const exponent = Number(m[4] ?? '0');
     if (Math.abs(exponent) > 400) throw new RangeError('Der Exponent muss zwischen −400 und 400 liegen.');
     const n = BigInt((m[1] === '-' ? '-' : '') + m[2] + (m[3] ?? ''));
@@ -81,10 +82,10 @@ export function schneidet(a: Bereich, b: Bereich): boolean {
     && x.unten.cmp(y.oben) < 0n && y.unten.cmp(x.oben) < 0n;
 }
 
-export function ausschnitt(x: string, y: string, breite: string, raster: Raster): Bereich {
-  const b = Zahl.lies(breite);
+export function ausschnitt(x: string, y: string, breite: string, raster: Raster, zeichenlimit = 260): Bereich {
+  const b = Zahl.lies(breite, zeichenlimit);
   if (b.n <= 0n) throw new RangeError('Die Breite muss positiv sein.');
-  return { x: Zahl.lies(x), y: Zahl.lies(y), b, h: b.mal(q(raster.h)).durch(q(raster.b)) };
+  return { x: Zahl.lies(x, zeichenlimit), y: Zahl.lies(y, zeichenlimit), b, h: b.mal(q(raster.h)).durch(q(raster.b)) };
 }
 
 function objekt(wert: unknown): Record<string, unknown> {
@@ -109,7 +110,10 @@ export function liesGeometrie(wert: unknown): Geometrie {
       || (daten.lage !== undefined && daten.lage !== 'aufrecht')) {
     throw new RangeError('Die gespeicherte Bildlage entspricht nicht R10.');
   }
-  return { raster, mitte: ausschnitt(dezimal(bild.mitte_x), dezimal(bild.mitte_y), dezimal(bild.breite), raster) };
+  // Laufmetadaten können die Eingabe mit Exponent als längeren Dezimaltext ohne Exponent enthalten.
+  const zeichenlimit = 260 + 400 + 2;
+  return { raster, mitte: ausschnitt(dezimal(bild.mitte_x), dezimal(bild.mitte_y),
+    dezimal(bild.breite), raster, zeichenlimit) };
 }
 
 export function bildZuMathe(p: Punkt, g: Geometrie): { x: Zahl; y: Zahl } {

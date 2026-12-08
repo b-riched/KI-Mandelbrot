@@ -85,6 +85,17 @@ def messung(werte, anzahl, umdrehungen):
     ergebnisse.erfasse = erfassen
     try:
         with dienst(werte) as adresse:
+            start_kalt = time.monotonic()
+            ms, galerie = anfrage(adresse, "/api/ergebnisse")
+            erste_antwort_ms = ms
+            while len(galerie) != anzahl:
+                if time.monotonic() - start_kalt > 60:
+                    raise RuntimeError("Die erste vollständige Bestandssicht fehlt.")
+                time.sleep(.05)
+                _, galerie = anfrage(adresse, "/api/ergebnisse")
+            print(json.dumps({"bilder": anzahl, "kalt_antwort_ms": round(erste_antwort_ms, 1),
+                              "kalt_vollstaendig_ms": round((time.monotonic() - start_kalt) * 1000, 1)}),
+                  flush=True)
             for clients in (1, 4):
                 time.sleep(1.05)
                 vorher = len(scans)

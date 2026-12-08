@@ -315,7 +315,7 @@ def test_laufmetadaten_erhalten_freitext_eines_vollstaendigen_jobs(werte):
     }
 
 
-@pytest.mark.parametrize("defekt", ["png-abgeschnitten", "png-raster", "npy-abgeschnitten", "npy-form"])
+@pytest.mark.parametrize("defekt", ["png-abgeschnitten", "png-ende", "png-raster", "npy-abgeschnitten", "npy-form"])
 def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
     name = "Bild"
     lege_job(werte, name)
@@ -330,7 +330,8 @@ def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
         np.save(teil / ablage.DATEI_STUFEN, np.zeros((4, 4), dtype=np.int16))
     else:
         datei = teil / (ablage.DATEI_BILD if defekt.startswith("png") else ablage.DATEI_ROH)
-        datei.write_bytes(datei.read_bytes()[:64])
+        inhalt = datei.read_bytes()
+        datei.write_bytes(inhalt[:-1] if defekt == "png-ende" else inhalt[:64])
     vorher = _sicht(teil)
     with pytest.raises(arbeiter.JobAblagefehler, match="Tempor"):
         arbeiter.arbeite(werte, einmal=True)

@@ -283,24 +283,40 @@ def erzeuge_app(
         app.mount("/_mm/assets", StaticFiles(directory=assets), name="mandelmanager-assets")
     app.middleware("http")(webschutz.pruefe)
     cache = vorschauen.Vorschauen()
-    lesesicht = None
+    lesesicht: tuple[float, ergebnisse.Bestand] | None = None
+    leselauf: threading.Event | None = None
     lesesperre = threading.Lock()
 
-    def bestandssicht() -> ergebnisse.Bestand:
-        nonlocal lesesicht
-        aktuell = lesesicht
-        if aktuell and monotonic() - aktuell[0] < 1:
-            return aktuell[1]
-        if not lesesperre.acquire(timeout=0 if aktuell else 0.25):
-            return lesesicht[1] if lesesicht else ergebnisse.Bestand(teilsicht=True)
+    def erfasse_bestand(fertig: threading.Event) -> None:
+        nonlocal lesesicht, leselauf
         try:
+            bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        except Exception:
+            logging.getLogger(__name__).exception("Lesende Bestandserfassung fehlgeschlagen.")
+            bestand = ergebnisse.Bestand(teilsicht=True)
+        with lesesperre:
+            lesesicht = monotonic(), bestand
+            leselauf = None
+            fertig.set()
+
+    def bestandssicht() -> ergebnisse.Bestand:
+        nonlocal leselauf
+        with lesesperre:
             aktuell = lesesicht
-            if aktuell is None or monotonic() - aktuell[0] >= 1:
-                bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
-                lesesicht = monotonic(), bestand
-            return lesesicht[1]
-        finally:
-            lesesperre.release()
+            if aktuell and monotonic() - aktuell[0] < 1:
+                return aktuell[1]
+            begonnen = leselauf is None
+            if begonnen:
+                leselauf = threading.Event()
+                threading.Thread(target=erfasse_bestand, args=(leselauf,), daemon=True).start()
+            fertig = leselauf
+
+        # Nur die erneuernde Abfrage wartet kurz auf den frischen Stand.
+        # Bei einer kalten Sicht erhalten parallel eintreffende Abfragen dieselbe Frist.
+        if begonnen or aktuell is None:
+            fertig.wait(0.25)
+        with lesesperre:
+            return lesesicht[1] if lesesicht else ergebnisse.Bestand(teilsicht=True)
 
     @app.exception_handler(Eingabefehler)
     async def bei_eingabefehler(request: Request, fehler: Eingabefehler):
