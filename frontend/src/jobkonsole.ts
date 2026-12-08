@@ -83,7 +83,7 @@ export class Jobkonsole {
         zoom: typeof d.zoom === 'string' && d.zoom.length <= 64 ? d.zoom : undefined };
       const p = object(w.parameter);
       const auswahl = Object.fromEntries(parameter.map(k => [k,
-        typeof p[k] === 'string' && p[k].length <= 1000 ? p[k] : ''])) as Parameter;
+        typeof p[k] === 'string' && p[k].length <= (k === 'notiz' ? 4000 : 1000) ? p[k] : ''])) as Parameter;
       // Entwurf darf unfertige Parameter enthalten. Mathematischer Bereich und Modus werden geprüft.
       jobdaten(e, { ...Object.fromEntries(parameter.map(k => [k,''])), groesse: `${z.b}x${z.h}` } as Parameter);
       this.entwurf = e;
@@ -109,6 +109,7 @@ export class Jobkonsole {
     this.feld('max_bereiche').value = standard.max_bereiche;
     this.herkunft.textContent = 'Standardwerte: Abbruchgrenze 1005, Palette 1, Schwelle auto, 255 Farbbereiche.';
     this.zeigeEntwurf();
+    delete this.meldung.dataset.meldung;
     this.meldung.textContent = 'Ausschnitt übernommen. Berechnungsparameter prüfen.';
     if (!e.kind || !e.elternbild) return;
     const name = e.elternbild;
@@ -164,6 +165,7 @@ export class Jobkonsole {
       const name = await this.nameFuer(this.werte(), e);
       if (nr === this.eingabeNr && id === this.uebernahmeNr && !this.schreibend) {
         this.feld('name').value = name;
+        delete this.meldung.dataset.meldung;
         this.meldung.textContent = 'Namensvorschlag eingetragen. Der Name ist noch frei vergebbar.';
       }
     } catch (fehler) { this.zeigeFehler(fehler, false); }
@@ -180,6 +182,7 @@ export class Jobkonsole {
         mitte_x: daten.mitte_x, mitte_y: daten.mitte_y, breite: daten.breite, groesse: daten.groesse,
       });
       if (!daten.name) daten.name = await this.nameFuer(p, e);
+      delete this.meldung.dataset.meldung;
       this.meldung.textContent = `Plane ${daten.name} …`;
       const job = await api<{ name: string }>('/api/jobs', daten);
       this.meldung.textContent = `${job.name} ist geplant. ${r.warnungen.join(' ')}`;
@@ -188,6 +191,7 @@ export class Jobkonsole {
   }
 
   private zeigeFehler(fehler: unknown, schreibend: boolean): void {
+    this.meldung.dataset.meldung = 'fehler';
     this.meldung.textContent = fehler instanceof APIFehler
       ? fehler.status === 409
         ? `${fehler.message} Bestand aktualisiert prüfen und Aktion ausdrücklich erneut wählen.`
@@ -221,6 +225,7 @@ export class Jobkonsole {
     await this.aendere(async () => {
       const antwort = await api<{ archiv?: string; warnung?: string }>(
         jobUrl(job.name) + '/' + aktion, revisionsdaten(job));
+      delete this.meldung.dataset.meldung;
       this.meldung.textContent = aktion === 'freigeben' ? `${job.name} ist freigegeben.`
         : `${job.name} wurde archiviert.`;
       if (antwort.warnung) this.meldung.textContent += ' ' + antwort.warnung;
@@ -274,6 +279,7 @@ export class Jobkonsole {
       zeile.append(beschreibung);
       if (job.fehler) {
         const hinweis = document.createElement('p');
+        hinweis.dataset.meldung = 'fehler';
         hinweis.textContent = job.fehler;
         zeile.append(hinweis);
       }

@@ -28,6 +28,7 @@ export class Bildansicht {
   private readonly y = el<HTMLInputElement>('mitte-y');
   private readonly breite = el<HTMLInputElement>('breite');
   private img?: HTMLImageElement;
+  private angezeigtesBild?: string;
   private geometrie?: Geometrie;
   private auswahl?: Bereich;
   private referenz?: Bereich;
@@ -116,6 +117,9 @@ export class Bildansicht {
   }
 
   oeffne(name: string, basis: string, wiederherstellen?: Bildzustand): void {
+    if (this.angezeigtesBild === basis && !wiederherstellen) return;
+    const bildwechsel = this.angezeigtesBild !== undefined && this.angezeigtesBild !== basis;
+    this.angezeigtesBild = basis;
     this.img?.remove();
     this.bildAnfrage?.abort();
     this.validierung?.abort();
@@ -126,7 +130,7 @@ export class Bildansicht {
     this.x.value = wiederherstellen?.x ?? '';
     this.y.value = wiederherstellen?.y ?? '';
     this.breite.value = wiederherstellen?.breite ?? '';
-    this.rahmenSichtbar = wiederherstellen?.rahmenSichtbar ?? true;
+    this.rahmenSichtbar = wiederherstellen?.rahmenSichtbar ?? !bildwechsel;
     if (wiederherstellen) {
       this.modus.value = wiederherstellen.modus;
       this.geste.value = wiederherstellen.geste;
@@ -136,6 +140,7 @@ export class Bildansicht {
     el('formatwahl').hidden = this.modus.value === 'kind';
     this.aktionen();
     this.rahmenmeldung.textContent = this.diagnose.textContent = '';
+    delete this.bildmeldung.dataset.meldung;
     this.bildmeldung.textContent = 'Originalbild wird geladen …';
     this.canvas.hidden = true;
     el<HTMLFieldSetElement>('ansicht-bedienung').disabled = true;
@@ -169,7 +174,9 @@ export class Bildansicht {
       });
     });
     img.addEventListener('error', () => {
-      if (this.img === img) this.bildmeldung.textContent = 'Das Original-PNG ist nicht verfügbar oder kann nicht dekodiert werden.';
+      if (this.img !== img) return;
+      this.bildmeldung.dataset.meldung = 'fehler';
+      this.bildmeldung.textContent = 'Das Original-PNG ist nicht verfügbar oder kann nicht dekodiert werden.';
     });
     img.src = basis + '/bild.png';
   }
@@ -291,6 +298,7 @@ export class Bildansicht {
     this.validierung?.abort();
     window.clearTimeout(this.zeitgeber);
     this.diagnose.textContent = '';
+    delete this.diagnose.dataset.meldung;
     this.auswahl = undefined;
     if (!this.geometrie || Object.values(texte).every(t => !t.trim())) {
       this.rahmenmeldung.textContent = '';
@@ -329,6 +337,7 @@ export class Bildansicht {
       const daten = await antwort.json();
       if (signal.aborted) return;
       if (!antwort.ok) {
+        this.diagnose.dataset.meldung = 'fehler';
         this.diagnose.textContent = daten.fehler ?? 'Berechnung mit diesem Ausschnitt nicht möglich.';
         return;
       }
@@ -340,7 +349,9 @@ export class Bildansicht {
         `Punktabstand in Schritten X/Y: ${wert('punkte_pro_schritt_x')} / ${wert('punkte_pro_schritt_y')}.`,
       ].join(' ');
     } catch {
-      if (!signal.aborted) this.diagnose.textContent = 'Rechengenauigkeit konnte nicht geprüft werden.';
+      if (signal.aborted) return;
+      this.diagnose.dataset.meldung = 'fehler';
+      this.diagnose.textContent = 'Rechengenauigkeit konnte nicht geprüft werden.';
     }
   }
 
@@ -477,6 +488,7 @@ export class Bildansicht {
       try {
         c.drawImage(img, this.a.x, this.a.y, bildB, bildH);
       } catch {
+        this.bildmeldung.dataset.meldung = 'fehler';
         this.bildmeldung.textContent = 'Das Original-PNG ist zu groß für die aktuelle Browseransicht.';
         return;
       }

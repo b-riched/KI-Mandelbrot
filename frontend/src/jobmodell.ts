@@ -30,6 +30,7 @@ export interface Lebenszeichen {
   frisch: boolean;
   beendet: boolean;
   zuletzt_gemeldeter_job: string | null;
+  prozess?: { exitcode?: number | null; startfehler?: boolean };
   ereignis?: { ereignis: string; zeit: string } | null;
 }
 
@@ -79,6 +80,10 @@ export function revisionsdaten(job: Job): { revision: string } {
 export function arbeiterText(z: Lebenszeichen | undefined, wartend: number): string {
   const warteschlange = wartend === 1 ? '1 Job wartet.' : `${wartend} Jobs warten.`;
   if (!z) return 'Serverzustand nicht bestätigt.';
+  if (z.prozess?.startfehler) return 'Arbeiter konnte nicht gestartet werden. ' + warteschlange;
+  if (z.prozess?.exitcode != null) {
+    return 'Arbeiterprozess beendet (Exitcode ' + z.prozess.exitcode + '). ' + warteschlange;
+  }
   let arbeiter: string;
   if (!z.zeit || z.alter_sekunden === null) arbeiter = 'Kein auswertbares Arbeiter-Lebenszeichen.';
   else if (z.beendet) arbeiter = 'Der Arbeiter hat sein Ende gemeldet.';

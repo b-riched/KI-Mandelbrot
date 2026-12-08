@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
+import secrets
 import tempfile
 import threading
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 from decimal import Decimal, DecimalException
@@ -109,10 +112,13 @@ def _job(einstellungen: Einstellungen, stand: str, datei: Path,
     return job
 
 
-def _alle_jobs(einstellungen: Einstellungen, staende=STAENDE) -> list[dict]:
+def _alle_jobs(
+    einstellungen: Einstellungen, staende=STAENDE, *, bestand: ergebnisse.Bestand | None = None,
+) -> list[dict]:
     """Alle Jobs, neueste zuerst."""
     gefunden: dict[str, dict] = {}
-    bestand = ergebnisse.erfasse(einstellungen.ergebnisse) if {"fertig", "fehler"}.intersection(staende) else None
+    if bestand is None and {"fertig", "fehler"}.intersection(staende):
+        bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
     for stand in staende:
         for datei in warteschlange.jobs_im_stand(einstellungen, stand):
             job = _job(einstellungen, stand, datei, bestand)
@@ -129,7 +135,8 @@ def _zeitname(einstellungen: Einstellungen) -> str:
     """job-JJJJMMTT-HHMMSS, bei Gleichstand mit angehängter Zahl."""
     grund = protokoll.jetzt().strftime("job-%Y%m%d-%H%M%S")
     name, nummer = jobs.pruefe_name(grund), 1
-    while warteschlange.name_vergeben(einstellungen, name):
+    belegt = warteschlange.belegte_namen(einstellungen)
+    while name.casefold() in belegt:
         nummer += 1
         name = jobs.pruefe_name(f"{grund}-{nummer}")
     return name
@@ -139,10 +146,21 @@ def _serienname(einstellungen: Einstellungen, angaben: dict) -> str:
     grund = angaben.get("elternbild") or angaben["serie"]
     if not isinstance(grund, str):
         raise Eingabefehler("Elternbild und Serie müssen als Text angegeben werden.")
-    nummer = 1
+    serie = angaben["serie"]
+    if not isinstance(serie, str):
+        raise Eingabefehler("Die Serie muss als Text angegeben werden.")
+    jobs.pruefe_name(serie)
+    nummer, stellen = 1, 3
+    if angaben.get("elternbild"):
+        ablage.pruefe_name(grund)
+        treffer = re.fullmatch(r"(.+)-([0-9]+)", grund)
+        if treffer:
+            grund, suffix = treffer.groups()
+            nummer, stellen = int(suffix) + 1, max(stellen, len(suffix))
+    belegt = warteschlange.belegte_namen(einstellungen, serie)
     while True:
-        name = jobs.pruefe_name(f"{grund}-{nummer:03d}")
-        if not warteschlange.name_vergeben(einstellungen, name):
+        name = jobs.pruefe_name(f"{grund}-{nummer:0{stellen}d}")
+        if name.casefold() not in belegt:
             return name
         nummer += 1
 
@@ -165,15 +183,10 @@ def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str
     if not elternbild:
         return None
 
-    def breite(daten: dict) -> Decimal:
-        if "bild" in daten:
-            return Decimal(daten["bild"]["breite"])
-        ausschnitt = daten["ausschnitt"]
-        return Decimal(ausschnitt["xmax"]) - Decimal(ausschnitt["xmin"])
-
     try:
         eltern = bestand.aufloesen(elternbild).beschreibung
-        elternbreite, kindbreite = breite(eltern), breite(beschreibung)
+        elternbreite = ablage.bild_aus(eltern).breite
+        kindbreite = ablage.bild_aus(beschreibung).breite
         if elternbreite > 0 and kindbreite > 0:
             return str(elternbreite / kindbreite)
     except (ergebnisse.Aufloesungsfehler, DecimalException, TypeError, KeyError, ValueError):
@@ -237,7 +250,10 @@ def _pruefe_revision(inhalt: bytes, revision: str | None) -> None:
 # ----------------------------------------------------------- die Anwendung
 
 
-def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
+def erzeuge_app(
+    einstellungen: Einstellungen, *,
+    arbeiterstatus: Callable[[], dict[str, int | bool | None]] | None = None,
+) -> FastAPI:
     """Die Anwendung des Job-Servers für diese Einstellungen."""
     ergebnisse.verzeichnis(einstellungen.ergebnisse)
     lege_ordner_an(einstellungen)
@@ -270,13 +286,21 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
     lesesicht = None
     lesesperre = threading.Lock()
 
-    def vorschau_sicht():
+    def bestandssicht() -> ergebnisse.Bestand:
         nonlocal lesesicht
-        with lesesperre:
-            if lesesicht is None or monotonic() - lesesicht[0] >= 2:
+        aktuell = lesesicht
+        if aktuell and monotonic() - aktuell[0] < 1:
+            return aktuell[1]
+        if not lesesperre.acquire(timeout=0 if aktuell else 0.25):
+            return lesesicht[1] if lesesicht else ergebnisse.Bestand(teilsicht=True)
+        try:
+            aktuell = lesesicht
+            if aktuell is None or monotonic() - aktuell[0] >= 1:
                 bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
                 lesesicht = monotonic(), bestand
             return lesesicht[1]
+        finally:
+            lesesperre.release()
 
     @app.exception_handler(Eingabefehler)
     async def bei_eingabefehler(request: Request, fehler: Eingabefehler):
@@ -320,9 +344,16 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                 swagger_favicon_url="data:,",
                 swagger_ui_parameters={"validatorUrl": None},
             )
-            return HTMLResponse(swagger.body.replace(
+            nonce = secrets.token_urlsafe(24)
+            inhalt = swagger.body.replace(
                 b"<body>", b'<body><nav><a href="/">Zum MandelManager</a></nav>', 1,
-            ))
+            ).replace(b"<script>", f'<script nonce="{nonce}">'.encode("ascii"), 1)
+            csp = (
+                f"default-src 'none'; script-src 'self' 'nonce-{nonce}'; "
+                "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
+                "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+            )
+            return HTMLResponse(inhalt, headers={"Content-Security-Policy": csp, "Cache-Control": "no-store"})
         return HTMLResponse("""<!doctype html><html lang="de"><meta charset="utf-8">
 <title>KI-Mandelbrot – API</title><h1>API-Dokumentation</h1>
 <p><a href="/">Zum MandelManager</a></p>
@@ -339,7 +370,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
         zeichen = arbeiter.lies_lebenszeichen(einstellungen, details=True) if details else (
             arbeiter.lies_lebenszeichen(einstellungen)
         )
-        bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        bestand = bestandssicht()
         antwort = {
             "programm": f"ki-mandelbrot {__version__}",
             "jobs": {
@@ -352,12 +383,17 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
             "arbeiter_aktiv": zeichen["aktiv"],
             "laufender_job": zeichen["job"] if zeichen["aktiv"] else None,
         }
+        prozess = arbeiterstatus() if arbeiterstatus is not None else None
+        if prozess and (prozess.get("startfehler") or prozess.get("exitcode") is not None):
+            antwort["arbeiter_aktiv"] = False
+            antwort["laufender_job"] = None
         if details:
             antwort["arbeiter"] = {
                 "zeit": zeichen["zeit"], "alter_sekunden": zeichen.get("alter_sekunden"),
                 "frisch": zeichen.get("frisch", False), "beendet": zeichen.get("beendet", False),
                 "zuletzt_gemeldeter_job": zeichen["job"],
                 "ereignis": protokoll.letztes_arbeiterereignis(einstellungen),
+                **({"prozess": prozess} if prozess is not None else {}),
             }
         return antwort
 
@@ -389,7 +425,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                 raise Eingabefehler(f"'{feld}' trägt der Job-Server selbst ein.")
         name = angaben.pop("name", None)
         if name is not None and (not isinstance(name, str) or not name.strip()):
-            raise Eingabefehler(f"'name' muss ein Text in Anführungszeichen sein, angegeben: {name!r}")
+            raise Eingabefehler("'name' muss ein Text in Anführungszeichen sein.")
         with anlegen:
             if name is None:
                 try:
@@ -402,7 +438,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
             job = jobs.pruefe(angaben, name, einstellungen)
             try:
                 if warteschlange.name_vergeben(einstellungen, name, job.serie):
-                    raise _Antwortfehler(409, f"Namenskonflikt für Job '{name}' oder seine Serie.")
+                    raise _Antwortfehler(409, f"Namenskonflikt für Job '{name}' oder seine Serie (Job, Ergebnis oder temporärer Bestand).")
             except OSError as fehler:
                 raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
             zeitpunkt = protokoll.jetzt()
@@ -509,12 +545,13 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
     @app.get("/api/jobs", summary="Alle Jobs, neueste zuerst")
     def liste_jobs(stand: str | None = None):
         if stand is None:
-            return _alle_jobs(einstellungen)
+            return _alle_jobs(einstellungen, bestand=bestandssicht())
         if stand not in STAENDE:
             raise Eingabefehler(
                 f"Den Stand '{stand}' gibt es nicht. Möglich sind " + ", ".join(STAENDE)
             )
-        return _alle_jobs(einstellungen, (stand,))
+        return _alle_jobs(einstellungen, (stand,),
+                          bestand=bestandssicht() if stand in {"fertig", "fehler"} else None)
 
     @app.get("/api/jobs/{name}", summary="Ein Job mit Stand, Angaben und bei Fehlern dem Grund")
     def zeige_job(name: str):
@@ -530,10 +567,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/api/ergebnisse", summary="Alle Ergebnisse, neueste zuerst")
     def liste_ergebnisse():
-        nonlocal lesesicht
-        bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
-        with lesesperre:
-            lesesicht = monotonic(), bestand
+        bestand = bestandssicht()
         eintraege = [
             _ergebnis(bestand, bild, "Mehrdeutiger Ergebnisname."
                       if len(bilder) > 1 or name in bestand.konflikte else bild.fehler)
@@ -566,12 +600,7 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/api/ergebnisse/{name}/vorschau.png", summary="Ergebnisvorschau")
     def zeige_vorschau(name: str):
-        try:
-            ergebnis = _loese_ergebnis(einstellungen, name, vorschau_sicht())
-        except _Antwortfehler as fehler:
-            if fehler.status != 404:
-                raise
-            ergebnis = _loese_ergebnis(einstellungen, name)
+        ergebnis = _loese_ergebnis(einstellungen, name, bestandssicht())
         try:
             daten = cache.lies(ergebnis.ordner / ablage.DATEI_BILD, ergebnis.beschreibung.get("raster"))
         except vorschauen.Vorschaufehler as fehler:

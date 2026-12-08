@@ -6,6 +6,8 @@
   --linie: #35344b;
   --leise: #aaa9c3;
   --akzent: #c6bbff;
+  --fehler: #ffafb5;
+  --kopfhoehe: 3.8rem;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -21,14 +23,19 @@ button, select, a { touch-action: manipulation; }
 .marke { color: #fff; font-size: 1.25rem; font-weight: 720; text-decoration: none; }
 .api { font-size: .88rem; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 38vw, 37rem); }
-.ansicht { min-width: 0; padding: 1.5rem; position: sticky; top: 0; align-self: start; }
+.ansicht {
+  min-width: 0; padding: 1.5rem; position: sticky; top: var(--kopfhoehe); align-self: start;
+  display: flex; flex-direction: column;
+  height: calc(100dvh - var(--kopfhoehe)); overflow-y: auto;
+}
+.ansicht > :not(.bildflaeche) { flex-shrink: 0; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 1.35rem; margin-bottom: .9rem; overflow-wrap: anywhere; }
 h2 { font-size: 1.16rem; }
 h3 { font-size: .95rem; margin: .9rem 0 .45rem; color: var(--akzent); overflow-wrap: anywhere; }
 .bildflaeche {
-  display: grid; place-items: center; padding: 1rem; min-height: 16rem;
-  height: calc(100vh - 9rem); border: 1px solid var(--linie); border-radius: .6rem;
+  display: grid; place-items: center; padding: 1rem; min-height: 11rem;
+  flex: 1 0 11rem; border: 1px solid var(--linie); border-radius: .6rem;
   background: radial-gradient(ellipse at center, #202038, #12121f 74%); color: var(--leise);
 }
 .bildflaeche img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
@@ -83,13 +90,12 @@ article { border: 1px solid var(--linie); border-radius: .5rem; background: #222
 .vorschau span { padding: .4rem; text-align: center; }
 .metadaten { padding: 0 .55rem .55rem; color: var(--leise); font-size: .81rem; overflow-wrap: anywhere; }
 .kopf { position: sticky; top: 0; z-index: 3; }
-.ansicht { top: 3.8rem; }
 .werkzeuge, .entwurf fieldset {
   display: flex; flex-wrap: wrap; align-items: center; gap: .45rem;
   min-width: 0; border: 0; padding: 0; margin: 0 0 .6rem;
 }
 .werkzeuge legend, .entwurf legend { padding: 0; color: var(--leise); }
-.bildflaeche { position: relative; overflow: hidden; height: calc(100vh - 13rem); }
+.bildflaeche { position: relative; overflow: hidden; }
 .bildflaeche canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .bildflaeche [hidden], .entwurf [hidden] { display: none; }
 #bildmeldung { position: relative; pointer-events: none; }
@@ -101,17 +107,24 @@ article { border: 1px solid var(--linie); border-radius: .5rem; background: #222
 #genauigkeit, #rahmenmeldung { font-size: .84rem; color: var(--leise); overflow-wrap: anywhere; }
 .aktionen, #genealogie { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
 .genealogie { padding-top: .65rem; }
-.bildflaeche { height: calc(100vh - 17rem); }
 #jobliste { padding: .3rem 0 0; list-style: none; }
 #jobliste li { padding: .45rem 0; border-top: 1px solid var(--linie); overflow-wrap: anywhere; }
 #jobliste button { margin: .25rem .25rem 0 0; }
 #job-ausschnitt, #job-meldung, #arbeiterstatus, #job-herkunft { margin: .35rem 0; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   main { display: block; }
-  .ansicht { position: static; padding: .8rem; }
+  .ansicht { position: static; height: auto; overflow: visible; padding: .8rem; }
   .bildflaeche { height: min(45vh, 23rem); min-height: 11rem; }
   .konsole { border-left: 0; border-top: 1px solid var(--linie); }
   .kopf { padding: 0 .8rem; }
   .kopf a { font-size: .88rem; }
   .kopf #oeffnen { white-space: nowrap; }
 }
+
+@media (min-width: 761px) and (max-height: 550px) {
+  .ansicht { position: static; height: auto; overflow: visible; }
+  .bildflaeche { flex: auto; height: max(11rem, 50dvh); }
+}
+[data-meldung="fehler"] { color: var(--fehler); }
+#genauigkeit[data-meldung="fehler"] { color: var(--fehler); }
+#genealogie button { max-width: 100%; overflow-wrap: anywhere; }

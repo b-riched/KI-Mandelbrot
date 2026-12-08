@@ -13,14 +13,11 @@ test('R10 zählt Pixelmitten und Y wächst mathematisch nach oben', () => {
   assert.deepEqual(matheZuBild(m.x, m.y, g), { x: .5, y: .5 });
 });
 
-test('Historisches Bild verwendet getrennte Schrittweiten und umgekehrte Zeilenrichtung', () => {
-  const hist = liesGeometrie({ raster: [100, 50], lage: 'wie 1991',
-    ausschnitt: { xmin: '-3', xmax: '1', ymin: '-1', ymax: '2' } });
-  const m = bildZuMathe({ x: .5, y: .5 }, hist);
-  assert.equal(m.x.cmp(Zahl.lies('-2.96')), 0n);
-  assert.equal(m.y.cmp(Zahl.lies('-.94')), 0n);
-  assert.deepEqual(matheZuBild(m.x, m.y, hist), { x: .5, y: .5 });
-  assert.throws(() => liesGeometrie({ raster: [100, 50], lage: 'unbekannt' }));
+test('Die Geometrie setzt ein R10-Bild ohne abweichende Bildlage voraus', () => {
+  assert.throws(() => liesGeometrie({ raster: [100, 50], lage: 'wie 1991',
+    ausschnitt: { xmin: '-3', xmax: '1', ymin: '-1', ymax: '2' } }));
+  assert.throws(() => liesGeometrie({ raster: [100, 50], lage: 'wie 1991',
+    bild: { mitte_x: '-0.75', mitte_y: '0.5', breite: '4' } }));
 });
 
 test('Fit, Zoomanker und Pan lassen mathematische Werte unabhängig', () => {

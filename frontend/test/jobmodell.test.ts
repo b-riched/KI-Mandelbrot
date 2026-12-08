@@ -42,6 +42,9 @@ test('Doppeltap verlangt denselben Eintrag ohne zwischenzeitlichen Abbruch', () 
 test('Wiederherstellung validiert Versionsnummer und Scrollposition', () => {
   const s = { version: 1, gruppiert: true, scroll: 50, filter: '', geoeffnet: 'Eltern', auswahl: 'Kind' };
   assert.equal(liesArbeitszustand(JSON.stringify(s))?.geoeffnet, 'Eltern');
-  assert.equal(liesArbeitszustand(JSON.stringify({ ...s, scroll: -1 })), undefined);
+  const repariert = liesArbeitszustand(JSON.stringify({ ...s, scroll: -1 }));
+  assert.equal(repariert?.scroll, 0);
+  assert.equal(repariert?.geoeffnet, 'Eltern');
+  assert.equal(liesArbeitszustand(JSON.stringify({ ...s, entwurf: 'x'.repeat(20001) })), undefined);
   assert.equal(liesArbeitszustand(JSON.stringify({ ...s, version: 2 })), undefined);
 });

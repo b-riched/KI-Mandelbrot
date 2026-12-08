@@ -59,7 +59,7 @@ export class Zahl {
 export interface Punkt { x: number; y: number }
 export interface Raster { b: number; h: number }
 export interface Bereich { x: Zahl; y: Zahl; b: Zahl; h: Zahl }
-export interface Geometrie { raster: Raster; mitte: Bereich; obenPositiv: boolean }
+export interface Geometrie { raster: Raster; mitte: Bereich }
 export interface Ansicht { x: number; y: number; faktor: number }
 
 const q = (n: number) => Zahl.lies(String(n));
@@ -104,38 +104,26 @@ export function liesGeometrie(wert: unknown): Geometrie {
     throw new RangeError('Raster fehlt.');
   }
   const raster = { b: r[0] as number, h: r[1] as number };
-  if (daten.bild) {
-    const bild = objekt(daten.bild);
-    if (bild.lage !== undefined && bild.lage !== 'aufrecht') throw new RangeError('Unbekannte Bildlage.');
-    return { raster, obenPositiv: true, mitte:
-      ausschnitt(dezimal(bild.mitte_x), dezimal(bild.mitte_y), dezimal(bild.breite), raster) };
+  const bild = objekt(daten.bild);
+  if ((bild.lage !== undefined && bild.lage !== 'aufrecht')
+      || (daten.lage !== undefined && daten.lage !== 'aufrecht')) {
+    throw new RangeError('Die gespeicherte Bildlage entspricht nicht R10.');
   }
-  if (daten.lage !== 'wie 1991') throw new RangeError('Historische Bildlage unbekannt.');
-  const alt = objekt(daten.ausschnitt);
-  const xmin = Zahl.lies(dezimal(alt.xmin)), xmax = Zahl.lies(dezimal(alt.xmax));
-  const ymin = Zahl.lies(dezimal(alt.ymin)), ymax = Zahl.lies(dezimal(alt.ymax));
-  const b = xmax.minus(xmin), h = ymax.minus(ymin);
-  if (b.n <= 0n || h.n <= 0n) throw new RangeError('Ungültige Bildgrenzen.');
-  // R1 tastet beim ersten Pixel xmin+dx / ymin+dy ab. Die Bildkante
-  // liegt jeweils einen halben Abtastschritt davor, Y wächst nach unten.
-  return { raster, obenPositiv: false, mitte: {
-    x: xmin.plus(xmax).plus(b.durch(q(raster.b))).durch(halb),
-    y: ymin.plus(ymax).plus(h.durch(q(raster.h))).durch(halb), b, h,
-  } };
+  return { raster, mitte: ausschnitt(dezimal(bild.mitte_x), dezimal(bild.mitte_y), dezimal(bild.breite), raster) };
 }
 
 export function bildZuMathe(p: Punkt, g: Geometrie): { x: Zahl; y: Zahl } {
   return {
     x: g.mitte.x.plus(q(p.x).durch(q(g.raster.b)).minus(new Zahl(1n, 2n)).mal(g.mitte.b)),
-    y: g.mitte.y.plus(q(p.y).durch(q(g.raster.h)).minus(new Zahl(1n, 2n))
-      .mal(g.mitte.h).mal(q(g.obenPositiv ? -1 : 1))),
+    y: g.mitte.y.minus(q(p.y).durch(q(g.raster.h)).minus(new Zahl(1n, 2n))
+      .mal(g.mitte.h)),
   };
 }
 
 export function matheZuBild(x: Zahl, y: Zahl, g: Geometrie): Punkt {
   return {
     x: x.minus(g.mitte.x).durch(g.mitte.b).mal(q(g.raster.b)).plus(q(g.raster.b).durch(halb)).pixel(),
-    y: y.minus(g.mitte.y).durch(g.mitte.h).mal(q(g.obenPositiv ? -g.raster.h : g.raster.h))
+    y: y.minus(g.mitte.y).durch(g.mitte.h).mal(q(-g.raster.h))
       .plus(q(g.raster.h).durch(halb)).pixel(),
   };
 }

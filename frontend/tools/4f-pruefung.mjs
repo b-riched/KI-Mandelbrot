@@ -212,6 +212,38 @@ try {
   for (const [i, punkt] of [spitze, links, rechts].entries()) {
     assert.ok(punkt.every((n, k) => Math.abs(n - gezoomt[i][k]) < .001));
   }
+  // Der sichtbare Rahmen gehört zur aktuellen Ansicht, der übernommene Entwurf behält seinen Elternbezug.
+  await input('modus','kind');
+  await knopf('entwurf-uebernehmen');
+  const alterEntwurf = await dom("document.querySelector('#job-ausschnitt').textContent");
+  assert.match(alterEntwurf, /Eltern/);
+  await karte('ProbeKind', 'dblclick');
+  await warte(async () => await bild() === 'ProbeKind');
+  await warte(() => dom("!document.querySelector('#neuer-rahmen').disabled"));
+  assert.equal(await sichtbar(), false);
+  assert.deepEqual(await felder(), ['', '', '']);
+  assert.ok(await dom("document.querySelector('#entwurf-uebernehmen').disabled"));
+  assert.equal(await dom("document.querySelector('#job-ausschnitt').textContent"), alterEntwurf);
+  await dom("window.scrollTo(0, 0)");
+  await warte(() => dom("document.querySelector('#genealogie button')?.textContent.includes('Elternbild')"));
+  for (const [width, height] of [[1440, 900], [1280, 650], [820, 1180], [1180, 820], [740, 410]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    assert.ok(await warte(() => dom(String.raw`(() => {
+      const knopfe = [...document.querySelectorAll('#genealogie button')];
+      return knopfe.length > 0 && knopfe.every(b => {
+        if (innerWidth <= 760) b.scrollIntoView({block: 'center'});
+        const r = b.getBoundingClientRect();
+        const oben = document.querySelector('.kopf').getBoundingClientRect().bottom;
+        return r.top >= oben && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
+          && b.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2));
+      });
+    })()`)), `Genealogie bei ${width} ? ${height}`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await knopf('neuer-rahmen');
+  await input('breite', '1e-30');
+  await warte(() => dom("document.querySelector('#genauigkeit').dataset.meldung === 'fehler'"));
+  assert.equal(await dom("getComputedStyle(document.querySelector('#genauigkeit')).color"), 'rgb(255, 175, 181)');
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
 } finally {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);

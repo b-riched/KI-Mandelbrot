@@ -232,7 +232,9 @@ def test_unbekannter_job(seite):
 # ------------------------------------------------------------- Ergebnisse
 
 
-def test_ergebnisse_neueste_zuerst(werte, seite):
+def test_ergebnisse_neueste_zuerst(werte, seite, monkeypatch):
+    zeit = [100.0]
+    monkeypatch.setattr(server, "monotonic", lambda: zeit[0])
     assert seite.get("/api/ergebnisse").json() == []
     lege_job(werte, "gesamt", {**KLEIN, "serie": "probe"})
     arbeiter.arbeite(werte, einmal=True)
@@ -249,6 +251,8 @@ def test_ergebnisse_neueste_zuerst(werte, seite):
     lauf["job"]["fertig"] = "2026-11-16T10:00:00+01:00"
     datei.write_text(json.dumps(lauf), encoding="utf-8")
 
+    assert seite.get("/api/ergebnisse").json() == []
+    zeit[0] += 1
     ergebnisse = seite.get("/api/ergebnisse").json()
     assert [e["name"] for e in ergebnisse] == ["kind", "gesamt"]
     kind, gesamt = ergebnisse
@@ -399,6 +403,59 @@ def test_startseite_ohne_build_verweist_auf_die_testseite(werte, tmp_path, monke
     assert antwort.status_code == 200 and 'href="/docs"' in antwort.text
     assert "noch nicht gebaut" in antwort.text
     assert seite.get("/docs").status_code == 200
+
+
+def test_fortlaufender_namensvorschlag_liest_bestand_einmal(werte, seite, monkeypatch):
+    lege_ergebnis(werte, "DEMOZOOM-023")
+    lege_job(werte, "DemoZoom-024", stand="geplant")
+    (werte.ergebnisse / "DemoZoom-025.TEIL").mkdir()
+    erfasse = server.ergebnisse.erfasse
+    aufrufe = []
+
+    def erfassen(pfad):
+        aufrufe.append(pfad)
+        return erfasse(pfad)
+
+    monkeypatch.setattr(server.ergebnisse, "erfasse", erfassen)
+    antwort = seite.get("/api/jobnamensvorschlag", params={"serie": "Zoom", "elternbild": "DemoZoom-022"})
+    assert antwort.json() == {"name": "DemoZoom-026"}
+    assert aufrufe == [werte.ergebnisse]
+    assert seite.get("/api/jobnamensvorschlag", params={"serie": "Zoom", "elternbild": "DemoZoom-099"}).json() == {
+        "name": "DemoZoom-100",
+    }
+    assert seite.post("/api/jobs", json={**KLEIN, "name": "demozoom-025"}).status_code == 409
+    assert (werte.ergebnisse / "DemoZoom-025.TEIL").is_dir()
+
+
+@pytest.mark.parametrize("host", ["testserver:0", "testserver:", "testserver:65536",
+                                  "[::1]zusatz", "testserver:+80"])
+def test_ungueltige_host_ports_und_autoritaeten(seite, host):
+    antwort = seite.get("/api/zustand", headers={"Host": host})
+    assert antwort.status_code == 400
+    assert antwort.headers["X-Content-Type-Options"] == "nosniff"
+
+
+@pytest.mark.parametrize("pfad", ["/api/jobs", "/api/jobs/Bild/freigeben", "/api/jobs/Bild/verwerfen"])
+def test_schreiboperationen_akzeptieren_nur_same_origin_json(seite, pfad):
+    assert seite.post(pfad, json={}, headers={"Origin": "http://127.0.0.1"}).status_code == 403
+    assert seite.post(pfad, content="{}", headers={"Content-Type": "text/plain"}).status_code == 415
+
+
+def test_ipv4_gemappter_lokaler_socket(werte):
+    app = server.erzeuge_app(werte)
+    with TestClient(app, base_url="http://[::ffff:127.0.0.1]:8000") as client:
+        assert client.get("/api/zustand", headers={"Host": "127.0.0.1:8000"}).status_code == 200
+        assert client.get("/api/zustand", headers={"Host": "192.0.2.1:8000"}).status_code == 400
+        assert client.post("/api/jobs", json={}, headers={
+            "Host": "127.0.0.1:8000", "Origin": "http://[::ffff:127.0.0.1]:8000"
+        }).status_code == 403
+
+
+def test_api_begrenzt_anfrage_und_notiz(seite):
+    assert seite.post("/api/jobs", content=b" " * (64 * 1024 + 1),
+                      headers={"Content-Type": "application/json"}).status_code == 413
+    antwort = seite.post("/api/jobs", json={**KLEIN, "name": "notiz", "notiz": "x" * 4001})
+    assert antwort.status_code == 400 and "4000" in antwort.json()["fehler"]
 
 
 def test_testseite_nennt_alle_aufrufe(seite):
@@ -639,6 +696,32 @@ def test_befehl_start_haengender_arbeiter_wird_beendet(tmp_path, monkeypatch, pr
     )
     assert main(["start"]) == 0
     assert prozesse[0].signale[-1] == "terminate" and prozesse[0].beendet
+
+
+@pytest.mark.parametrize("startfehler", [True, False])
+def test_gemeinsamer_start_mit_arbeiterausfall(tmp_path, monkeypatch, capsys, startfehler):
+    monkeypatch.chdir(tmp_path)
+
+    def popen(*args):
+        if startfehler:
+            raise OSError("simulierter Startfehler")
+        prozess = _Arbeiterprozess(args[0])
+        prozess.poll = lambda: 23
+        return prozess
+
+    def serve(werte, arbeiterstatus):
+        with TestClient(server.erzeuge_app(werte, arbeiterstatus=arbeiterstatus)) as client:
+            stand = client.get("/api/zustand?details=true").json()
+            assert stand["arbeiter"]["prozess"] == ({"startfehler": True} if startfehler else {"exitcode": 23})
+            assert not stand["arbeiter_aktiv"]
+            assert client.post("/api/jobs", json={**KLEIN, "name": "geplant"}).status_code == 201
+        return 0
+
+    monkeypatch.setattr(kommandozeile.subprocess, "Popen", popen)
+    monkeypatch.setattr(kommandozeile, "_starte_server", serve)
+    assert main(["start"]) == 1
+    if startfehler:
+        assert "simulierter Startfehler" in capsys.readouterr().err
 
 
 def test_befehl_start_mit_fehlerhaften_einstellungen(tmp_path, monkeypatch, prozesse, capsys):

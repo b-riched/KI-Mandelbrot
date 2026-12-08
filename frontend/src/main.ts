@@ -25,7 +25,12 @@ let gespeichert = ladeArbeitszustand();
 const konsole = new Jobkonsole(name => void oeffneNamen(name), () => void abfragen());
 konsole.stelleWiederHer(gespeichert?.entwurf);
 
-window.addEventListener('pagehide', () => {
+const kopf = document.querySelector<HTMLElement>('.kopf');
+if (kopf) new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--kopfhoehe', kopf.offsetHeight + 'px');
+}).observe(kopf);
+
+function sichereZustand(): void {
   // Bei frühem Neuladen bis zur ersten Bestandssicht den bisherigen Zustand behalten.
   if (gespeichert) return;
   sichereArbeitszustand({
@@ -33,6 +38,10 @@ window.addEventListener('pagehide', () => {
     auswahl: modell.auswahl ?? undefined, filter: filter.value, gruppiert: gruppenwahl.checked,
     bild: bildansicht.zustand(), entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
   });
+}
+window.addEventListener('pagehide', sichereZustand);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') sichereZustand();
 });
 
 element('entwurf-uebernehmen').addEventListener('click', () => {
@@ -113,8 +122,22 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
     img.loading = 'lazy';
     img.decoding = 'async';
     img.alt = '';
-    img.addEventListener('error', () => vorschau.replaceChildren(text('span', 'Vorschau nicht verfügbar')));
-    img.src = bildadresse(bild, 'vorschau.png');
+    const quelle = bildadresse(bild, 'vorschau.png');
+    let versuch = 0;
+    img.addEventListener('error', () => {
+      if (versuch >= 2) {
+        vorschau.replaceChildren(text('span', 'Vorschau nicht verf\u00fcgbar'));
+        return;
+      }
+      const wiederholung = ++versuch;
+      window.setTimeout(() => {
+        if (!img.isConnected) return;
+        const url = new URL(quelle, window.location.href);
+        url.searchParams.set('wiederholung', String(wiederholung));
+        img.src = url.href;
+      }, wiederholung * 750);
+    });
+    img.src = quelle;
     vorschau.append(img);
   } else {
     vorschau.append(text('span', 'Ergebnis gestört'));
@@ -202,6 +225,7 @@ async function oeffneNamen(name: string): Promise<void> {
     modell.geoeffnet = bild;
     zeigeBild(bild);
   } else {
+    element('job-meldung').dataset.meldung = 'fehler';
     element('job-meldung').textContent = 'Das Ergebnis ist derzeit nicht in der Galerie verfügbar.';
   }
 }
@@ -234,13 +258,14 @@ async function aktualisiere(): Promise<void> {
   try {
     const antwort = await fetch('/api/ergebnisse', { cache: 'no-store', signal: abbrechen.signal });
     if (!antwort.ok) throw new Error();
+    const teilsicht = antwort.headers.get('X-Ergebnis-Teilsicht') === 'ja';
     const neuerStand = await antwort.text();
-    if (neuerStand !== stand) {
+    if (neuerStand !== stand || (gespeichert && !teilsicht)) {
       const bilder: Ergebnis[] = JSON.parse(neuerStand);
       if (!Array.isArray(bilder)) throw new Error();
       modell.aktualisiere(bilder);
       konsole.setzeBilder(modell.bilder.filter(b => b.metadatenstatus === 'regulär').map(b => b.name));
-      if (gespeichert) {
+      if (gespeichert && !teilsicht) {
         const s = gespeichert;
         gespeichert = undefined;
         const bild = modell.bilder.find(b => id(b) === s.geoeffnet && b.metadatenstatus === 'regulär');
@@ -260,7 +285,7 @@ async function aktualisiere(): Promise<void> {
       }
       stand = neuerStand;
     }
-    const meldung = antwort.headers.get('X-Ergebnis-Teilsicht') === 'ja'
+    const meldung = teilsicht
       ? 'Teilsicht · Der Ergebnisbestand ist nicht vollständig lesbar.'
       : `${modell.bilder.length} ${modell.bilder.length === 1 ? 'Ergebnis' : 'Ergebnisse'}`;
     if (status.textContent !== meldung) status.textContent = meldung;
