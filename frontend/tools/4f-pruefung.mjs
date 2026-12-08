@@ -184,6 +184,7 @@ try {
   await knopf('rahmen-sichtbar');
   await knopf('neuer-rahmen');
   assert.equal(await sichtbar(), true);
+  await cdp('Page.bringToFront');
   await knopf('fit');
   await dom(`(() => {
     const prototyp = CanvasRenderingContext2D.prototype;
