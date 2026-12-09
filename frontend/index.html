@@ -8,13 +8,13 @@
   </head>
   <body>
     <header class="kopf">
-      <a class="marke" href="/">MandelManager</a>
+      <a class="marke" href="/">MandelManager <small id="programmversion"></small></a>
       <button type="button" id="oeffnen" data-funktion="bild" disabled>Bild öffnen</button>
       <a class="api" href="/docs">API-Dokumentation</a>
     </header>
     <main>
       <section class="ansicht" aria-labelledby="anzeigetitel">
-        <h1 id="anzeigetitel">Bildansicht</h1>
+        <h1 id="anzeigetitel"><span id="bildname">Bildansicht</span> <small id="bildgrenzen"></small></h1>
         <fieldset id="ansicht-bedienung" disabled class="werkzeuge" data-funktion="bild">
           <legend>Ansicht</legend>
           <button type="button" id="fit">Einpassen</button>

@@ -241,9 +241,10 @@ export class Jobkonsole {
   private async lies(): Promise<void> {
     try {
       const [jobs, status] = await Promise.all([api<Job[]>('/api/jobs'),
-        api<{ jobs: { neu: number }; arbeiter?: Lebenszeichen }>('/api/zustand?details=true')]);
+        api<{ programm: string; jobs: { neu: number }; arbeiter?: Lebenszeichen }>('/api/zustand?details=true')]);
       const aenderung = jobs.some(j => j.stand === 'fertig' &&
         !this.jobs.some(alt => alt.name === j.name && alt.stand === 'fertig'));
+      el('programmversion').textContent = status.programm.replace(/^ki-mandelbrot /, '');
       this.jobs = jobs;
       this.lesbar = true;
       this.status.textContent = arbeiterText(status.arbeiter, status.jobs.neu);

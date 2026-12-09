@@ -70,6 +70,13 @@ export const rand = (b: Bereich) => ({
   unten: b.y.minus(b.h.durch(halb)), oben: b.y.plus(b.h.durch(halb)),
 });
 
+export function grenzentext(b: Bereich): string {
+  const { links, rechts, unten, oben } = rand(b);
+  const text = (wert: Zahl, ausdehnung: Zahl) =>
+    wert.text(Math.max(4, wert.ordnung() - ausdehnung.ordnung() + 5));
+  return `(X: ${text(links, b.b)} ? ${text(rechts, b.b)} | Y: ${text(unten, b.h)} ? ${text(oben, b.h)})`;
+}
+
 export function enthalten(a: Bereich, inBild: Bereich): boolean {
   const x = rand(a), y = rand(inBild);
   return x.links.cmp(y.links) >= 0n && x.rechts.cmp(y.rechts) <= 0n
@@ -80,6 +87,28 @@ export function schneidet(a: Bereich, b: Bereich): boolean {
   const x = rand(a), y = rand(b);
   return x.links.cmp(y.rechts) < 0n && y.links.cmp(x.rechts) < 0n
     && x.unten.cmp(y.oben) < 0n && y.unten.cmp(x.oben) < 0n;
+}
+
+export function verschiebeAusschnitt(b: Bereich, delta: Punkt, ansicht: Ansicht, g: Geometrie): Bereich {
+  const proPixel = g.mitte.b.durch(q(g.raster.b)).durch(q(ansicht.faktor));
+  return { ...b, x: b.x.plus(q(delta.x).mal(proPixel)), y: b.y.minus(q(delta.y).mal(proPixel)) };
+}
+
+type Mathepunkt = { x: Zahl; y: Zahl };
+
+export function sichtbareRahmenkanten(b: Bereich, bild: Bereich): [Mathepunkt, Mathepunkt][] {
+  if (!schneidet(b, bild)) return [];
+  const rahmen = rand(b), grenzen = rand(bild);
+  const links = rahmen.links.cmp(grenzen.links) < 0n ? grenzen.links : rahmen.links;
+  const rechts = rahmen.rechts.cmp(grenzen.rechts) > 0n ? grenzen.rechts : rahmen.rechts;
+  const unten = rahmen.unten.cmp(grenzen.unten) < 0n ? grenzen.unten : rahmen.unten;
+  const oben = rahmen.oben.cmp(grenzen.oben) > 0n ? grenzen.oben : rahmen.oben;
+  const kanten: [Mathepunkt, Mathepunkt][] = [];
+  if (rahmen.links === links) kanten.push([{ x: links, y: unten }, { x: links, y: oben }]);
+  if (rahmen.rechts === rechts) kanten.push([{ x: rechts, y: unten }, { x: rechts, y: oben }]);
+  if (rahmen.unten === unten) kanten.push([{ x: links, y: unten }, { x: rechts, y: unten }]);
+  if (rahmen.oben === oben) kanten.push([{ x: links, y: oben }, { x: rechts, y: oben }]);
+  return kanten;
 }
 
 export function ausschnitt(x: string, y: string, breite: string, raster: Raster, zeichenlimit = 260): Bereich {
@@ -106,6 +135,9 @@ export function liesGeometrie(wert: unknown): Geometrie {
   }
   const raster = { b: r[0] as number, h: r[1] as number };
   const bild = objekt(daten.bild);
+  if (daten.herkunft === 'synthetische Demonstration' && bild.lage === undefined) {
+    throw new RangeError('Die Geometrie dieser historischen Demonstration ist nicht als R10 belegt.');
+  }
   if ((bild.lage !== undefined && bild.lage !== 'aufrecht')
       || (daten.lage !== undefined && daten.lage !== 'aufrecht')) {
     throw new RangeError('Die gespeicherte Bildlage entspricht nicht R10.');

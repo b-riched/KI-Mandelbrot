@@ -85,7 +85,7 @@ try {
   const offenMs = Math.round(performance.now() - beginn);
   await warte(() => dom("!document.querySelector('#auswahl-bedienung').disabled"));
   await klick('Innen', 'click');
-  assert.equal(await dom("document.querySelector('#anzeigetitel').textContent"), 'Grossbild');
+  assert.equal(await dom("document.querySelector('#bildname').textContent"), 'Grossbild');
   for (const id of ['original','zoom-plus','zoom-minus','fit','referenz']) await knopf(id);
   await dom(`(() => {
     for(const [id,v] of [['mitte-x',' -0,75000000000000000001 '],['mitte-y','0'],['breite','1.25']]) {

@@ -1,5 +1,5 @@
-import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten,
-  liesGeometrie, matheZuBild, rand, referenzIstMarker, schneidet, umMitteSkalieren,
+import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten, grenzentext,
+  liesGeometrie, matheZuBild, rand, referenzIstMarker, schneidet, sichtbareRahmenkanten, umMitteSkalieren, verschiebeAusschnitt,
   Zahl, zentriere, zoome } from './geometrie.ts';
 import type { Ansicht, Bereich, Geometrie, Punkt, Raster } from './geometrie.ts';
 import type { Bildzustand } from './arbeitszustand.ts';
@@ -148,6 +148,8 @@ export class Bildansicht {
     const img = document.createElement('img');
     this.img = img;
     img.hidden = true;
+    el('bildname').textContent = name;
+    el('bildgrenzen').textContent = '';
     img.alt = name;
     this.flaeche.append(img);
     const controller = new AbortController();
@@ -167,10 +169,14 @@ export class Bildansicht {
         if (this.img !== img) return;
         if (g.raster.b !== img.naturalWidth || g.raster.h !== img.naturalHeight) throw new Error();
         this.geometrie = g;
+        el('bildgrenzen').textContent = grenzentext(g.mitte);
         el<HTMLFieldSetElement>('auswahl-bedienung').disabled = false;
         this.numerisch();
-      }).catch(() => {
-        if (this.img === img) this.rahmenmeldung.textContent = 'Bildgeometrie fehlt oder passt nicht zum Original.';
+      }).catch((fehler: unknown) => {
+        if (this.img === img && !controller.signal.aborted) {
+          this.rahmenmeldung.textContent = fehler instanceof RangeError ? fehler.message
+            : 'Bildgeometrie fehlt oder passt nicht zum Original.';
+        }
       });
     });
     img.addEventListener('error', () => {
@@ -382,9 +388,12 @@ export class Bildansicht {
         const auswahl = this.auswahl;
         if (auswahl) {
           const r = this.rechteck(auswahl);
+          // Die Trefferzonen d?rfen auch bei kleinen Rahmen das Innere nicht verdecken.
+          const eckradius = Math.min(22, (r.r - r.l) / 3, (r.u - r.o) / 3);
+          const { links, rechts, oben, unten } = rand(auswahl);
           for (const x of [r.l, r.r]) for (const y of [r.o, r.u]) {
-            if (abstand(p, { x, y }) < 22) {
-              this.aktion.anker = this.mathe({ x: x === r.l ? r.r : r.l, y: y === r.o ? r.u : r.o });
+            if (abstand(p, { x, y }) < eckradius) {
+              this.aktion.anker = { x: x === r.l ? rechts : links, y: y === r.o ? unten : oben };
               return;
             }
           }
@@ -417,12 +426,11 @@ export class Bildansicht {
     s.aktiv = true;
     if (s.anker || s.bewegt) {
       try {
-        const m = this.mathe(p);
         if (s.bewegt) {
-          const start = this.mathe(s.start);
-          this.vorschlag = { ...s.bewegt, x: s.bewegt.x.plus(m.x.minus(start.x)),
-            y: s.bewegt.y.plus(m.y.minus(start.y)) };
+          this.vorschlag = verschiebeAusschnitt(s.bewegt, { x: p.x - s.start.x, y: p.y - s.start.y },
+            s.ansicht, this.geometrie!);
         } else if (s.anker) {
+          const m = this.mathe(p);
           const r = this.zielraster(), form = new Zahl(BigInt(r.h), BigInt(r.b));
           const basis = s.neu ? this.mathe(s.start) : s.anker;
           const dx = m.x.minus(basis.x), dy = m.y.minus(basis.y);
@@ -464,9 +472,9 @@ export class Bildansicht {
     const dy = g.mitte.h.durch(Zahl.lies(String(g.raster.h * this.a.faktor)));
     const darstellung = (wert: Zahl, schritt: Zahl) =>
       wert.text(Math.min(220, Math.max(1, wert.ordnung() - schritt.ordnung() + 3)));
-    this.x.value = darstellung(v.x, dx);
-    this.y.value = darstellung(v.y, dy);
-    this.breite.value = darstellung(v.b, dx);
+    if (!this.auswahl || v.x.cmp(this.auswahl.x) !== 0n) this.x.value = darstellung(v.x, dx);
+    if (!this.auswahl || v.y.cmp(this.auswahl.y) !== 0n) this.y.value = darstellung(v.y, dy);
+    if (!this.auswahl || v.b.cmp(this.auswahl.b) !== 0n) this.breite.value = darstellung(v.b, dx);
     this.numerisch();
   }
 
@@ -495,15 +503,15 @@ export class Bildansicht {
       if (!this.geometrie) return;
       c.save();
       c.beginPath(); c.rect(this.a.x, this.a.y, bildB, bildH); c.clip();
-      if (this.referenz && this.referenzWahl.checked && enthalten(this.referenz, this.geometrie.mitte)) {
+      if (this.referenz && this.referenzWahl.checked && schneidet(this.referenz, this.geometrie.mitte)) {
         const r = this.rechteck(this.referenz);
-        if (referenzIstMarker(r.r-r.l, r.u-r.o)) {
+        if (enthalten(this.referenz, this.geometrie.mitte) && referenzIstMarker(r.r-r.l, r.u-r.o)) {
           const p = bildZuAnsicht(matheZuBild(this.referenz.x, this.referenz.y, this.geometrie), this.a);
           c.fillStyle = '#59e2ff';
           c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x-10, p.y-24);
           c.lineTo(p.x+10, p.y-24); c.closePath(); c.fill();
         } else {
-          this.rahmen(c, r, '#59e2ff', false);
+          this.referenzKanten(c, this.referenz, this.geometrie);
         }
       }
       const ausw = this.vorschlag ?? this.auswahl;
@@ -511,6 +519,24 @@ export class Bildansicht {
         schneidet(ausw, this.geometrie.mitte) ? '#ffd178' : '#ff8484', true);
       c.restore();
     });
+  }
+
+  private referenzKanten(c: CanvasRenderingContext2D, b: Bereich, g: Geometrie): void {
+    c.strokeStyle = c.fillStyle = '#59e2ff';
+    c.lineWidth = 2;
+    c.setLineDash([7, 4]);
+    c.beginPath();
+    for (const [von, bis] of sichtbareRahmenkanten(b, g.mitte)) {
+      const a = bildZuAnsicht(matheZuBild(von.x, von.y, g), this.a);
+      const z = bildZuAnsicht(matheZuBild(bis.x, bis.y, g), this.a);
+      if (abstand(a, z) < 1) {
+        c.fillRect(a.x - 1, a.y - 1, 2, 2);
+      } else {
+        c.moveTo(a.x, a.y);
+        c.lineTo(z.x, z.y);
+      }
+    }
+    c.stroke();
   }
 
   private rahmen(c: CanvasRenderingContext2D, r: Rechteck, farbe: string, auswahl: boolean): void {

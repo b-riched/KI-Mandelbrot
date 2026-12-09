@@ -9,6 +9,9 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+from PIL import Image
+
 from d20_mandelmanager import stelle_bereit
 from mandelbrot import arbeiter, server, vorschauen
 from nb02_pfade import Laufordner, argumente, ausfuehrung, pruefe
@@ -37,6 +40,32 @@ def stelle_mit_vorschaufehler_bereit(projekt, fehler):
 
     with patch.object(vorschauen.Vorschauen, "lies", einmal_unverfuegbar):
         stelle_bereit(projekt)
+
+
+def pruefe_kindgeometrie(ergebnisse, name, soll_y):
+    ordner, = {datei.parent for datei in ergebnisse.rglob("lauf.json") if datei.parent.name == name}
+    daten = json.loads((ordner / "lauf.json").read_text(encoding="utf-8"))
+    bild = daten["bild"]
+    assert bild["lage"] == "aufrecht"
+    assert bild["mitte_x"] == "-0.75000000000000000001"
+    assert bild["breite"] == "0.10000000000000000001"
+    assert float(bild["mitte_y"]) == soll_y
+    assert daten["raster"] == [48, 48]
+    with Image.open(ordner / "bild.png") as png:
+        assert png.size == (48, 48)
+    roh = np.load(ordner / "roh.npy")
+    for spalte, zeile in ((0, 0), (0, 47), (47, 0), (47, 47), (12, 38), (31, 16)):
+        # Unabh?ngige skalare Rechnung ab den analytischen Bildgrenzen.
+        x = -.8 + (spalte + .5) / 480
+        y = soll_y + .05 - (zeile + .5) / 480
+        z = 0j
+        for schritt in range(1, 51):
+            z = z*z + complex(x, y)
+            if abs(z) > 2:
+                break
+        else:
+            schritt = 51
+        assert roh[spalte, zeile] == schritt, (name, spalte, zeile, schritt)
 
 
 def main():
@@ -76,6 +105,8 @@ def main():
                            cwd=projekt, check=True, timeout=60)
             if browser.wait(timeout=45):
                 raise RuntimeError("Browserprüfung fehlgeschlagen.")
+            pruefe_kindgeometrie(ergebnisse, "GeometrieUnten", -.2)
+            pruefe_kindgeometrie(ergebnisse, "GeometrieOben", .2)
             assert len(vorschaufehler) == 1
             assert all(datei.read_bytes() == inhalt for datei, inhalt in bestand.items())
         finally:

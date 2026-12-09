@@ -79,7 +79,7 @@ try {
   const zweiterStatus = async (ausdruck) => (await zweiterClient.frage('Runtime.evaluate',
     { expression: ausdruck, returnByValue: true })).result.value;
   await warte(() => zweiterStatus("document.querySelector('#arbeiterstatus')?.textContent.includes('Lebenszeichen')"));
-  const bild = () => dom("document.querySelector('#anzeigetitel').textContent");
+  const bild = () => dom("document.querySelector('#bildname').textContent");
   const input = (id, value) => dom(`(() => {
     const f=document.getElementById(${JSON.stringify(id)}); f.value=${JSON.stringify(value)};
     f.dispatchEvent(new Event('input',{bubbles:true})); f.dispatchEvent(new Event('change',{bubbles:true}));
@@ -163,11 +163,90 @@ try {
   await warte(() => dom(`${zeile('ProbeFrei')}?.textContent.includes('Geplant')`));
   await aktion('ProbeFrei', 'Starten');
   await warte(() => dom(`${zeile('ProbeFrei')}?.textContent.includes('Wartet')`));
+
+  // E42: An Originalpixeln messen. Vier Einheiten pro 640 Pixel ergeben
+  // genau 0,2 mathematische Einheiten pro kontrollierter Verschiebung um 32 Pixel.
+  await input('modus','kind');
+  await knopf('original');
+  assert.match(await dom("document.getElementById('bildgrenzen').textContent"), /X: -2\.75 .* 1\.25.*Y: -2 .* 2/);
+  assert.match(await dom("document.getElementById('programmversion').textContent"), /^\d+\.\d+\.\d+/);
+  const orientierung = await dom(`(() => {
+    const bild = document.querySelector('#bildflaeche img');
+    const c = document.createElement('canvas');
+    c.width = c.height = 640;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bild,0,0);
+    return [100, 500].map(y => [...ctx.getImageData(550,y,1,1).data]);
+  })()`);
+  assert.deepEqual(orientierung, [[22,33,93,255], [30,110,117,255]]);
+  await input('geste','rahmen');
+  if (!(await sichtbar())) await knopf('rahmen-sichtbar');
+  await input('mitte-x','-0.75000000000000000001');
+  await input('mitte-y','-0.2');
+  await input('breite','0.10000000000000000001');
+
+  const [cx, cy] = await dom(`(() => {
+    const c = document.querySelector('canvas');
+    c.scrollIntoView({block:'center'});
+    const r = c.getBoundingClientRect();
+    return [Math.round(r.left+r.width/2), Math.round(r.top+r.height/2)];
+  })()`);
+  const maus = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y,
+    button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1,
+    clickCount: type === 'mouseMoved' ? 0 : 1 });
+  const drag = async (x,y,dx,dy) => {
+    await maus('mousePressed',x,y);
+    await maus('mouseMoved',x+dx,y+dy);
+    await maus('mouseReleased',x+dx,y+dy);
+  };
+  const warteKoordinate = async soll => {
+    const [x,y,b] = await felder();
+    assert.equal(x,'-0.75000000000000000001');
+    assert.equal(Number(y),soll);
+    assert.equal(b,'0.10000000000000000001');
+  };
+  const planeGeometrie = async (name, soll) => {
+    await warteKoordinate(soll);
+    await knopf('entwurf-uebernehmen');
+    await feld('name',name);
+    await feld('groesse','48x48');
+    await feld('abbruchgrenze','50');
+    await knopf('job-planen');
+    await warte(() => dom(`${zeile(name)}?.textContent.includes('Geplant')`));
+    await aktion(name,'Starten');
+    const job = await fetch(origin + '/api/jobs/' + name).then(r => r.json());
+    const parameter = job.angaben;
+    assert.equal(Number(parameter.mitte_y),soll);
+    assert.equal(parameter.mitte_x,'-0.75000000000000000001');
+    assert.equal(parameter.breite,'0.10000000000000000001');
+  };
+  await planeGeometrie('GeometrieUnten',-.2);
+  await drag(cx,cy+32,0,-32);
+  await warteKoordinate(0);
+  await drag(cx,cy,0,-32);
+  await planeGeometrie('GeometrieOben',.2);
+  await knopf('fit');
   await writeFile(signal, '', { flag: 'wx' });
-  for (const name of ['ProbeKind','ProbeFrei']) {
+  for (const name of ['ProbeKind','ProbeFrei','GeometrieUnten','GeometrieOben']) {
     await warte(() => dom(`${zeile(name)}?.textContent.includes('Fertig')`), 45000);
   }
   await warte(() => zweiterStatus(`${zeile('ProbeFrei')}?.textContent.includes('Fertig')`));
+  await cdp('Page.bringToFront');
+  await knopf('original');
+  const cyan = async (delta) => dom(`(() => {
+    const c = document.querySelector('canvas'), ctx = c.getContext('2d');
+    const x = Math.round(c.width/2 - 8), y = Math.round(c.height/2 + ${delta});
+    const p = ctx.getImageData(x-2,y-6,5,13).data;
+    return Array.from({length:p.length/4},(_,i) => p.slice(i*4,i*4+3))
+      .some(([r,g,b])=>r===89 && g===226 && b===255);
+  })()`);
+  for (const [name, delta] of [['GeometrieUnten',32], ['GeometrieOben',-32]]) {
+    await warte(async () => { await karte(name,'click'); return true; });
+    await warte(() => cyan(delta));
+    assert.equal(await cyan(-delta), false);
+  }
+  await knopf('fit');
+
   assert.equal(await dom(`Boolean(${zeile('AlteProbe')})`), false);
   assert.equal(await zweiterStatus(`Boolean(${zeile('AlteProbe')})`), true);
   await knopf('jobhistorie');

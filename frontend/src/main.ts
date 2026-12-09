@@ -16,7 +16,6 @@ const liste = element('eintraege');
 const auswahlname = element('auswahlname');
 const oeffnen = element<HTMLButtonElement>('oeffnen');
 const bildansicht = new Bildansicht();
-const anzeigetitel = element('anzeigetitel');
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const karten = new Map<string, { karte: HTMLElement; wert: string }>();
 const taps = new Doppeltap();
@@ -211,7 +210,6 @@ function oeffneBild(): void {
 }
 
 function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
-  anzeigetitel.textContent = bild.name;
   bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen);
   zeigeAuswahl();
   zeigeGenealogie();

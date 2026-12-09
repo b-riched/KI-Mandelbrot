@@ -128,3 +128,6 @@ article { border: 1px solid var(--linie); border-radius: .5rem; background: #222
 [data-meldung="fehler"] { color: var(--fehler); }
 #genauigkeit[data-meldung="fehler"] { color: var(--fehler); }
 #genealogie button { max-width: 100%; overflow-wrap: anywhere; }
+
+#bildgrenzen { font-size: .72em; font-weight: normal; overflow-wrap: anywhere; }
+#programmversion { font-size: .75em; font-weight: normal; }

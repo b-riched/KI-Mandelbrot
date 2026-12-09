@@ -154,6 +154,8 @@ def bild_aus(beschreibung: dict) -> Bildausschnitt:
         beschreibung.get("lage", "aufrecht") != "aufrecht"
     ):
         raise Eingabefehler("Die gespeicherte Bildlage entspricht nicht R10.")
+    if beschreibung.get("herkunft") == "synthetische Demonstration" and "lage" not in b:
+        raise Eingabefehler("Die Geometrie dieser historischen Demonstration ist nicht als R10 belegt.")
     breite, hoehe = beschreibung["raster"]
     return Bildausschnitt.aus_text(b["mitte_x"], b["mitte_y"], b["breite"], f"{breite}x{hoehe}")
 

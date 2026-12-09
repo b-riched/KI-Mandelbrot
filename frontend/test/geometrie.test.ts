@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten,
-  liesGeometrie, matheZuBild, schneidet, Zahl, zentriere, zoome } from '../src/geometrie.ts';
+  grenzentext, liesGeometrie, matheZuBild, schneidet, sichtbareRahmenkanten, verschiebeAusschnitt, Zahl, zentriere, zoome } from '../src/geometrie.ts';
 
 const g = liesGeometrie({ raster: [800, 400],
   bild: { mitte_x: '-0.75', mitte_y: '0.5', breite: '4', lage: 'aufrecht' } });
@@ -56,4 +56,42 @@ test('Teilüberdeckung, Berührung und Einbettung bleiben bei langen Dezimalen u
   assert.equal(innen.h.mal(new Zahl(3n)).cmp(innen.b.mal(new Zahl(2n))), 0n);
   assert.equal(Zahl.lies('  -0,00010e-32  ').cmp(Zahl.lies('-1e-36')), 0n);
   assert.throws(() => Zahl.lies('1e1000'));
+});
+
+test('Verschiebung im gezoomten Bild folgt den Achsen mit konstanter Rasterweite', () => {
+  const b = ausschnitt('-0.1', '-0.125', '0.2', { b: 4, h: 3 });
+  const a = { x: 510, y: -320, faktor: 2 };
+  for (const [dy, soll] of [[50, '-0.25'], [0, '-0.125'], [-50, '0'], [-100, '0.125']] as const) {
+    const v = verschiebeAusschnitt(b, { x: 0, y: dy }, a, g);
+    assert.deepEqual(v, { ...b, y: Zahl.lies(soll) });
+  }
+  assert.deepEqual(verschiebeAusschnitt(b, { x: 100, y: 0 }, a, g), { ...b, x: Zahl.lies('0.15') });
+  assert.deepEqual(verschiebeAusschnitt(b, { x: -100, y: 0 }, a, g), { ...b, x: Zahl.lies('-0.35') });
+});
+
+test('Teilweise sichtbare Referenz zeigt nur ihre vorhandenen Kanten', () => {
+  const b = ausschnitt('-2.75', '0.5', '1', { b: 2, h: 1 });
+  const kanten = sichtbareRahmenkanten(b, g.mitte).map(kante =>
+    kante.map(p => [p.x.text(), p.y.text()]));
+  assert.deepEqual(kanten, [
+    [['-2.25', '2.5e-1'], ['-2.25', '7.5e-1']],
+    [['-2.75', '2.5e-1'], ['-2.25', '2.5e-1']],
+    [['-2.75', '7.5e-1'], ['-2.25', '7.5e-1']],
+  ]);
+  assert.equal(sichtbareRahmenkanten({ ...b, x: Zahl.lies('-3.25') }, g.mitte).length, 0);
+  assert.equal(sichtbareRahmenkanten(g.mitte, g.mitte).length, 4);
+  assert.equal(sichtbareRahmenkanten({ ...b, x: Zahl.lies('-3.2499999999999999999999999') }, g.mitte).length, 3);
+});
+
+test('Bildtitel trennt Bildgrenzen auch bei geringer Ausdehnung', () => {
+  assert.equal(grenzentext(g.mitte), '(X: -2.75 ? 1.25 | Y: -5e-1 ? 1.5)');
+  const tief = ausschnitt('-0.75', '0.125', '1e-18', { b: 1, h: 1 });
+  assert.match(grenzentext(tief), /X: -7\.500000000000000005e-1 ? -7\.499999999999999995e-1/);
+});
+
+test('Historische Demo ohne belegte Lage bleibt ohne R10-Geometrie', () => {
+  const bild = { mitte_x: '-0.72', mitte_y: '0.22', breite: '1.1' };
+  const demo = { raster: [960, 540], herkunft: 'synthetische Demonstration', bild };
+  assert.throws(() => liesGeometrie(demo), /nicht als R10 belegt/);
+  assert.doesNotThrow(() => liesGeometrie({ ...demo, bild: { ...bild, lage: 'aufrecht' } }));
 });
