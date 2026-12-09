@@ -34,6 +34,18 @@ Versionen stammen aus `src/mandelbrot/__init__.py`. Der Produktionsbuild enthäl
 
 Der persistente Mischbestand belegt rund 89 MiB. Der 50er-Bestand belegt rund 8 MiB. Die explizite CLI-Erneuerung dauerte 2,577 s für 50 Ergebnisse und 51,288 s für 500 Ergebnisse bei sequenzieller Erzeugung. Die Bytezahl eines vollständigen Abrufs ohne HTTP-Validator war bei beiden Pfaden gleich. Der RAM-Treffer bei 50 Bildern blieb schneller. Der persistente Pfad vermeidet die erneute Dekodierung beim Neustart und beim Scrollen über größere Bestände. Das erlaubt keine Aussage über die formelle D20–D22-Abnahme.
 
+### Abdeckung des Performance-Auftrags
+
+| Prüfpunkt aus dem Auftrag | Vorhandener Nachweis und Grenze |
+| --- | --- |
+| Rund 50 Full-HD-Ergebnisse sowie mindestens 500 gemischte Originale mit Großbildern | Synthetischer Vergleich beider Vorschaupfade. Praktische Begutachtung bis rund 50 Full-HD-Bilder. Persönliche Prüfung ab 500 offen. |
+| Mehrere Clients | Zwei Abrufthreads im Vergleich und zwei echte Edge-Clients im funktionalen Ende-zu-Ende-Lauf. Vergleichende Browser- und Gerätemessung unter Mehrclientlast offen. |
+| Erstaufruf ohne Thumbnails, Abruf mit Thumbnails und nach Serverneustart | Zeiten, Dekodierungen und Antwortbytes auf Ebene des Vorschaupfads. Die Neustartmessung verwendet eine neue Dienstinstanz im gleichen Prozess. Vergleichbare Galeriezeiten nach tatsächlichem Prozessneustart und Zeit bis zur nutzbaren Galerie sind offen. |
+| Wiederholte Aufrufe und Scrollen | Vollständiger Wiederholungsabruf auf Modulebene gemessen. Vergleichende Browser- und Scrolllatenz sowie Übertragungsmenge mit echtem Browser-Cache bleiben offen. HTTP 304 ist funktional bestätigt. |
+| CLI-Sammellauf und Speicherplatz | Erzwungene Neuerzeugung und persistenter Platzbedarf gemessen. |
+| CPU und Arbeitsspeicher | Das Messskript erfasst Prozess-CPU-Zeit. Beispielsweise beim 500er-Wiederholungsabruf rund 49,63 s im RAM-Pfad und 0,20 s persistent. Vergleichbare Arbeitsspeicher-Spitzenmessungen im Server und in Browsern fehlen. Die persönlichen PC-Speicherbeobachtungen haben keine Vorherwerte. |
+| SMB und formelle Grenzen | E21 und D20–D22 offen. Lokale Modul- und Browsernachweise reichen dafür nicht aus. SMB bleibt an die Klärung von E22 und die NB02-Freigaben gebunden. |
+
 ## Prüfergebnisse und Bereitstellungsstand
 
 - Abschließender Programm- und Teststand `c6a8c3e`, Version `0.3.6`. Der vorangegangene gezielte Edge-Großbildlauf verwendet den gleichen Frontend-Code auf `46c133a`.
@@ -41,4 +53,15 @@ Der persistente Mischbestand belegt rund 89 MiB. Der 50er-Bestand belegt rund 8 
 - 17 Frontend-Tests bestanden. Produktionsbuild und Wheel-Prüfung bestätigen Version `0.3.6` und bytegleiche Webdateien im Paket. Der absichtlich wiederholte Build von `0.3.5` wurde erwartungsgemäß vor dem Schreiben abgewiesen.
 - Der Edge-Großbildlauf prüfte Öffnen eines Originals mit 10.000 × 10.000 Pixeln, getrennte Anzeigebild- und Auswahlmarkierung, Anzeigezoom, emulierte Touch-Eingabe und interaktive API-Dokumentation. Pillow meldete die erwartete Größenwarnung für den Großbildfall.
 - Der Mehrclient-Ende-zu-Ende-Lauf mit Edge, Uvicorn und echtem Arbeiter verarbeitete fünf Jobs. Er bestätigte die getrennten Markierungszustände, den Wiederanlauf der Vorschau nach dem injizierten 503 und die geometrischen Prüfungen einschließlich der lesend übernommenen DemoZoom-Fälle und der R10-Neuberechnung von Demo-02.
-- Quellstand und Build stehen in der isolierten Demo zur persönlichen Begutachtung bereit. Der Demo-Abruf prüfte die bedarfsgesteuerte Anlage eines Thumbnails und HTTP 304 bei erneutem Abruf mit derselben Inhaltskennung. Jobdateien und Original-Ergebnisdateien blieben bytegleich. NB02-Testbereiche blieben von der Produktivinstallation getrennt. PR #19 und der unabhängige Referenzcommit `4a70df8` bleiben unverändert.
+- Quellstand und Build wurden in der isolierten Demo zur persönlichen Begutachtung bereitgestellt. Der Demo-Abruf prüfte die bedarfsgesteuerte Anlage eines Thumbnails und HTTP 304 bei erneutem Abruf mit derselben Inhaltskennung. Die 294 zuvor vorhandenen Job- und Ergebnisdateien blieben bytegleich. NB02-Testbereiche blieben von der Produktivinstallation getrennt. Während der Implementierung blieb PR #19 am unabhängigen Referenzcommit `4a70df8`. Die neue Prüfung verwendet die [V&V-Übergabe vor 4-G](vv-uebergabe-vor-4g.md).
+
+## Persönliche Begutachtung von MandelManager 0.3.6
+
+Die Projektleitung hat E18, E45 und E46 am Programm- und Testcommit `c6a8c3e` mit dem Dokumentationsstand `61322ae` im folgenden Umfang persönlich begutachtet.
+
+- **E18.** Alle betrachteten Thumbnails waren verfügbar und zeigten das richtige Bild. In jedem untersuchten Ergebnisverzeichnis lag ein Thumbnail. Nach einem Clientstart wurde ein fehlendes Thumbnail automatisch erzeugt und persistent abgelegt. Der erste Galerielauf ohne vorhandene Thumbnails und der Lauf mit vorhandenen Thumbnails erschienen flüssig. Die frühere praktische Begutachtung mit etwa 50 Full-HD-Bildern auf PC und iPad war ebenfalls positiv. Einen Bestand mit mindestens 500 Bildern hat die Projektleitung bislang nicht persönlich geprüft.
+- **Speicherbeobachtung am PC.** Der beobachtete Gesamtspeicherbedarf betrug in Firefox rund 525 MB und in Edge rund 325 MB. Vergleichbare Vorher-Messungen liegen nicht vor. Die Werte sind Beobachtungen und erlauben keinen Vergleich mit dem früheren Thumbnail-Pfad.
+- **E45.** Der Patch-Index wurde erhöht. Der MandelManager zeigte korrekt `0.3.6` an. Die Versionsregel für neue Builds gilt weiter.
+- **E46.** Der Rahmen um die gesamte Karte des geöffneten Bildes und die Auswahlmarkierung um Thumbnail und Titel waren gleichzeitig gut erkennbar. Zwei gleichzeitig genutzte Browser-Clients führten unterschiedliche Anzeigebilder und Galerieauswahlen unabhängig voneinander. Nach dem Neuladen zeigten die Clients jeweils die richtigen Markierungen.
+
+Die persönliche Begutachtung ist in diesem Umfang abgeschlossen. Der automatisierte Vergleich mit 500 Ergebnissen und die unabhängige V&V sind separate Nachweise.

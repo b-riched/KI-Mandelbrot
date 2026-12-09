@@ -43,14 +43,23 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 
 | Kennung | Status und Behandlung |
 | --- | --- |
-| E18 | Persistente Thumbnails lokal umgesetzt und geprüft. Persönliche Begutachtung und unabhängige Prüfung stehen aus. [Thumbnail-Nachweis](stufe-4/thumbnail-nachweis.md) |
+| E18 | Persistente Thumbnails umgesetzt, automatisiert geprüft und im dokumentierten Umfang persönlich begutachtet. Unabhängige V&V ausstehend. [Thumbnail-Nachweis](stufe-4/thumbnail-nachweis.md#persönliche-begutachtung-von-mandelmanager-036) |
 | E21 | Formelle Performance-Grenzwerte vor der abschließenden Performance-Prüfung festlegen. |
 | E22 | SMB-Verzeichnisidentität gesondert untersuchen. |
 | E37 | Kontrast des Referenzmarkers bei Bedarf erneut behandeln. |
-| E45 | Zentrale Versionsquelle und Build-Kennung lokal umgesetzt und geprüft. Begutachtung und unabhängige Prüfung stehen aus. |
-| E46 | Markierung des Anzeigebildes lokal umgesetzt und im Browser geprüft. Persönliche Begutachtung steht aus. |
+| E45 | Zentrale Versionsquelle und Build-Kennung umgesetzt und geprüft. Anzeige von 0.3.6 persönlich bestätigt. Unabhängige V&V ausstehend. |
+| E46 | Markierung des Anzeigebildes umgesetzt, automatisiert geprüft und einschließlich unabhängiger Clientzustände persönlich begutachtet. Unabhängige V&V ausstehend. |
+| E47 | Serienbezogene Rasterintegrität beschlossen. Umsetzung in 4-G. |
+| E48 | Zielraster und Wirkung auf den Auswahlrahmen beschlossen. Umsetzung in 4-G. |
+| E49 | Gemeinsame Anzeige des letzten fertigen Ergebnisses mit Rechenzeit beschlossen. Umsetzung in 4-G. |
+| E50 | Numerische Artefakte bei höherer Farbauflösung in 5a/5b erneut prüfen. |
+| E51 | Hellrote Genauigkeitsmeldung mit festgelegtem Beginn beschlossen. Umsetzung in 4-G. |
+| E52 | Verzweigte Pfade und Wiederverwendung von Schlüsselbildern in oder vor Stufe 6 konzipieren. |
+| PI01 | Eigenständige spätere Projektidee für einen CPU-/GPU-Benchmark außerhalb von Stufe 4. |
 | D20 | Galerie-Performance auf SMB ausstehend. Lokale Teilergebnisse sind dokumentiert. |
 | D21 | Formelle Großbildprüfung ausstehend. |
 | D22 | Formelle Touch-Performance-Prüfung ausstehend. |
 | 4-G | Mehrfensterbetrieb und Plattformintegration ausstehend. |
 | 4-H | Gesamtintegration und Abnahmevorbereitung ausstehend. |
+
+[Fachentscheidungen E47–E52 und PI01](../specs/stufe-4-vorbereitung-4g.md) · [Fortlaufende Performance-Begutachtung](projektstatus.md#fortlaufende-performance-begutachtung)

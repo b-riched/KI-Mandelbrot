@@ -176,6 +176,8 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 
 ## Stufe 4: Web-App (MandelManager, Bildwahl)
 
+Vor 4-G sind E18, E45 und E46 im Stand 0.3.6 persönlich begutachtet. Die [neuen Fachentscheidungen](stufe-4-vorbereitung-4g.md) sehen E47 bis E49 sowie E51 für 4-G vor. E47 ersetzt im Zielstand die unten und in der historischen Frage zur Standardbildgröße beschriebene Elternbindung durch exakte serienbezogene Rastergleichheit. E48 übernimmt HD, Full HD, die iPad-Auflösung 2360 × 1640 und WQHD aus Stufe 2a und ergänzt weitere Vorgaben sowie eine benutzerdefinierte Wahl. Zum [Fahrplan und zur fortlaufenden Performance-Begutachtung](../docs/projektstatus.md#fahrplan-bis-zur-freigabe) gehört weiterhin der separate formelle Nachweis D20.
+
 **Ziel:** Richard kann am PC, am Mac und am iPad Bilder ansehen, den nächsten Ausschnitt wählen und daraus einen Job planen und starten. Das ist der MandelManager (MM), den die Stufen 5b und 6 erweitern.
 
 **Umfang**
@@ -228,6 +230,8 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 
 ## Stufe 5b: Farb-Editor im MandelManager (MM)
 
+Für 5a und 5b ist [E50](stufe-4-vorbereitung-4g.md#spätere-vorhaben) nach höherer Farbauflösung und Höhenstaffelung zu prüfen.
+
 **Ziel:** Richard stellt Farben im MM ein und sieht das Bild dabei dynamisch umgefärbt.
 
 **Umfang**
@@ -249,6 +253,8 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 - [ ] Relief und Höhenlinien lassen sich einzeln ein- und ausschalten.
 
 ## Stufe 6: Videos
+
+[E52](stufe-4-vorbereitung-4g.md#spätere-vorhaben) ist in oder vor Stufe 6 zu konzipieren. Logische Videopfade können unter Wahrung der Rasterintegrität gemeinsame vorhandene Schlüsselbilder verwenden. Datenrepräsentation und Bedienung bleiben offen. Die spätere Projektidee PI01 für einen CPU-/GPU-Benchmark ist eigenständig und liegt außerhalb von Stufe 4.
 
 **Ziel:** Aus einem im MM gezeichneten Pfad oder Zielpunkt entsteht eine Zoomfahrt als MP4, wahlweise hinein (Descend) oder heraus (Ascend).
 

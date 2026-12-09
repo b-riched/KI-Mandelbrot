@@ -42,7 +42,7 @@ Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand
 
 ### Stufe 4 – unabhängige V&V
 
-Die unabhängige Erstprüfung bis einschließlich 4-F bezog sich auf den Programm- und Teststand `5758157` und die Übergabedokumentation `b31eba5`. Die konsolidierten V&V-Korrekturen und der Korrekturauftrag 001 sind umgesetzt. Die Projektleitung hat die persönliche Begutachtung im dokumentierten Umfang abgeschlossen. Der aktuelle Programmstand ist `0.3.2`. D20 auf SMB, die formellen Geräteprüfungen D21/D22, die unabhängige Nachprüfung, die formelle Abnahme und die Produktivfreigabe der Stufe 4 stehen aus. [Konsolidierte V&V-Übergabe](stufe-4/vv-uebergabe-konsolidiert.md)
+Die unabhängige Erstprüfung bis einschließlich 4-F bezog sich auf den Programm- und Teststand `5758157` und die Übergabedokumentation `b31eba5`. Für die gezielte Nachprüfung der konsolidierten Korrekturen bleibt `4a70df8` als historische Referenz verfügbar. Der aktuelle, persönlich begutachtete Stand ist `0.3.6` mit E18, E45 und E46. Die [V&V-Übergabe vor 4-G](stufe-4/vv-uebergabe-vor-4g.md) führt die zusätzlichen Änderungen und die offenen Prüfungen. Die formelle Abnahme und die Produktivfreigabe stehen aus.
 
 #### Fahrplan bis zur Freigabe
 
@@ -53,14 +53,18 @@ Die unabhängige Erstprüfung bis einschließlich 4-F bezog sich auf den Program
 5. Persönliche Begutachtung im dokumentierten Umfang abgeschlossen.
 6. Konsolidierung und Bereitstellung im bestehenden PR #19.
 7. Gezielte unabhängige Nachprüfung durch Claude.
-8. E18 (persistente Thumbnails) parallel zur unabhängigen Nachprüfung spezifizieren.
-9. E18, E45 und E46 in einem gemeinsamen Auftrag umsetzen bzw. absichern.
-10. 4-G umsetzen (Mehrfensterbetrieb und Plattformintegration).
+8. E18 (persistente Thumbnails) spezifiziert.
+9. E18, E45 und E46 umgesetzt, automatisiert geprüft und im dokumentierten Umfang persönlich begutachtet. Konsolidierung und unabhängige V&V dieses Stands vor 4-G.
+10. Projektleitung und ChatGPT konkretisieren den Auftrag 4-G. Danach 4-G einschließlich E47, E48, E49 und E51 umsetzen (Mehrfensterbetrieb und Plattformintegration).
 11. SMB untersuchen und offene Performance- und Gerätenachweise erbringen.
 12. 4-H umsetzen (Gesamtintegration und Abnahmevorbereitung).
 13. Abschließende unabhängige V&V durchführen.
 14. Abnahme und Freigabe durch die Projektleitung.
 15. Nach ausdrücklicher Freigabe mergen und die Produktivinstallation kontrolliert aktualisieren.
+
+#### Fortlaufende Performance-Begutachtung
+
+Bei künftigen persönlichen Begutachtungen an die Prüfung des Antwortzeitverhaltens erinnern, sobald der reguläre Ergebnisbestand die nächste geeignete Größe erreicht. Rund 50 Bilder bilden die bisherige positive praktische Referenz. Weitere Stufen sind 100, 250, 500 und 1.000 Bilder, bei Bedarf auch größere Bestände. Beobachtungen mit Gerät, Client, Bestandsgröße und Thumbnail-Zustand festhalten. Der formelle reproduzierbare D20-Nachweis bleibt eigenständig. [Stand der Thumbnail-Performance-Nachweise](stufe-4/thumbnail-nachweis.md#abdeckung-des-performance-auftrags)
 
 ### Stufe 3
 

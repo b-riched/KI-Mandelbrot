@@ -57,6 +57,8 @@ Galerie zeigt erkennbare defekte Einträge mit Diagnose, Teilsicht ausdrücklich
 
 ## 4. Planen
 
+Für 4-G gilt als Zielregel [E47](stufe-4-vorbereitung-4g.md#e47--serienbezogene-rasterintegrität). Rasterfestlegung und Jobanlage müssen gegen konkurrierende Festlegungen derselben Serie konsistent bleiben. Maßgeblich sind bereits verbindlich eingeplante Jobs und vorhandene Ergebnisse beider Ablagetiefen. Ein Seriencontainer allein reserviert nur den Namen. Serveranlage, Freigabe und Arbeiteraufnahme dürfen die Serienvalidierung nicht umgehen. Der Stand 0.3.6 folgt dem bisherigen R19-Ablauf in §§ 4–7.
+
 Nur Serveranlage während Betrieb. Unter Serversperre mit jobs.pruefe prüfen: globale Job-/Seriennamen, Elternauflösung, R19, R15, positive Überschneidung R35.5 bei Elternbild. Unabhängige numerische Jobs dürfen außerhalb liegen. Namenskonflikt 409, ungültige Parameter 400, nicht lesbarer Bestand 503. Serienanspruch entsteht durch Jobdatei in geplant; diese ist die Reservierung. Jobdatei vollständig über temporäre Datei schreiben und kollisionssicher veröffentlichen. Zwei gleichzeitige Anlagen gleichen Namens: genau eine 201. Serie gilt als vorhanden, wenn eine aktive Jobdatei, reguläre Laufmetadaten oder Container sie nennt. Namensvorschau reserviert nichts. Automatischer Jobname mit Elternbild oder Serie: Elternbildname, sonst Serienname, Bindestrich und erste freie Nummer ab 001 bzw. nach der vorhandenen Elternbildnummer; Konflikt melden, nicht still umbenennen. Zeitstempel angelegt bei jeder Serverneuanlage neu setzen; bestehendes JSON-Format beibehalten.
 
 ## 5. Ausführen und Wiederanlauf
@@ -103,6 +105,8 @@ Verwerfen nur nach ausdrücklicher Bestätigung im MM. Jobdatei unverändert und
 Freigabe gegen Verwerfen: genau eine Mutation, andere 409/404. Bei unklarer Verschiebung Quelle/Archiv prüfen; bleibt Zuordnung mehrdeutig, Fehler melden statt neue Aktion. Archivbestand ist kein sechster aktiver Jobzustand.
 
 ## 7. Handarbeit und Altbestand
+
+E47 diagnostiziert inkonsistente Bestandsserien und lässt deren Originale, Jobdaten und Raster unverändert. E52 soll später eine logische Wiederverwendung von Schlüsselbildern ermöglichen, ohne globale Identität oder physische Ergebnisablage umzudefinieren. Das Konzept für logische Pfade bleibt Stufe 6 vorbehalten.
 
 Manuelle Änderungen nur bei gestopptem Server und Arbeiter; auch manuelle Anlage in geplant. Extern erzeugte Jobdateien sind weiterhin zulässig. Vor Wiederaufnahme lesenden Befehl python -m mandelbrot pruefe ausführen: doppelte Namen, Job-/Serienkonflikte, defekte/unlesbare Ordner, Links, .teil-Reste, Jobs in laeuft ohne Arbeiter, ungültige Parameter/Seriennamen, leere Serienordner melden. Keine Änderung durch pruefe. Bei Konflikten vor Betrieb klären; reguläre Wiederanlauffälle gemäß §5. Bestehende geplante Jobs mit nicht abbildbarem Seriennamen bleiben geplant, Freigabe 400; bereits eingereihte/laufende unzulässige Jobs nicht still umbenennen oder ausführen, Diagnose und kontrollierter Halt zur Klärung. Historisch abgeschlossene Jobs und Ergebnisse bleiben unverändert. Keine Migration.
 
