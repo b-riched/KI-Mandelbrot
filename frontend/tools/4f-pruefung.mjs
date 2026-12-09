@@ -70,13 +70,23 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: origin });
   await warte(() => dom("document.querySelectorAll('article').length >= 1"));
+  await dom(`(() => {
+    const filter = document.querySelector('#serie');
+    filter.value = 'null';
+    filter.dispatchEvent(new Event('change'));
+  })()`);
   await warte(() => dom(`(() => {
     const karte = [...document.querySelectorAll('article button')]
       .find(b=>b.querySelector('strong').textContent==='Innen');
     karte?.scrollIntoView({block: 'center'});
     return karte?.querySelector('img')?.naturalWidth > 0;
   })()`));
-  await dom('window.scrollTo(0, 0)');
+  await dom(`(() => {
+    const filter = document.querySelector('#serie');
+    filter.value = '';
+    filter.dispatchEvent(new Event('change'));
+    window.scrollTo(0, 0);
+  })()`);
   const zweitesZiel = await fetch(devtools + '/new?about:blank', { method: 'PUT' }).then(r => r.json());
   zweiterClient = await verbinde(zweitesZiel.webSocketDebuggerUrl);
   await zweiterClient.frage('Page.navigate', { url: origin });

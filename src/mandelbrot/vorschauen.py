@@ -18,6 +18,7 @@ MAX_PIXEL = 24_000_000
 MAX_PNG_BYTES = 64 * 1024 * 1024
 MAX_THUMBNAIL_BYTES = 512 * 1024
 PARALLEL = 2
+MAX_ANSTEHEND = 16
 
 
 class Vorschaufehler(Exception):
@@ -174,14 +175,18 @@ class Vorschauen:
                 fertig = self._aktiv.get(pfad)
                 selbst = fertig is None
                 if selbst:
-                    if not self._plaetze.acquire(blocking=False):
+                    if len(self._aktiv) >= MAX_ANSTEHEND:
                         raise Vorschaufehler(503, "Die Thumbnail-Erzeugung ist ausgelastet.")
                     self._aktiv[pfad] = fertig = Event()
             if not selbst:
                 if fertig.wait(timeout=2) and (daten := _vorhanden(pfad, _stand(pfad), raster)) is not None:
                     return daten
                 raise Vorschaufehler(503, "Das Thumbnail wird erzeugt oder ist vorübergehend nicht verfügbar.")
+            platz = False
             try:
+                platz = self._plaetze.acquire(timeout=2)
+                if not platz:
+                    raise Vorschaufehler(503, "Die Thumbnail-Erzeugung ist ausgelastet.")
                 stand = _stand(pfad)
                 if not erneuern and (daten := _vorhanden(pfad, stand, raster)) is not None:
                     return daten
@@ -193,7 +198,8 @@ class Vorschauen:
             finally:
                 with self._sperre:
                     self._aktiv.pop(pfad)
-                    self._plaetze.release()
+                    if platz:
+                        self._plaetze.release()
                     fertig.set()
         except Image.DecompressionBombError as fehler:
             raise Vorschaufehler(413, "Das Bild ist für eine Vorschau zu groß.") from fehler
