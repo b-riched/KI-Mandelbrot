@@ -86,6 +86,14 @@ try {
   await warte(() => dom("!document.querySelector('#auswahl-bedienung').disabled"));
   await klick('Innen', 'click');
   assert.equal(await dom("document.querySelector('#bildname').textContent"), 'Grossbild');
+  assert.ok(await dom(`(() => {
+    const offen = document.querySelector('article.angezeigt');
+    const auswahl = document.querySelector('article button[aria-pressed="true"]');
+    return offen?.querySelector('strong').textContent === 'Grossbild'
+      && getComputedStyle(offen).outlineStyle === 'solid'
+      && auswahl?.querySelector('strong').textContent === 'Innen'
+      && !offen.contains(auswahl);
+  })()`));
   for (const id of ['original','zoom-plus','zoom-minus','fit','referenz']) await knopf(id);
   await dom(`(() => {
     for(const [id,v] of [['mitte-x',' -0,75000000000000000001 '],['mitte-y','0'],['breite','1.25']]) {
