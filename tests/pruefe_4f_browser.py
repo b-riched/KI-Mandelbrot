@@ -55,7 +55,7 @@ def pruefe_kindgeometrie(ergebnisse, name, soll_y):
         assert png.size == (48, 48)
     roh = np.load(ordner / "roh.npy")
     for spalte, zeile in ((0, 0), (0, 47), (47, 0), (47, 47), (12, 38), (31, 16)):
-        # Unabh?ngige skalare Rechnung ab den analytischen Bildgrenzen.
+        # Unabhängige skalare Rechnung ab den analytischen Bildgrenzen.
         x = -.8 + (spalte + .5) / 480
         y = soll_y + .05 - (zeile + .5) / 480
         z = 0j

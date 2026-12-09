@@ -84,9 +84,9 @@ test('Teilweise sichtbare Referenz zeigt nur ihre vorhandenen Kanten', () => {
 });
 
 test('Bildtitel trennt Bildgrenzen auch bei geringer Ausdehnung', () => {
-  assert.equal(grenzentext(g.mitte), '(X: -2.75 ? 1.25 | Y: -5e-1 ? 1.5)');
+  assert.equal(grenzentext(g.mitte), '(X: -2.75 … 1.25 | Y: -5e-1 … 1.5)');
   const tief = ausschnitt('-0.75', '0.125', '1e-18', { b: 1, h: 1 });
-  assert.match(grenzentext(tief), /X: -7\.500000000000000005e-1 ? -7\.499999999999999995e-1/);
+  assert.match(grenzentext(tief), /X: -7\.500000000000000005e-1 … -7\.499999999999999995e-1/);
 });
 
 test('Historische Demo ohne belegte Lage bleibt ohne R10-Geometrie', () => {

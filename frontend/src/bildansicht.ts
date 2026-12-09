@@ -388,7 +388,7 @@ export class Bildansicht {
         const auswahl = this.auswahl;
         if (auswahl) {
           const r = this.rechteck(auswahl);
-          // Die Trefferzonen d?rfen auch bei kleinen Rahmen das Innere nicht verdecken.
+          // Die Trefferzonen dürfen auch bei kleinen Rahmen das Innere nicht verdecken.
           const eckradius = Math.min(22, (r.r - r.l) / 3, (r.u - r.o) / 3);
           const { links, rechts, oben, unten } = rand(auswahl);
           for (const x of [r.l, r.r]) for (const y of [r.o, r.u]) {

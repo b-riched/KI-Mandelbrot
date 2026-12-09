@@ -74,7 +74,7 @@ export function grenzentext(b: Bereich): string {
   const { links, rechts, unten, oben } = rand(b);
   const text = (wert: Zahl, ausdehnung: Zahl) =>
     wert.text(Math.max(4, wert.ordnung() - ausdehnung.ordnung() + 5));
-  return `(X: ${text(links, b.b)} ? ${text(rechts, b.b)} | Y: ${text(unten, b.h)} ? ${text(oben, b.h)})`;
+  return `(X: ${text(links, b.b)} … ${text(rechts, b.b)} | Y: ${text(unten, b.h)} … ${text(oben, b.h)})`;
 }
 
 export function enthalten(a: Bereich, inBild: Bereich): boolean {
