@@ -291,6 +291,8 @@ def test_bild_eines_ergebnisses(werte, seite):
     assert antwort.status_code == 200
     assert antwort.headers["content-type"] == "image/png"
     assert antwort.content == (werte.ergebnisse / "gesamt" / "bild.png").read_bytes()
+    assert antwort.headers["cache-control"] == "no-store"
+    assert seite.get("/api/ergebnisse/gesamt").headers["cache-control"] == "no-store"
 
 
 def test_unbekanntes_ergebnis(werte, seite):

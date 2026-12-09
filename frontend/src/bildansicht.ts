@@ -184,7 +184,8 @@ export class Bildansicht {
       this.bildmeldung.dataset.meldung = 'fehler';
       this.bildmeldung.textContent = 'Das Original-PNG ist nicht verfügbar oder kann nicht dekodiert werden.';
     });
-    img.src = basis + '/bild.png';
+    // Umgeht auch bereits gespeicherte Antworten älterer Serverversionen.
+    img.src = `${basis}/bild.png?ansicht=${Date.now()}`;
   }
 
   waehleReferenz(basis?: string): void {
@@ -204,7 +205,7 @@ export class Bildansicht {
   }
 
   private async metadaten(basis: string, signal: AbortSignal): Promise<Geometrie> {
-    const antwort = await fetch(basis, { signal });
+    const antwort = await fetch(basis, { signal, cache: 'no-store' });
     if (!antwort.ok) throw new Error();
     return liesGeometrie(await antwort.json());
   }

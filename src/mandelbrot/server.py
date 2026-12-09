@@ -599,7 +599,8 @@ def erzeuge_app(
 
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):
-        return _loese_ergebnis(einstellungen, name).beschreibung
+        return JSONResponse(_loese_ergebnis(einstellungen, name).beschreibung,
+                            headers={"Cache-Control": "no-store"})
 
     @app.get(
         "/api/ergebnisse/{name}/bild.png",
@@ -609,7 +610,7 @@ def erzeuge_app(
     )
     def zeige_bild(name: str):
         bild = _loese_ergebnis(einstellungen, name).ordner / ablage.DATEI_BILD
-        return FileResponse(bild, media_type="image/png")
+        return FileResponse(bild, media_type="image/png", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/ergebnisse/{name}/vorschau.png", summary="Ergebnisvorschau")
     def zeige_vorschau(name: str):
