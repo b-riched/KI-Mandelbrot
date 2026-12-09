@@ -43,12 +43,12 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 
 | Kennung | Status und Behandlung |
 | --- | --- |
-| E18 | Persistente Thumbnails zuerst gesondert spezifizieren und anschließend implementieren. |
+| E18 | Persistente Thumbnails lokal umgesetzt und geprüft. Persönliche Begutachtung und unabhängige Prüfung stehen aus. [Thumbnail-Nachweis](stufe-4/thumbnail-nachweis.md) |
 | E21 | Formelle Performance-Grenzwerte vor der abschließenden Performance-Prüfung festlegen. |
 | E22 | SMB-Verzeichnisidentität gesondert untersuchen. |
 | E37 | Kontrast des Referenzmarkers bei Bedarf erneut behandeln. |
-| E45 | Versionierungsregel beschlossen. Technische Umsetzung bzw. Absicherung im nächsten Implementierungsauftrag. |
-| E46 | Markierung des Anzeigebildes beschlossen. Implementierung ausstehend. |
+| E45 | Zentrale Versionsquelle und Build-Kennung lokal umgesetzt und geprüft. Begutachtung und unabhängige Prüfung stehen aus. |
+| E46 | Markierung des Anzeigebildes lokal umgesetzt und im Browser geprüft. Persönliche Begutachtung steht aus. |
 | D20 | Galerie-Performance auf SMB ausstehend. Lokale Teilergebnisse sind dokumentiert. |
 | D21 | Formelle Großbildprüfung ausstehend. |
 | D22 | Formelle Touch-Performance-Prüfung ausstehend. |
