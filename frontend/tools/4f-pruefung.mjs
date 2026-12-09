@@ -226,24 +226,54 @@ try {
   await drag(cx,cy,0,-32);
   await planeGeometrie('GeometrieOben',.2);
   await knopf('fit');
+  await karte('TiefEltern', 'dblclick');
+  await warte(() => dom("document.querySelector('#bildname').textContent === 'TiefEltern' && !document.querySelector('#auswahl-bedienung').disabled"));
+  await knopf('original');
+  assert.match(await dom("document.querySelector('#bildgrenzen').textContent"), /-7\.5000000002e-1.*-7\.4999999998e-1/);
+  await input('mitte-x','-0.75000000000001');
+  await input('mitte-y','1e-12');
+  await input('breite','1e-12');
+  await warte(() => dom("document.querySelector('#genauigkeit').textContent.includes('Punktabstand')"));
+  await knopf('entwurf-uebernehmen');
+  await feld('name','GeometrieTief');
+  await feld('groesse','48x48');
+  await feld('abbruchgrenze','50');
+  await knopf('job-planen');
+  await warte(() => dom(zeile('GeometrieTief') + "?.textContent.includes('Geplant')"));
+  await aktion('GeometrieTief','Starten');
+  await karte('Eltern', 'dblclick');
+  await warte(() => dom("document.querySelector('#bildname').textContent === 'Eltern' && !document.querySelector('#auswahl-bedienung').disabled"));
   await writeFile(signal, '', { flag: 'wx' });
-  for (const name of ['ProbeKind','ProbeFrei','GeometrieUnten','GeometrieOben']) {
+  for (const name of ['ProbeKind','ProbeFrei','GeometrieUnten','GeometrieOben','GeometrieTief']) {
     await warte(() => dom(`${zeile(name)}?.textContent.includes('Fertig')`), 45000);
   }
   await warte(() => zweiterStatus(`${zeile('ProbeFrei')}?.textContent.includes('Fertig')`));
   await cdp('Page.bringToFront');
   await knopf('original');
-  const cyan = async (delta) => dom(`(() => {
-    const c = document.querySelector('canvas'), ctx = c.getContext('2d');
-    const x = Math.round(c.width/2 - 8), y = Math.round(c.height/2 + ${delta});
-    const p = ctx.getImageData(x-2,y-6,5,13).data;
-    return Array.from({length:p.length/4},(_,i) => p.slice(i*4,i*4+3))
-      .some(([r,g,b])=>r===89 && g===226 && b===255);
+  await dom(`(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    const anfang = proto.beginPath, linie = proto.lineTo, zug = proto.stroke;
+    const pfade = new WeakMap();
+    proto.beginPath = function() { pfade.set(this, []); return anfang.call(this); };
+    proto.lineTo = function(x, y) { pfade.get(this)?.push([x, y]); return linie.call(this, x, y); };
+    proto.stroke = function() {
+      if (this.strokeStyle === '#59e2ff') window.referenzProbe = pfade.get(this);
+      return zug.call(this);
+    };
+  })()`);
+  const cyan = () => dom(`(() => {
+    const c = document.querySelector('canvas'), r = c.getBoundingClientRect();
+    const p = window.referenzProbe;
+    return p?.length === 4 && p.map(([x,y])=>[x-r.width/2,y-r.height/2]);
   })()`);
   for (const [name, delta] of [['GeometrieUnten',32], ['GeometrieOben',-32]]) {
+    await dom('window.referenzProbe = undefined');
     await warte(async () => { await karte(name,'click'); return true; });
-    await warte(() => cyan(delta));
-    assert.equal(await cyan(-delta), false);
+    const punkte = await warte(cyan);
+    for (const [x,y] of punkte) {
+      assert.ok(Math.abs(Math.abs(x)-8)<.01 && Math.abs(Math.abs(y-delta)-8)<.01,
+        JSON.stringify({name,punkte}));
+    }
   }
   await knopf('fit');
 

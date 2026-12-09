@@ -84,6 +84,7 @@ def main():
         ergebnisse.mkdir()
         erzeuge_bild(ergebnisse, "Eltern", 640, "4")
         erzeuge_bild(ergebnisse, "Innen", 64, ".025")
+        erzeuge_bild(ergebnisse, "TiefEltern", 640, "4e-11")
         werte = projekt_anlegen(projekt)
         historisch = lege_job(werte, "AlteProbe", stand="fertig")
         fehlerhaft = lege_job(werte, "Fehlerprobe", stand="fehler")
@@ -107,6 +108,12 @@ def main():
                 raise RuntimeError("Browserprüfung fehlgeschlagen.")
             pruefe_kindgeometrie(ergebnisse, "GeometrieUnten", -.2)
             pruefe_kindgeometrie(ergebnisse, "GeometrieOben", .2)
+            tief, = (datei for datei in ergebnisse.rglob("lauf.json") if datei.parent.name == "GeometrieTief")
+            daten = json.loads(tief.read_text(encoding="utf-8"))
+            assert daten["bild"] == {"mitte_x": "-0.75000000000001", "mitte_y": "0.000000000001",
+                                    "breite": "0.000000000001", "lage": "aufrecht"}
+            assert daten["raster"] == [48, 48]
+            assert daten["job"]["elternbild"] == "TiefEltern"
             assert len(vorschaufehler) == 1
             assert all(datei.read_bytes() == inhalt for datei, inhalt in bestand.items())
         finally:

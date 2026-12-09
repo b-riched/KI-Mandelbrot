@@ -410,9 +410,13 @@ D20-Aufruf und die offenen Plattformprüfungen.
   unabhängigen Modus vor. Die Genauigkeitsanzeige zeigt den vom Server
   ermittelten wirksamen Punktabstand und die Schrittweiten.
 - Der gestrichelte Referenzrahmen zeigt den Bereich des ausgewählten
-  Galeriebildes, wenn er vollständig im geöffneten Bild liegt. **R**
+  Galeriebildes. Bei teilweiser Überlappung erscheinen die sichtbaren
+  Referenzkanten. **R**
   außerhalb von Eingabefeldern oder der Schalter **Referenzrahmen**
   blendet ihn ein oder aus. Der durchgezogene Auswahlrahmen ist unabhängig.
+
+Der Titel des geöffneten Bildes zeigt seine festen mathematischen X- und Y-Grenzen,
+sofern die R10-Geometrie belegt ist. Die Kopfzeile zeigt die Version des Job-Servers.
 
 Die browserseitige Geometrie funktioniert über die lokale HTTP-Adresse.
 Originale sowie Job- und Ergebnisdaten bleiben bei diesen Bedienhandlungen
