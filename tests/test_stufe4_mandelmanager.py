@@ -184,6 +184,30 @@ def test_geaendertes_original_waehrend_thumbnail_schreibt_nichts(tmp_path, monke
     assert list(tmp_path.iterdir()) == [pfad]
 
 
+def test_gleichzeitige_anforderungen_desselben_thumbnails(tmp_path, monkeypatch):
+    pfad = tmp_path / "bild.png"
+    Image.new("RGB", (48, 48)).save(pfad)
+    echt = vorschauen._klein
+    angefangen, fertig = Event(), Event()
+    anzahl = []
+
+    def klein(*args):
+        anzahl.append(1)
+        angefangen.set()
+        assert fertig.wait(timeout=5)
+        return echt(*args)
+
+    monkeypatch.setattr(vorschauen, "_klein", klein)
+    cache = vorschauen.Vorschauen()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        eins = pool.submit(cache.lies, pfad, None)
+        assert angefangen.wait(timeout=5)
+        zwei = pool.submit(cache.lies, pfad, None)
+        fertig.set()
+        assert eins.result() == zwei.result()
+    assert anzahl == [1]
+
+
 def test_bilddateiumleitung_wird_nicht_ausgeliefert(tmp_path, monkeypatch):
     werte = projekt(tmp_path)
     ordner = lege_ergebnis(werte, "Bild")

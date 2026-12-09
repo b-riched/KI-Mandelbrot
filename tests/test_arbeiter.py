@@ -33,7 +33,7 @@ def test_job_datei_wird_zum_ergebnis(werte):
     assert warteschlange.stand_von(werte, "gesamt") == "fertig"
     ordner = werte.ergebnisse / "probe" / "gesamt"
     assert sorted(p.name for p in ordner.iterdir()) == [
-        "bild.png", "glatt.npy", "lauf.json", "roh.npy", "stufen.npy",
+        "bild.png", "glatt.npy", "lauf.json", "roh.npy", "stufen.npy", "thumbnail.png",
     ]
     with Image.open(ordner / "bild.png") as png:
         assert png.size == (48, 32)
@@ -51,6 +51,19 @@ def test_job_datei_wird_zum_ergebnis(werte):
     # Von Hand abgelegt: Das Protokoll nennt "entdeckt" statt "angelegt".
     assert ereignisse(werte, "gesamt") == ["entdeckt", "gestartet", "fertig"]
     assert not any(p.name.endswith(".teil") for p in werte.ergebnisse.iterdir())
+
+
+def test_thumbnail_fehler_laesst_job_fertig(werte, monkeypatch, caplog):
+    def fehler(*args):
+        raise OSError("Datenträger voll")
+
+    monkeypatch.setattr(arbeiter.vorschauen, "aus_farbraster", fehler)
+    lege_job(werte, "gesamt")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "gesamt") == "fertig"
+    assert (werte.ergebnisse / "gesamt" / "bild.png").is_file()
+    assert not (werte.ergebnisse / "gesamt" / "thumbnail.png").exists()
+    assert "Thumbnail konnte nicht erzeugt werden" in caplog.text
 
 
 def test_angelegt_aus_dem_job_wird_uebernommen(werte):

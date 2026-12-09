@@ -369,12 +369,13 @@ def _befehl_thumbnails(args) -> int:
                     if bestand.teilsicht or schluessel in bestand.konflikte or len(bilder) != 1 or bild.fehler:
                         raise Eingabefehler(bild.fehler or "Bestand unvollständig oder Name mehrdeutig.")
                     pfad = bild.ordner / ablage.DATEI_BILD
-                    if not args.erneuern and cache.status(pfad):
+                    raster = bild.beschreibung.get("raster")
+                    if not args.erneuern and cache.status(pfad, raster):
                         status = "gültig"
                     elif args.pruefen:
                         status = "fehlt oder veraltet/defekt"
                     else:
-                        cache.lies(pfad, bild.beschreibung.get("raster"), erneuern=args.erneuern)
+                        cache.lies(pfad, raster, erneuern=args.erneuern)
                         status = "erstellt"
                     zaehler[status] += 1
                     print(f"{bild.ordner.name}: {status}")

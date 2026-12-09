@@ -112,6 +112,14 @@ try {
   await karte('Eltern', 'dblclick');
   await warte(() => dom("!document.querySelector('#neuer-rahmen').disabled"));
   assert.equal(await bild(), 'Eltern');
+  const markierungen = () => dom(`[...document.querySelectorAll('article')].map(a =>
+    [a.querySelector('strong').textContent, a.classList.contains('angezeigt'),
+     a.querySelector('button').getAttribute('aria-pressed') === 'true'])`);
+  assert.ok((await markierungen()).some(([name, offen, gewaehlt]) => name === 'Eltern' && offen && gewaehlt));
+  await karte('Innen', 'click');
+  assert.ok((await markierungen()).some(([name, offen, gewaehlt]) => name === 'Innen' && !offen && gewaehlt));
+  assert.ok((await markierungen()).some(([name, offen, gewaehlt]) => name === 'Eltern' && offen && !gewaehlt));
+  assert.equal(await zweiterStatus("document.querySelectorAll('article.angezeigt').length"), 0);
   await knopf('neuer-rahmen');
   const vorher = await felder();
   await knopf('rahmen-plus');
@@ -138,6 +146,7 @@ try {
   await warte(async () => (await felder())[0] === genau);
   assert.equal(await sichtbar(), false);
   assert.equal(await bild(), 'Eltern');
+  assert.ok((await markierungen()).some(([name, offen]) => name === 'Eltern' && offen));
   assert.equal(await dom(`${zeile('ProbeKind')} ? true : false`), false);
   await knopf('job-planen');
   await warte(() => dom(`${zeile('ProbeKind')}?.textContent.includes('Geplant')`));

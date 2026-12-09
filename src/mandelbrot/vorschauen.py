@@ -47,7 +47,7 @@ def _zieltyp(ziel: Path) -> int:
     return typ
 
 
-def _vorhanden(original: Path, stand: os.stat_result) -> bytes | None:
+def _vorhanden(original: Path, stand: os.stat_result, raster=None) -> bytes | None:
     ziel = _ziel(original)
     if not _zieltyp(ziel):
         return None
@@ -64,6 +64,11 @@ def _vorhanden(original: Path, stand: os.stat_result) -> bytes | None:
         with Image.open(BytesIO(daten), formats=("PNG",)) as bild:
             if max(bild.size) > KANTE:
                 return None
+            if isinstance(raster, list) and len(raster) == 2 and all(type(n) is int and n > 0 for n in raster):
+                breite, hoehe = raster
+                if (max(bild.size) != min(KANTE, max(raster))
+                        or abs(bild.width * hoehe - bild.height * breite) > max(raster)):
+                    return None
             bild.verify()
         return daten
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
@@ -75,8 +80,6 @@ def _kodieren(bild: Image.Image) -> bytes:
     modus = "RGBA" if "A" in bild.getbands() or "transparency" in bild.info else "RGB"
     if bild.mode != modus:
         bild = bild.convert(modus)
-    else:
-        bild = bild.copy()
     bild.thumbnail((KANTE, KANTE), Image.Resampling.LANCZOS)
     ausgabe = BytesIO()
     bild.save(ausgabe, format="PNG")
@@ -84,12 +87,16 @@ def _kodieren(bild: Image.Image) -> bytes:
 
 
 def _klein(pfad: Path, raster) -> bytes:
-    with Image.open(pfad, formats=("PNG",)) as bild:
-        if bild.width * bild.height > MAX_PIXEL:
-            raise Vorschaufehler(413, "Das Bild überschreitet die Pixelgrenze zur Thumbnail-Erzeugung.")
-        if raster is not None and list(bild.size) != raster:
-            raise Vorschaufehler(409, "Bildgröße und Raster stimmen nicht überein.")
-        return _kodieren(bild)
+    erfasst = _stand(pfad)
+    with pfad.open("rb") as datei:
+        if _kennung(os.fstat(datei.fileno())) != _kennung(erfasst):
+            raise Vorschaufehler(409, "Das geöffnete Bild stimmt nicht mit dem Ergebnisbestand überein.")
+        with Image.open(datei, formats=("PNG",)) as bild:
+            if bild.width * bild.height > MAX_PIXEL or erfasst.st_size > MAX_PNG_BYTES:
+                raise Vorschaufehler(413, "Das Bild überschreitet die Größenbegrenzung zur Thumbnail-Erzeugung.")
+            if raster is not None and list(bild.size) != raster:
+                raise Vorschaufehler(409, "Bildgröße und Raster stimmen nicht überein.")
+            return _kodieren(bild)
 
 
 def _publiziere(original: Path, stand: os.stat_result, daten: bytes) -> None:
@@ -143,13 +150,13 @@ class Vorschauen:
         self._aktiv: dict[Path, Event] = {}
         self._plaetze = BoundedSemaphore(PARALLEL)
 
-    def status(self, pfad: Path) -> bool:
-        return _vorhanden(pfad, _stand(pfad)) is not None
+    def status(self, pfad: Path, raster=None) -> bool:
+        return _vorhanden(pfad, _stand(pfad), raster) is not None
 
     def lies(self, pfad: Path, raster, *, erneuern: bool = False) -> bytes:
         try:
             stand = _stand(pfad)
-            if not erneuern and (daten := _vorhanden(pfad, stand)) is not None:
+            if not erneuern and (daten := _vorhanden(pfad, stand, raster)) is not None:
                 return daten
             with self._sperre:
                 fertig = self._aktiv.get(pfad)
@@ -159,12 +166,12 @@ class Vorschauen:
                         raise Vorschaufehler(503, "Die Thumbnail-Erzeugung ist ausgelastet.")
                     self._aktiv[pfad] = fertig = Event()
             if not selbst:
-                if fertig.wait(timeout=2) and (daten := _vorhanden(pfad, _stand(pfad))) is not None:
+                if fertig.wait(timeout=2) and (daten := _vorhanden(pfad, _stand(pfad), raster)) is not None:
                     return daten
                 raise Vorschaufehler(503, "Das Thumbnail wird erzeugt oder ist vorübergehend nicht verfügbar.")
             try:
                 stand = _stand(pfad)
-                if not erneuern and (daten := _vorhanden(pfad, stand)) is not None:
+                if not erneuern and (daten := _vorhanden(pfad, stand, raster)) is not None:
                     return daten
                 if stand.st_size > MAX_PNG_BYTES:
                     raise Vorschaufehler(413, "Die PNG-Datei überschreitet die Byte-Grenze zur Thumbnail-Erzeugung.")
