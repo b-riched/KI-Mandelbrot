@@ -36,6 +36,13 @@ def _kennung(info: os.stat_result) -> tuple:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def _gleiches_handle(datei, info: os.stat_result) -> bool:
+    # Windows kann ctime über Pfad und geöffnetes Handle unterschiedlich liefern.
+    offen = os.fstat(datei.fileno())
+    return (os.path.samestat(offen, info) and offen.st_size == info.st_size
+            and offen.st_mtime_ns == info.st_mtime_ns)
+
+
 def _ziel(original: Path) -> Path:
     return original.with_name(DATEINAME)
 
@@ -56,7 +63,7 @@ def _vorhanden(original: Path, stand: os.stat_result, raster=None) -> bytes | No
         return None
     try:
         with ziel.open("rb") as datei:
-            if _kennung(os.fstat(datei.fileno())) != _kennung(info):
+            if not _gleiches_handle(datei, info):
                 return None
             daten = datei.read(MAX_THUMBNAIL_BYTES + 1)
         if len(daten) != info.st_size:
@@ -89,7 +96,7 @@ def _kodieren(bild: Image.Image) -> bytes:
 def _klein(pfad: Path, raster) -> bytes:
     erfasst = _stand(pfad)
     with pfad.open("rb") as datei:
-        if _kennung(os.fstat(datei.fileno())) != _kennung(erfasst):
+        if not _gleiches_handle(datei, erfasst):
             raise Vorschaufehler(409, "Das geöffnete Bild stimmt nicht mit dem Ergebnisbestand überein.")
         with Image.open(datei, formats=("PNG",)) as bild:
             if bild.width * bild.height > MAX_PIXEL or erfasst.st_size > MAX_PNG_BYTES:
