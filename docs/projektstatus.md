@@ -42,7 +42,25 @@ Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand
 
 ### Stufe 4 – unabhängige V&V
 
-Die unabhängige V&V bis einschließlich 4-F bezog sich auf den bisherigen Programm- und Teststand `5758157` und die Übergabedokumentation `b31eba5`. Der lokal geprüfte Korrekturstand `4c09932` liegt auf `stufe-4-mandelmanager` für PR #19 und ist in der isolierten Demo zur Begutachtung verfügbar. D20 auf SMB und die formellen Geräteprüfungen D21/D22 bleiben offen. Die unabhängige Nachprüfung, die formelle Abnahme und die Produktivfreigabe der Stufe 4 stehen aus. [V&V-Übergabe](stufe-4/vv-uebergabe.md) · [Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
+Die unabhängige Erstprüfung bis einschließlich 4-F bezog sich auf den Programm- und Teststand `5758157` und die Übergabedokumentation `b31eba5`. Die konsolidierten V&V-Korrekturen und der Korrekturauftrag 001 sind umgesetzt. Die Projektleitung hat die persönliche Begutachtung im dokumentierten Umfang abgeschlossen. Der aktuelle Programmstand ist `0.3.2`. D20 auf SMB, die formellen Geräteprüfungen D21/D22, die unabhängige Nachprüfung, die formelle Abnahme und die Produktivfreigabe der Stufe 4 stehen aus. [Konsolidierte V&V-Übergabe](stufe-4/vv-uebergabe-konsolidiert.md)
+
+#### Fahrplan bis zur Freigabe
+
+1. Implementierung 4-A bis 4-F abgeschlossen.
+2. Unabhängige Erstprüfung durchgeführt.
+3. Konsolidierte V&V-Korrekturen implementiert und geprüft.
+4. Korrekturauftrag 001 implementiert und geprüft.
+5. Persönliche Begutachtung im dokumentierten Umfang abgeschlossen.
+6. Konsolidierung und Bereitstellung im bestehenden PR #19.
+7. Gezielte unabhängige Nachprüfung durch Claude.
+8. E18 (persistente Thumbnails) parallel zur unabhängigen Nachprüfung spezifizieren.
+9. E18, E45 und E46 in einem gemeinsamen Auftrag umsetzen bzw. absichern.
+10. 4-G umsetzen (Mehrfensterbetrieb und Plattformintegration).
+11. SMB untersuchen und offene Performance- und Gerätenachweise erbringen.
+12. 4-H umsetzen (Gesamtintegration und Abnahmevorbereitung).
+13. Abschließende unabhängige V&V durchführen.
+14. Abnahme und Freigabe durch die Projektleitung.
+15. Nach ausdrücklicher Freigabe mergen und die Produktivinstallation kontrolliert aktualisieren.
 
 ### Stufe 3
 

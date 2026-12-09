@@ -39,4 +39,18 @@ Historischer Ausgangsbestand: [Folgeaufgaben nach Stufe 3](stufe-3/folgeaufgaben
 
 ## Offene Anforderungen aus der Begutachtung von Stufe 4
 
-E35 (fortlaufende Namensvorschläge) und E36 (Auswahlrahmen bei Bildwechsel) sind offen. E37 (Kontrast des Referenzmarkers) bleibt eine bedarfsabhängige Entscheidung. Die Anforderungen und ihre Kriterien stehen in der [V&V-Übergabe](stufe-4/vv-uebergabe.md#offene-anforderungen-aus-der-begutachtung).
+E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet. Die verbleibenden Maßnahmen folgen dem [Projektfahrplan](projektstatus.md#fahrplan-bis-zur-freigabe) und der [konsolidierten V&V-Übergabe](stufe-4/vv-uebergabe-konsolidiert.md).
+
+| Kennung | Status und Behandlung |
+| --- | --- |
+| E18 | Persistente Thumbnails zuerst gesondert spezifizieren und anschließend implementieren. |
+| E21 | Formelle Performance-Grenzwerte vor der abschließenden Performance-Prüfung festlegen. |
+| E22 | SMB-Verzeichnisidentität gesondert untersuchen. |
+| E37 | Kontrast des Referenzmarkers bei Bedarf erneut behandeln. |
+| E45 | Versionierungsregel beschlossen. Technische Umsetzung bzw. Absicherung im nächsten Implementierungsauftrag. |
+| E46 | Markierung des Anzeigebildes beschlossen. Implementierung ausstehend. |
+| D20 | Galerie-Performance auf SMB ausstehend. Lokale Teilergebnisse sind dokumentiert. |
+| D21 | Formelle Großbildprüfung ausstehend. |
+| D22 | Formelle Touch-Performance-Prüfung ausstehend. |
+| 4-G | Mehrfensterbetrieb und Plattformintegration ausstehend. |
+| 4-H | Gesamtintegration und Abnahmevorbereitung ausstehend. |

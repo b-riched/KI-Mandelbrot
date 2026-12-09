@@ -1,5 +1,7 @@
 # Stufe 4 – Übergabe zur unabhängigen V&V
 
+Aktueller Stand für die gezielte Nachprüfung ist die [konsolidierte V&V-Übergabe](vv-uebergabe-konsolidiert.md). Dieses Dokument erhält den früheren Übergabestand und seine Prüfnachweise.
+
 Programm- und Teststand `5758157`, bisheriger Dokumentationsstand `9280bc9`. Der Übergabecommit ergänzt ausschließlich die Dokumentation. Prüfgegenstand ist der Stand von PR #19 auf `stufe-4-mandelmanager`. Die folgenden Ergebnisse sind den jeweiligen Prüfständen zugeordnet.
 
 ## Persönliche Begutachtung der Projektleitung

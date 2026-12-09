@@ -46,7 +46,7 @@ Keine Implementierung ohne freigegebene Spezifikation.
 
 ## 5. Entwicklungsumgebung
 
-Vor jedem neu bereitgestellten MandelManager-Release, einschließlich Test-Releases, die Patch-Zahl in `src/mandelbrot/__init__.py` um eins erhöhen. Paket und Server leiten ihre Versionsangabe aus diesem Wert ab. Für die Übergabe prüfen, dass der Server die neue Version im MandelManager-Kopf anzeigt.
+Vor jedem neuen MandelManager-Build die Version nach [E45](specs/stufe-4-fachlich.md#e45-und-e46) erhöhen. Die zentrale Versionsquelle ist `src/mandelbrot/__init__.py`. Paket und Server verwenden diesen Wert. Bei der Übergabe Programmversion, Git-Commit und Anzeige im MandelManager-Kopf abgleichen.
 
 - Windows 11 auf dem Entwicklungsrechner.
 - Codex CLI mit aktivierter Sandbox.
