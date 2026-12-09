@@ -282,7 +282,11 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
     eintraege = list(teil.iterdir())
     metadaten = None
     for pfad in eintraege:
-        if pfad.name not in ergebnisse.BILDMERKMALE or not stat.S_ISREG(ergebnisse.modus(pfad)):
+        if not stat.S_ISREG(ergebnisse.modus(pfad)):
+            raise ValueError("Unerwarteter Eintrag im temporären Ergebnis.")
+        if pfad.name == vorschauen.DATEINAME:
+            continue
+        if pfad.name not in ergebnisse.BILDMERKMALE:
             raise ValueError("Unerwarteter Eintrag im temporären Ergebnis.")
         if pfad.name == ablage.DATEI_BESCHREIBUNG:
             roh = pfad.read_bytes()
@@ -306,7 +310,7 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
             with pfad.open("rb") as datei:
                 if not signatur.startswith(datei.read(len(signatur))):
                     raise ValueError("Datei ist kein erkennbarer Ergebnisrest.")
-    if {pfad.name for pfad in eintraege} == ergebnisse.BILDMERKMALE and metadaten is not None:
+    if ergebnisse.BILDMERKMALE <= {pfad.name for pfad in eintraege} and metadaten is not None:
         bild = ergebnisse.lies_temporaer(teil, job.name, job.serie)
         if bild.fehler or not _passt(metadaten, job):
             raise ValueError(bild.fehler or "Fremdes temporäres Ergebnis.")

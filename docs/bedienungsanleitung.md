@@ -365,13 +365,30 @@ beide Zustände. Defekte Ergebnisse und unvollständige Sicht sind
 gekennzeichnet. Bildgeometrie, Ausschnittwahl und Job-Konsole folgen in
 späteren Arbeitspaketen.
 
-Vorschauen behalten ihr Seitenverhältnis und sind auf 320 Pixel an der
-längsten Kante begrenzt. Der Server erzeugt höchstens zwei gleichzeitig
-und speichert bis zu 512 Einträge mit insgesamt höchstens 16 MiB PNG-Daten
-im Arbeitsspeicher. Bei Bildänderungen wird die Vorschau neu erzeugt.
-PNG-Dateien über 64 MiB oder Bilder über 24 Millionen Pixel erhalten keine
-Vorschau. Das Original kann über die eigene Route aufgerufen werden.
-Originale und Ergebnisverzeichnisse erhalten keine Vorschaudateien.
+Ein heller Rahmen um die gesamte Karte kennzeichnet das im Betrachter
+geöffnete Bild. Die Auswahlmarkierung um Vorschaubild und Titel bleibt
+eigenständig. Beide können gleichzeitig auf einer Karte stehen.
+
+`thumbnail.png` liegt im jeweiligen Ergebnisordner. Der Arbeiter verwendet
+das bereits erzeugte Farbraster. Der Server erzeugt fehlende, beschädigte
+oder gegenüber `bild.png` ältere Vorschaudateien erst bei Abruf. Pro
+Serverprozess laufen höchstens zwei Erzeugungen gleichzeitig. Originale
+bleiben lesbar und die Galerie zeigt bei einem Fehler einen Platzhalter.
+
+Vorschauen behalten Orientierung und Seitenverhältnis, einschließlich
+Rasterrundung. Ihre längste Kante misst höchstens 320 Pixel. Für die
+Neuerzeugung aus vorhandenen PNGs gelten 64 MiB und 24 Millionen Pixel.
+Ein bereits gültiges Thumbnail kann unabhängig von diesen Grenzen
+ausgeliefert werden. Eine externe Ersetzung mit beibehaltenem oder älterem
+Zeitstempel kann eine ausdrückliche Erneuerung erfordern.
+
+Im Projektordner verarbeitet `python -m mandelbrot thumbnails` den
+konfigurierten Ergebnisbestand. `--verzeichnis "<Pfad>"` verwendet einen
+ausdrücklich freigegebenen Ergebnisbestand oder einen einzelnen
+Ergebnisordner. `--serie "<Name>"` und `--ergebnis "<Name>"` schränken den
+Lauf ein. `--pruefen` bleibt lesend und `--erneuern` erzeugt auch gültige
+Vorschauen erneut. Standardmäßig werden nur fehlende, veraltete oder
+defekte Dateien erzeugt. Strg+C bricht einen Sammellauf ab.
 
 Der Server prüft Host und Ursprung schreibender API-Aufrufe. Aufrufe mit
 Inhalt benötigen `application/json`. CLI-Aufrufe ohne Origin und die

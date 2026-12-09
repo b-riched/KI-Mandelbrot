@@ -106,21 +106,24 @@ def _klein(pfad: Path, raster) -> bytes:
             return _kodieren(bild)
 
 
-def _publiziere(original: Path, stand: os.stat_result, daten: bytes) -> None:
+def _publiziere(original: Path, stand: os.stat_result, daten: bytes, *, nebenordner: bool = False) -> None:
     ziel = _ziel(original)
     ordner = original.parent
     if not ergebnisse.verzeichnis(ordner):
         raise Vorschaufehler(409, "Das Ergebnisverzeichnis fehlt.")
     ident = ordner.lstat()
+    tempordner = ordner.parent if nebenordner else ordner
+    tempident = tempordner.lstat()
     teil = None
     eigen = None
     try:
-        with NamedTemporaryFile(dir=ordner, prefix=".thumbnail-", suffix=".teil", delete=False) as datei:
+        with NamedTemporaryFile(dir=tempordner, prefix=".thumbnail-", suffix=".tmp", delete=False) as datei:
             teil = Path(datei.name)
             eigen = os.fstat(datei.fileno())
             datei.write(daten)
         if (_kennung(_stand(original)) != _kennung(stand)
                 or not os.path.samestat(ident, ordner.lstat())
+                or not os.path.samestat(tempident, tempordner.lstat())
                 or not os.path.samestat(eigen, teil.lstat())):
             raise Vorschaufehler(409, "Das Ergebnis wurde während der Thumbnail-Erzeugung geändert.")
         _zieltyp(ziel)
@@ -132,7 +135,7 @@ def _publiziere(original: Path, stand: os.stat_result, daten: bytes) -> None:
     finally:
         if teil is not None and eigen is not None:
             try:
-                if (ergebnisse.verzeichnis(ordner) and os.path.samestat(ident, ordner.lstat())
+                if (ergebnisse.verzeichnis(tempordner) and os.path.samestat(tempident, tempordner.lstat())
                         and S_ISREG(ergebnisse.modus(teil)) and os.path.samestat(eigen, teil.lstat())):
                     teil.unlink()
             except OSError:
@@ -144,7 +147,9 @@ def aus_farbraster(original: Path, bild: Image.Image) -> None:
     stand = _stand(original)
     # Das bereits gespeicherte RGB-Farbraster gehört ausschließlich dem Arbeiter.
     bild.thumbnail((KANTE, KANTE), Image.Resampling.LANCZOS)
-    _publiziere(original, stand, _kodieren(bild))
+    # Ein abgebrochener Thumbnail-Schreibvorgang hinterlässt keine fremde
+    # Datei im vom Wiederanlauf geprüften temporären Ergebnisordner.
+    _publiziere(original, stand, _kodieren(bild), nebenordner=True)
 
 
 def validator(daten: bytes) -> str:
