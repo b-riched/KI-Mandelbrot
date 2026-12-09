@@ -70,9 +70,13 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: origin });
   await warte(() => dom("document.querySelectorAll('article').length >= 1"));
-  await warte(() => dom(`[...document.querySelectorAll('article button')]
-    .find(b=>b.querySelector('strong').textContent==='Innen')
-    ?.querySelector('img')?.naturalWidth > 0`));
+  await warte(() => dom(`(() => {
+    const karte = [...document.querySelectorAll('article button')]
+      .find(b=>b.querySelector('strong').textContent==='Innen');
+    karte?.scrollIntoView({block: 'center'});
+    return karte?.querySelector('img')?.naturalWidth > 0;
+  })()`));
+  await dom('window.scrollTo(0, 0)');
   const zweitesZiel = await fetch(devtools + '/new?about:blank', { method: 'PUT' }).then(r => r.json());
   zweiterClient = await verbinde(zweitesZiel.webSocketDebuggerUrl);
   await zweiterClient.frage('Page.navigate', { url: origin });
@@ -382,16 +386,24 @@ try {
         assert.equal(kanten, anzahl, anzeige + ' / ' + kind);
       }
     }
+    const demo = await fetch(origin + '/api/ergebnisse/Demo-02-Mandelbrot').then(r => r.json());
+    const aufrecht = demo.bild.lage === 'aufrecht';
     await karte('Demo-02-Mandelbrot','dblclick');
-    await warte(() => dom("document.querySelector('#rahmenmeldung').textContent.includes('nicht als R10 belegt')"));
-    assert.ok(await dom("!document.querySelector('canvas').hidden && document.querySelector('#auswahl-bedienung').disabled"));
+    await warte(() => dom(aufrecht
+      ? "document.querySelector('#bildname').textContent === 'Demo-02-Mandelbrot' && !document.querySelector('#auswahl-bedienung').disabled"
+      : "document.querySelector('#rahmenmeldung').textContent.includes('nicht als R10 belegt')"));
+    assert.ok(await dom("!document.querySelector('canvas').hidden"));
     await karte('zoom101','dblclick');
     await warte(async () => await bild() === 'zoom101' &&
       await dom("!document.querySelector('#auswahl-bedienung').disabled"));
     await dom('window.referenzProbe = undefined');
     await karte('Demo-02-Mandelbrot','click');
     await warte(() => dom("document.querySelector('#auswahlname').textContent === 'Demo-02-Mandelbrot'"));
-    assert.equal(await dom('window.referenzProbe'), undefined);
+    if (aufrecht) {
+      assert.equal(await warte(() => dom('window.referenzProbe?.length || 0')), 4);
+    } else {
+      assert.equal(await dom('window.referenzProbe'), undefined);
+    }
   }
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
 } finally {
