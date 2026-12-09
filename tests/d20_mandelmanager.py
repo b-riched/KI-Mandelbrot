@@ -1,6 +1,7 @@
 """Reproduzierbarer D20-Prüflauf aus dem freigegebenen isolierten Windows-Checkout."""
 
 import argparse
+import asyncio
 import ctypes
 import json
 import os
@@ -75,7 +76,9 @@ def stelle_bereit(projekt: Path):
         verbindung.bind(("127.0.0.1", 0))
         verbindung.listen()
         port = verbindung.getsockname()[1]
-        instanz = uvicorn.Server(uvicorn.Config(app, log_level="warning", proxy_headers=False))
+        instanz = uvicorn.Server(uvicorn.Config(
+            app, log_level="warning", proxy_headers=False, timeout_graceful_shutdown=5,
+        ))
         stop = projekt / "stop"
 
         def steuerung():
@@ -90,7 +93,9 @@ def stelle_bereit(projekt: Path):
             instanz.should_exit = True
 
         threading.Thread(target=steuerung, daemon=True).start()
-        instanz.run(sockets=[verbindung])
+        # Der Selektorpfad behandelt vom Browser zurückgesetzte Verbindungen,
+        # ohne dass ein Windows-Proactor-Callback den Testserver offen hält.
+        asyncio.run(instanz.serve(sockets=[verbindung]), loop_factory=asyncio.SelectorEventLoop)
 
 
 def peak_mib(pid):
