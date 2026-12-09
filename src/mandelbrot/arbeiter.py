@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import ablage, berechnen, ergebnisse, jobs, protokoll, warteschlange
+from . import ablage, berechnen, ergebnisse, jobs, protokoll, vorschauen, warteschlange
 from .einfaerben import bild as faerbe
 from .einstellungen import Einstellungen
 from .paletten import palette
@@ -487,17 +487,22 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         }
         # Erst vollständig unter einem vorläufigen Namen schreiben, dann
         # umbenennen. So ist nie ein halbes Ergebnis sichtbar (R21).
+        farbraster = faerbe(stufen, palette(job.palette))
         try:
             ablage.schreibe_lauf(
                 teil,
                 beschreibung=angaben_lauf,
                 stufen=stufen,
-                bild=faerbe(stufen, palette(job.palette)),
+                bild=farbraster,
                 roh=roh,
                 glatt=glatt,
             )
         except OSError as fehler:
             raise JobAblagefehler(f"{name}: Temporäres Ergebnis nicht fertig geschrieben: {fehler}") from fehler
+        try:
+            vorschauen.aus_farbraster(teil / ablage.DATEI_BILD, farbraster)
+        except Exception as fehler:
+            logging.getLogger(__name__).warning("%s: Thumbnail konnte nicht erzeugt werden: %s", name, fehler)
         _veroeffentliche(einstellungen, laeuft, job)
         try:
             warteschlange.verschiebe(einstellungen, name, "laeuft", "fertig")

@@ -72,9 +72,15 @@ def test_vorschau_cache_invalidierung_und_fehler(tmp_path, monkeypatch):
     with Image.open(io.BytesIO(erste.content)) as vorschau:
         assert vorschau.size == (320, 160)
     assert app.get(url).content == erste.content
+    validator = erste.headers["etag"]
+    assert app.get(url, headers={"If-None-Match": validator}).status_code == 304
+    neu = TestClient(server.erzeuge_app(werte))
+    assert neu.get(url).content == erste.content
+    assert (ordner / "thumbnail.png").read_bytes() == erste.content
     assert aufrufe == [bild] and bild.read_bytes() == original
     Image.new("RGB", (640, 320), "red").save(bild)
-    assert app.get(url).content != erste.content
+    ersetzt = app.get(url, headers={"If-None-Match": validator})
+    assert ersetzt.status_code == 200 and ersetzt.content != erste.content
     assert aufrufe == [bild, bild]
     monkeypatch.setattr(vorschauen, "MAX_PIXEL", 100)
     Image.new("RGB", (640, 320), "blue").save(bild)
@@ -87,7 +93,6 @@ def test_vorschau_kapazitaet_und_parallelitaet(tmp_path, monkeypatch):
     cache = vorschauen.Vorschauen()
     gleichzeitig = Barrier(vorschauen.PARALLEL + 1)
     fertig = Event()
-    monkeypatch.setattr(vorschauen, "CACHE_BYTES", 5)
 
     def klein(pfad, raster):
         gleichzeitig.wait(timeout=5)
@@ -95,8 +100,9 @@ def test_vorschau_kapazitaet_und_parallelitaet(tmp_path, monkeypatch):
         return b"1234"
 
     monkeypatch.setattr(vorschauen, "_klein", klein)
-    bilder = [tmp_path / f"{index}.png" for index in range(vorschauen.PARALLEL + 1)]
+    bilder = [tmp_path / str(index) / "bild.png" for index in range(vorschauen.PARALLEL + 1)]
     for datei in bilder:
+        datei.parent.mkdir()
         datei.write_bytes(b"synthetisch")
     with ThreadPoolExecutor() as pool:
         laeufe = [pool.submit(cache.lies, datei, None) for datei in bilder[:-1]]
@@ -108,15 +114,13 @@ def test_vorschau_kapazitaet_und_parallelitaet(tmp_path, monkeypatch):
         finally:
             fertig.set()
         assert all(lauf.result() == b"1234" for lauf in laeufe)
-    assert len(cache._cache) == 1 and cache._bytes == 4
+    assert all((datei.parent / "thumbnail.png").read_bytes() == b"1234" for datei in bilder[:-1])
 
 
-def test_vorschau_erzwungene_byte_und_eintragsgrenzen(tmp_path, monkeypatch):
+def test_vorschau_erzwungene_byte_grenze(tmp_path, monkeypatch):
     cache = vorschauen.Vorschauen()
     assert vorschauen.MAX_PNG_BYTES == 64 * 1024 * 1024
-    assert vorschauen.CACHE_ANZAHL == 512
     monkeypatch.setattr(vorschauen, "MAX_PNG_BYTES", 4)
-    monkeypatch.setattr(vorschauen, "CACHE_ANZAHL", 2)
     dekodiert = []
 
     def klein(pfad, raster):
@@ -124,15 +128,60 @@ def test_vorschau_erzwungene_byte_und_eintragsgrenzen(tmp_path, monkeypatch):
         return b"123"
 
     monkeypatch.setattr(vorschauen, "_klein", klein)
-    bilder = [tmp_path / f"{index}.png" for index in range(4)]
+    bilder = [tmp_path / str(index) / "bild.png" for index in range(4)]
     for index, bild in enumerate(bilder):
+        bild.parent.mkdir()
         bild.write_bytes(b"0123" if index < 3 else b"01234")
     for bild in bilder[:3]:
         assert cache.lies(bild, None) == b"123"
-    assert list(cache._cache) == bilder[1:3]
+    assert all((bild.parent / "thumbnail.png").is_file() for bild in bilder[:3])
     with pytest.raises(vorschauen.Vorschaufehler) as fehler:
         cache.lies(bilder[3], None)
     assert fehler.value.status == 413 and dekodiert == bilder[:3]
+
+
+def test_thumbnail_cli_orientation_reparatur_und_erneuerung(tmp_path, capsys):
+    from mandelbrot.kommandozeile import main
+
+    werte = projekt(tmp_path)
+    ordner = lege_ergebnis(werte, "Bild", (48, 96))
+    pfad = ordner / ablage.DATEI_BILD
+    with Image.new("RGB", (48, 96), "red") as original:
+        original.paste("blue", (0, 48, 48, 96))
+        original.save(pfad)
+    unveraendert = pfad.read_bytes()
+    ziel = ordner / "thumbnail.png"
+    args = ["thumbnails", "--verzeichnis", str(werte.ergebnisse), "--ergebnis", "Bild"]
+    assert main([*args, "--pruefen"]) == 0 and not ziel.exists()
+    assert main(args) == 0
+    with Image.open(ziel) as bild:
+        assert bild.size == (48, 96)
+        assert bild.getpixel((0, 0)) == (255, 0, 0)
+        assert bild.getpixel((0, 95)) == (0, 0, 255)
+    zeit = ziel.stat().st_mtime_ns
+    assert main(args) == 0 and ziel.stat().st_mtime_ns == zeit
+    ziel.write_bytes(b"defekt")
+    assert main(args) == 0 and ziel.read_bytes().startswith(b"\x89PNG")
+    assert main([*args, "--erneuern"]) == 0
+    assert pfad.read_bytes() == unveraendert
+    assert "erstellt: 1" in capsys.readouterr().out
+
+
+def test_geaendertes_original_waehrend_thumbnail_schreibt_nichts(tmp_path, monkeypatch):
+    pfad = tmp_path / "bild.png"
+    Image.new("RGB", (48, 48), "red").save(pfad)
+    echt = vorschauen._klein
+
+    def klein(*args):
+        daten = echt(*args)
+        Image.new("RGB", (48, 48), "blue").save(pfad)
+        return daten
+
+    monkeypatch.setattr(vorschauen, "_klein", klein)
+    with pytest.raises(vorschauen.Vorschaufehler) as fehler:
+        vorschauen.Vorschauen().lies(pfad, [48, 48])
+    assert fehler.value.status == 409
+    assert list(tmp_path.iterdir()) == [pfad]
 
 
 def test_bilddateiumleitung_wird_nicht_ausgeliefert(tmp_path, monkeypatch):

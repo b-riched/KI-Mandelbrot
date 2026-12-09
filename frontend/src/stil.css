@@ -79,6 +79,7 @@ button:not(:disabled) { cursor: pointer; }
 #status { margin: .6rem 0; color: var(--leise); }
 .karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .6rem; }
 article { border: 1px solid var(--linie); border-radius: .5rem; background: #222137; min-width: 0; }
+article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
 .bildwahl { width: 100%; padding: 0; background: transparent; color: inherit; border: 0; text-align: left; }
 .bildwahl[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--akzent); color: var(--akzent); }
 .bildwahl strong { display: block; padding: .45rem .55rem; overflow-wrap: anywhere; }

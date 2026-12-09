@@ -339,6 +339,58 @@ def _befehl_migration(args) -> int:
         raise Eingabefehler(f"Migration konnte nicht abgeschlossen werden: {fehler}") from fehler
 
 
+def _befehl_thumbnails(args) -> int:
+    from . import ergebnisse, jobs, vorschauen
+
+    wurzel = args.verzeichnis.absolute() if args.verzeichnis else einstellungen.lade().ergebnisse
+    try:
+        if (".." in wurzel.parts or any(p.casefold() in {"org_daten", "org_sourcen"} for p in wurzel.parts)
+                or not ergebnisse.verzeichnis(wurzel) or wurzel.name.casefold().endswith(".teil")):
+            raise Eingabefehler("Kein zulässiges Ergebnisverzeichnis.")
+    except OSError as fehler:
+        raise Eingabefehler(f"Ergebnisverzeichnis nicht sicher zugänglich: {fehler}") from fehler
+
+    serie = jobs.pruefe_name(args.serie).casefold() if args.serie else None
+    name = jobs.pruefe_name(args.ergebnis).casefold() if args.ergebnis else None
+    bestand = (ergebnisse.erfasse(wurzel.parent) if ergebnisse.modus(wurzel / ablage.DATEI_BESCHREIBUNG)
+               else ergebnisse.erfasse(wurzel))
+    cache = vorschauen.Vorschauen()
+    zaehler = {"gültig": 0, "fehlt oder veraltet/defekt": 0, "erstellt": 0, "Fehler": 0}
+    gefunden = False
+    try:
+        for schluessel, bilder in sorted(bestand.bilder.items()):
+            kandidaten = [b for b in bilder if b.ordner.is_relative_to(wurzel)
+                          and (serie is None or (b.serie or "").casefold() == serie)]
+            if not kandidaten or (name is not None and schluessel != name):
+                continue
+            gefunden = True
+            for bild in kandidaten:
+                try:
+                    if bestand.teilsicht or schluessel in bestand.konflikte or len(bilder) != 1 or bild.fehler:
+                        raise Eingabefehler(bild.fehler or "Bestand unvollständig oder Name mehrdeutig.")
+                    pfad = bild.ordner / ablage.DATEI_BILD
+                    if not args.erneuern and cache.status(pfad):
+                        status = "gültig"
+                    elif args.pruefen:
+                        status = "fehlt oder veraltet/defekt"
+                    else:
+                        cache.lies(pfad, bild.beschreibung.get("raster"), erneuern=args.erneuern)
+                        status = "erstellt"
+                    zaehler[status] += 1
+                    print(f"{bild.ordner.name}: {status}")
+                except (Eingabefehler, vorschauen.Vorschaufehler, OSError) as fehler:
+                    zaehler["Fehler"] += 1
+                    print(f"{bild.ordner.name}: {fehler}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("Thumbnail-Lauf abgebrochen.", file=sys.stderr)
+        return 130
+    print(", ".join(f"{k}: {v}" for k, v in zaehler.items()))
+    if bestand.teilsicht or (not gefunden and (serie or name)):
+        print("Ergebnisbestand unvollständig oder Auswahl fehlt.", file=sys.stderr)
+        return 1
+    return int(zaehler["Fehler"] > 0)
+
+
 def _befehl_pruefe(args) -> int:
     from . import ergebnisse, jobs, warteschlange
 
@@ -613,6 +665,15 @@ def _parser() -> argparse.ArgumentParser:
 
     p = befehle.add_parser("pruefe", help="Job- und Ergebnisbestand lesend prüfen")
     p.set_defaults(funktion=_befehl_pruefe)
+
+    p = befehle.add_parser("thumbnails", help="persistente Galerievorschauen prüfen oder erzeugen")
+    p.add_argument("--verzeichnis", type=Path, help="Ergebnisbestand oder einzelner Ergebnisordner")
+    p.add_argument("--serie", help="nur diese Serie berücksichtigen")
+    p.add_argument("--ergebnis", help="nur dieses Ergebnis berücksichtigen")
+    modus = p.add_mutually_exclusive_group()
+    modus.add_argument("--pruefen", action="store_true", help="keine Dateien schreiben")
+    modus.add_argument("--erneuern", action="store_true", help="auch gültige Thumbnails neu erzeugen")
+    p.set_defaults(funktion=_befehl_thumbnails)
 
     p = befehle.add_parser("arbeiter", help="die Warteschlange in _JOBS abarbeiten")
     p.add_argument(

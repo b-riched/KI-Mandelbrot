@@ -67,6 +67,7 @@ function zeigeAuswahl(): void {
     ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
   for (const { karte } of karten.values()) {
     karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
+    karte.classList.toggle('angezeigt', Boolean(modell.geoeffnet && karte.dataset.id === id(modell.geoeffnet)));
   }
 }
 

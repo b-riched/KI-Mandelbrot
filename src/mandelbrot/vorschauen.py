@@ -1,20 +1,22 @@
-"""Flüchtige, begrenzte Vorschauen aus dem gemeinsamen Ergebnisbestand."""
+"""Persistente, austauschbare Vorschauen neben den Originalbildern."""
 
-from collections import OrderedDict
+import os
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from stat import S_ISREG
-from threading import BoundedSemaphore, Lock
+from tempfile import NamedTemporaryFile
+from threading import BoundedSemaphore, Event, Lock
 
 from PIL import Image
 
 from . import ergebnisse
 
+DATEINAME = "thumbnail.png"
 KANTE = 320
 MAX_PIXEL = 24_000_000
 MAX_PNG_BYTES = 64 * 1024 * 1024
-CACHE_BYTES = 16 * 1024 * 1024
-CACHE_ANZAHL = 512
+MAX_THUMBNAIL_BYTES = 512 * 1024
 PARALLEL = 2
 
 
@@ -24,77 +26,163 @@ class Vorschaufehler(Exception):
         self.status = status
 
 
-def _stand(pfad: Path) -> tuple:
-    ergebnisse.verzeichnis(pfad.parent)
-    if not S_ISREG(ergebnisse.modus(pfad)):
+def _stand(pfad: Path) -> os.stat_result:
+    if not ergebnisse.verzeichnis(pfad.parent) or not S_ISREG(ergebnisse.modus(pfad)):
         raise Vorschaufehler(409, "Das Bild ist keine reguläre PNG-Datei.")
-    info = pfad.lstat()
+    return pfad.lstat()
+
+
+def _kennung(info: os.stat_result) -> tuple:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _ziel(original: Path) -> Path:
+    return original.with_name(DATEINAME)
+
+
+def _zieltyp(ziel: Path) -> int:
+    typ = ergebnisse.modus(ziel)
+    if typ and not S_ISREG(typ):
+        raise Vorschaufehler(409, "Der Thumbnail-Pfad ist keine reguläre Datei.")
+    return typ
+
+
+def _vorhanden(original: Path, stand: os.stat_result) -> bytes | None:
+    ziel = _ziel(original)
+    if not _zieltyp(ziel):
+        return None
+    info = ziel.lstat()
+    if info.st_mtime_ns < stand.st_mtime_ns or info.st_size > MAX_THUMBNAIL_BYTES:
+        return None
+    try:
+        with ziel.open("rb") as datei:
+            if _kennung(os.fstat(datei.fileno())) != _kennung(info):
+                return None
+            daten = datei.read(MAX_THUMBNAIL_BYTES + 1)
+        if len(daten) != info.st_size:
+            return None
+        with Image.open(BytesIO(daten), formats=("PNG",)) as bild:
+            if max(bild.size) > KANTE:
+                return None
+            bild.verify()
+        return daten
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+
+
+def _kodieren(bild: Image.Image) -> bytes:
+    # RGB/RGBA auch bei indizierten Originalen, damit Lanczos wirksam ist.
+    modus = "RGBA" if "A" in bild.getbands() or "transparency" in bild.info else "RGB"
+    if bild.mode != modus:
+        bild = bild.convert(modus)
+    else:
+        bild = bild.copy()
+    bild.thumbnail((KANTE, KANTE), Image.Resampling.LANCZOS)
+    ausgabe = BytesIO()
+    bild.save(ausgabe, format="PNG")
+    return ausgabe.getvalue()
 
 
 def _klein(pfad: Path, raster) -> bytes:
     with Image.open(pfad, formats=("PNG",)) as bild:
         if bild.width * bild.height > MAX_PIXEL:
-            raise Vorschaufehler(413, "Das Bild ist für eine Vorschau zu groß.")
+            raise Vorschaufehler(413, "Das Bild überschreitet die Pixelgrenze zur Thumbnail-Erzeugung.")
         if raster is not None and list(bild.size) != raster:
             raise Vorschaufehler(409, "Bildgröße und Raster stimmen nicht überein.")
-        bild.thumbnail((KANTE, KANTE), Image.Resampling.LANCZOS)
-        ausgabe = BytesIO()
-        farbmodus = "RGBA" if "A" in bild.getbands() or "transparency" in bild.info else "RGB"
-        bild.convert(farbmodus).save(ausgabe, format="PNG")
-        return ausgabe.getvalue()
+        return _kodieren(bild)
+
+
+def _publiziere(original: Path, stand: os.stat_result, daten: bytes) -> None:
+    ziel = _ziel(original)
+    ordner = original.parent
+    if not ergebnisse.verzeichnis(ordner):
+        raise Vorschaufehler(409, "Das Ergebnisverzeichnis fehlt.")
+    ident = ordner.lstat()
+    teil = None
+    eigen = None
+    try:
+        with NamedTemporaryFile(dir=ordner, prefix=".thumbnail-", suffix=".teil", delete=False) as datei:
+            teil = Path(datei.name)
+            eigen = os.fstat(datei.fileno())
+            datei.write(daten)
+        if (_kennung(_stand(original)) != _kennung(stand)
+                or not os.path.samestat(ident, ordner.lstat())
+                or not os.path.samestat(eigen, teil.lstat())):
+            raise Vorschaufehler(409, "Das Ergebnis wurde während der Thumbnail-Erzeugung geändert.")
+        _zieltyp(ziel)
+        # Auch eine Originaldatei mit Zeitstempel in der Zukunft bleibt verwendbar.
+        info = teil.stat()
+        if info.st_mtime_ns < stand.st_mtime_ns:
+            os.utime(teil, ns=(info.st_atime_ns, stand.st_mtime_ns))
+        os.replace(teil, ziel)
+    finally:
+        if teil is not None and eigen is not None:
+            try:
+                if (ergebnisse.verzeichnis(ordner) and os.path.samestat(ident, ordner.lstat())
+                        and S_ISREG(ergebnisse.modus(teil)) and os.path.samestat(eigen, teil.lstat())):
+                    teil.unlink()
+            except OSError:
+                pass
+
+
+def aus_farbraster(original: Path, bild: Image.Image) -> None:
+    """Der Arbeiter verkleinert sein aufbereitetes Farbraster vor Veröffentlichung."""
+    stand = _stand(original)
+    # Das bereits gespeicherte RGB-Farbraster gehört ausschließlich dem Arbeiter.
+    bild.thumbnail((KANTE, KANTE), Image.Resampling.LANCZOS)
+    _publiziere(original, stand, _kodieren(bild))
+
+
+def validator(daten: bytes) -> str:
+    return '"' + sha256(daten).hexdigest() + '"'
 
 
 class Vorschauen:
     def __init__(self):
-        self._cache = OrderedDict()
-        self._bytes = 0
         self._sperre = Lock()
+        self._aktiv: dict[Path, Event] = {}
         self._plaetze = BoundedSemaphore(PARALLEL)
 
-    def _lesen(self, pfad, schluessel):
-        with self._sperre:
-            treffer = self._cache.get(pfad)
-            if treffer and treffer[0] == schluessel:
-                self._cache.move_to_end(pfad)
-                return treffer[1]
-        return None
+    def status(self, pfad: Path) -> bool:
+        return _vorhanden(pfad, _stand(pfad)) is not None
 
-    def _speichern(self, pfad, schluessel, daten):
-        with self._sperre:
-            alt = self._cache.pop(pfad, None)
-            if alt:
-                self._bytes -= len(alt[1])
-            if len(daten) <= CACHE_BYTES:
-                self._cache[pfad] = schluessel, daten
-                self._bytes += len(daten)
-            while self._bytes > CACHE_BYTES or len(self._cache) > CACHE_ANZAHL:
-                _, (_, verworfen) = self._cache.popitem(last=False)
-                self._bytes -= len(verworfen)
-
-    def lies(self, pfad: Path, raster) -> bytes:
+    def lies(self, pfad: Path, raster, *, erneuern: bool = False) -> bytes:
         try:
-            schluessel = _stand(pfad), raster
-            if schluessel[0][2] > MAX_PNG_BYTES:
-                raise Vorschaufehler(413, "Die PNG-Datei ist für eine Vorschau zu groß.")
-            daten = self._lesen(pfad, schluessel)
-            if daten is not None:
+            stand = _stand(pfad)
+            if not erneuern and (daten := _vorhanden(pfad, stand)) is not None:
                 return daten
-            if not self._plaetze.acquire(timeout=2):
-                raise Vorschaufehler(503, "Die Vorschauerzeugung ist ausgelastet.")
+            with self._sperre:
+                fertig = self._aktiv.get(pfad)
+                selbst = fertig is None
+                if selbst:
+                    if not self._plaetze.acquire(blocking=False):
+                        raise Vorschaufehler(503, "Die Thumbnail-Erzeugung ist ausgelastet.")
+                    self._aktiv[pfad] = fertig = Event()
+            if not selbst:
+                if fertig.wait(timeout=2) and (daten := _vorhanden(pfad, _stand(pfad))) is not None:
+                    return daten
+                raise Vorschaufehler(503, "Das Thumbnail wird erzeugt oder ist vorübergehend nicht verfügbar.")
             try:
-                daten = self._lesen(pfad, schluessel)
-                if daten is None:
-                    daten = _klein(pfad, raster)
-                    if _stand(pfad) != schluessel[0]:
-                        raise Vorschaufehler(409, "Das Bild wurde während der Vorschau geändert.")
-                    self._speichern(pfad, schluessel, daten)
+                stand = _stand(pfad)
+                if not erneuern and (daten := _vorhanden(pfad, stand)) is not None:
+                    return daten
+                if stand.st_size > MAX_PNG_BYTES:
+                    raise Vorschaufehler(413, "Die PNG-Datei überschreitet die Byte-Grenze zur Thumbnail-Erzeugung.")
+                daten = _klein(pfad, raster)
+                _publiziere(pfad, stand, daten)
                 return daten
             finally:
-                self._plaetze.release()
+                with self._sperre:
+                    self._aktiv.pop(pfad)
+                    self._plaetze.release()
+                    fertig.set()
         except Image.DecompressionBombError as fehler:
             raise Vorschaufehler(413, "Das Bild ist für eine Vorschau zu groß.") from fehler
+        except Image.UnidentifiedImageError as fehler:
+            raise Vorschaufehler(409, "Das PNG konnte nicht als Vorschau gelesen werden.") from fehler
         except (PermissionError, ergebnisse.Pfadumleitung) as fehler:
-            raise Vorschaufehler(503, "Das Bild ist nicht sicher lesbar.") from fehler
-        except (OSError, ValueError, SyntaxError) as fehler:
+            raise Vorschaufehler(503, "Der Thumbnail-Pfad ist nicht sicher zugänglich.") from fehler
+        except OSError as fehler:
+            raise Vorschaufehler(503, "Das Thumbnail konnte nicht gelesen, erzeugt oder gespeichert werden.") from fehler
+        except (ValueError, SyntaxError) as fehler:
             raise Vorschaufehler(409, "Das PNG konnte nicht als Vorschau gelesen werden.") from fehler

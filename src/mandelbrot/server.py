@@ -279,6 +279,7 @@ def erzeuge_app(
     )
     index = _WEBAPP / "index.html"
     assets = _WEBAPP / "assets"
+    buildversion = assets / "programmversion.txt"
     if index.is_file() and assets.is_dir():
         app.mount("/_mm/assets", StaticFiles(directory=assets), name="mandelmanager-assets")
     app.middleware("http")(webschutz.pruefe)
@@ -347,6 +348,9 @@ def erzeuge_app(
     def startseite():
         header = {**webschutz.UI_HEADER, "Cache-Control": "no-store"}
         if index.is_file() and assets.is_dir():
+            if buildversion.is_file() and buildversion.read_text(encoding="ascii").strip() != __version__:
+                return HTMLResponse("MandelManager-Build und Server haben unterschiedliche Versionen.",
+                                    status_code=503, headers=header)
             return FileResponse(index, media_type="text/html", headers=header)
         return HTMLResponse(_OHNE_BUILD, headers=header)
 
@@ -613,12 +617,17 @@ def erzeuge_app(
         return FileResponse(bild, media_type="image/png", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/ergebnisse/{name}/vorschau.png", summary="Ergebnisvorschau")
-    def zeige_vorschau(name: str):
+    def zeige_vorschau(name: str, request: Request):
         ergebnis = _loese_ergebnis(einstellungen, name, bestandssicht())
         try:
             daten = cache.lies(ergebnis.ordner / ablage.DATEI_BILD, ergebnis.beschreibung.get("raster"))
         except vorschauen.Vorschaufehler as fehler:
             raise _Antwortfehler(fehler.status, str(fehler)) from fehler
-        return Response(daten, media_type="image/png", headers={"Cache-Control": "no-cache"})
+        etag = vorschauen.validator(daten)
+        header = {"Cache-Control": "private, no-cache", "ETag": etag}
+        angeboten = request.headers.get("if-none-match", "")
+        if any(wert.strip().removeprefix("W/") in {"*", etag} for wert in angeboten.split(",")):
+            return Response(status_code=304, headers=header)
+        return Response(daten, media_type="image/png", headers=header)
 
     return app
