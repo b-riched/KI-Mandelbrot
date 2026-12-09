@@ -28,3 +28,10 @@ Beim Auswahlrahmen fiel der Mittelpunkt eines kleinen Rahmens bereits in den bis
 | G13, G14 | Der Arbeiter berechnet die Kindbilder. Die Prüfung kontrolliert das PNG-Raster, den gespeicherten Bildausschnitt und Stichproben der Abbruchstufen gegen eine unabhängige skalare Rechnung ab den analytischen Bildgrenzen. Ein weiterer Job prüft einen zulässigen Ausschnitt mit Breite 10⁻¹². |
 
 E43 bezieht die Titelgrenzen aus der R10-Geometrie des geöffneten Bildes und richtet die Dezimalstellen nach dessen Ausdehnung aus. E44 nutzt die Version aus dem Serverzustand. Die Prüfung baut ein Wheel mit den Produktionsdateien und kontrolliert die Paketversion sowie die enthaltene MandelManager-Oberfläche.
+
+## Prüfergebnisse
+
+- Vollständige lokale Python-Regression einschließlich K08 mit 952 bestandenen Tests. Zwei Warnungen stammen aus den installierten Bibliotheken FastAPI und Starlette.
+- 17 bestandene Frontend-Tests und erfolgreicher TypeScript- und Vite-Produktionsbuild. Das geprüfte Wheel enthält die Weboberfläche und lädt die zentrale Version `0.3.0`.
+- Edge, Uvicorn und tatsächlicher Arbeiter verarbeiteten fünf Jobs. Die browserseitigen Sollwerte, die geprüften Kindbild-Metadaten und die unabhängigen Abbruchstufen-Stichproben stimmten. Der Lauf bestätigte auch die acht DemoZoom-Kombinationen anhand isolierter Kopien. Die vier vollständig eingebetteten Referenzen zeichneten je vier Kanten. Die vier teilweise überlappenden Referenzen zeichneten je drei Kanten. Demo-02 blieb als PNG geöffnet, während seine Geometriefunktionen gesperrt waren.
+- Der Ende-zu-Ende-Nachweis gilt für Edge unter Windows. Persönliche Begutachtung und Prüfung auf Mac und iPad stehen aus.
