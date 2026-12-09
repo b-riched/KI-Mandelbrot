@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -14,7 +16,7 @@ from PIL import Image
 
 from d20_mandelmanager import stelle_bereit
 from mandelbrot import arbeiter, server, vorschauen
-from nb02_pfade import Laufordner, argumente, ausfuehrung, pruefe
+from nb02_pfade import Laufordner, argumente, ausfuehrung, kette, ohne_umleitung, pruefe
 from pruefe_4e_browser import erzeuge_bild
 from stufe3 import lege_job, projekt as projekt_anlegen
 
@@ -73,6 +75,7 @@ def main():
     argumente(parser.add_argument)
     parser.add_argument("--browser", required=True, type=Path)
     parser.add_argument("--node", required=True, type=Path)
+    parser.add_argument("--demo-lesewurzel", type=Path)
     args = parser.parse_args()
     installation, wurzel, alias = pruefe(lambda n: getattr(args, "k08_" + n.replace("-", "_")))
     if args.k08_medium != "lokal":
@@ -85,6 +88,20 @@ def main():
         erzeuge_bild(ergebnisse, "Eltern", 640, "4")
         erzeuge_bild(ergebnisse, "Innen", 64, ".025")
         erzeuge_bild(ergebnisse, "TiefEltern", 640, "4e-11")
+        if args.demo_lesewurzel:
+            serie = Path("Demo-Zoomreihe")
+            demos = [serie / f"DemoZoom-{nummer:03}" for nummer in (32, 33, 34, 35, 37, 38, 39, 40)]
+            demos += [Path("Demo-02-Mandelbrot"), Path("zoom01") / "zoom101"]
+            for teil in demos:
+                quelle = args.demo_lesewurzel / teil
+                ziel = ergebnisse / teil
+                kette(quelle)
+                ziel.mkdir(parents=True)
+                for name in ("lauf.json", "bild.png", "roh.npy", "glatt.npy", "stufen.npy"):
+                    datei = quelle / name
+                    if not stat.S_ISREG(ohne_umleitung(datei).st_mode):
+                        raise ValueError(f"Demo-Datei ist keine regulaere Datei: {datei.name}")
+                    shutil.copyfile(datei, ziel / name)
         werte = projekt_anlegen(projekt)
         historisch = lege_job(werte, "AlteProbe", stand="fertig")
         fehlerhaft = lege_job(werte, "Fehlerprobe", stand="fehler")
@@ -100,7 +117,8 @@ def main():
             signal = projekt / "worker-start"
             browser = subprocess.Popen([str(args.node), "frontend/tools/4f-pruefung.mjs",
                                         str(args.browser), str(projekt / "Browser"),
-                                        f"http://127.0.0.1:{port}", str(signal)])
+                                        f"http://127.0.0.1:{port}", str(signal),
+                                        "demo" if args.demo_lesewurzel else "synthetisch"])
             warte_auf(signal, lambda: browser.poll() is None)
             subprocess.run([sys.executable, "-B", "-m", "mandelbrot", "arbeiter", "--einmal"],
                            cwd=projekt, check=True, timeout=60)

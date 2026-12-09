@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
-const [exe, profil, origin, signal] = process.argv.slice(2);
+const [exe, profil, origin, signal, bestand] = process.argv.slice(2);
 const lauf = spawn(exe, ['--headless=new', '--no-first-run', '--disable-background-networking',
   '--disable-component-update', '--disable-sync', '--remote-debugging-port=0',
   `--user-data-dir=${profil}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
@@ -262,9 +262,9 @@ try {
     };
   })()`);
   const cyan = () => dom(`(() => {
-    const c = document.querySelector('canvas'), r = c.getBoundingClientRect();
+    const c = document.querySelector('canvas');
     const p = window.referenzProbe;
-    return p?.length === 4 && p.map(([x,y])=>[x-r.width/2,y-r.height/2]);
+    return p?.length === 4 && p.map(([x,y])=>[x-c.clientWidth/2,y-c.clientHeight/2]);
   })()`);
   for (const [name, delta] of [['GeometrieUnten',32], ['GeometrieOben',-32]]) {
     await dom('window.referenzProbe = undefined');
@@ -356,6 +356,34 @@ try {
   await input('breite', '1e-30');
   await warte(() => dom("document.querySelector('#genauigkeit').dataset.meldung === 'fehler'"));
   assert.equal(await dom("getComputedStyle(document.querySelector('#genauigkeit')).color"), 'rgb(255, 175, 181)');
+  if (bestand === 'demo') {
+    for (const [eltern, kinder, anzahl] of [
+      ['032',['034','035'],4], ['033',['034','035'],3],
+      ['037',['039','040'],4], ['038',['039','040'],3],
+    ]) {
+      const anzeige = 'DemoZoom-' + eltern;
+      await karte(anzeige,'dblclick');
+      await warte(async () => await bild() === anzeige &&
+        await dom("!document.querySelector('#auswahl-bedienung').disabled"));
+      await knopf('fit');
+      for (const kind of kinder) {
+        await dom('window.referenzProbe = undefined');
+        await karte('DemoZoom-' + kind,'click');
+        const kanten = await warte(() => dom('window.referenzProbe?.length || 0'));
+        assert.equal(kanten, anzahl, anzeige + ' / ' + kind);
+      }
+    }
+    await karte('Demo-02-Mandelbrot','dblclick');
+    await warte(() => dom("document.querySelector('#rahmenmeldung').textContent.includes('nicht als R10 belegt')"));
+    assert.ok(await dom("!document.querySelector('canvas').hidden && document.querySelector('#auswahl-bedienung').disabled"));
+    await karte('zoom101','dblclick');
+    await warte(async () => await bild() === 'zoom101' &&
+      await dom("!document.querySelector('#auswahl-bedienung').disabled"));
+    await dom('window.referenzProbe = undefined');
+    await karte('Demo-02-Mandelbrot','click');
+    await warte(() => dom("document.querySelector('#auswahlname').textContent === 'Demo-02-Mandelbrot'"));
+    assert.equal(await dom('window.referenzProbe'), undefined);
+  }
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
 } finally {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);
