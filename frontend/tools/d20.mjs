@@ -89,7 +89,7 @@ try {
       return bilder.length === 20 && bilder.every(img => img.complete && img.naturalWidth > 0);
     })()`), 60000);
     await dom("document.querySelector('article button').click()");
-    if (!await dom("!document.querySelector('#oeffnen').disabled")) throw new Error('Auswahl gesperrt');
+    if (!await dom("document.querySelector('article button').getAttribute('aria-pressed') === 'true'")) throw new Error('Auswahl gesperrt');
     zeit[`${modus}_20_ms`] = Math.round(performance.now() - start);
   }
   if (originalabrufe !== 0) throw new Error('Ungesteuerter Abruf eines Originalbildes');
@@ -109,7 +109,7 @@ try {
   await dom(`(() => {
     const buttons = document.querySelectorAll('article button');
     buttons[0].click();
-    document.querySelector('#oeffnen').click();
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
     buttons[1].click();
   })()`);
   await warte(() => dom("document.querySelector('#bildflaeche img')?.naturalWidth > 0"));

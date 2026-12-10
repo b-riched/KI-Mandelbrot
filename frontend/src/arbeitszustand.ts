@@ -11,6 +11,7 @@ export interface Bildzustand {
   x: string;
   y: string;
   breite: string;
+  serie?: string;
 }
 
 export interface Arbeitszustand {
@@ -43,7 +44,8 @@ export function liesArbeitszustand(roh: string | null): Arbeitszustand | undefin
       && typeof b.fit === 'boolean' && typeof b.referenz === 'boolean'
       && (b.rahmenSichtbar === undefined || typeof b.rahmenSichtbar === 'boolean')
       && (b.modus === 'kind' || b.modus === 'frei') && (b.geste === 'pan' || b.geste === 'rahmen')
-      && text(b.format, 24) && text(b.x, 260) && text(b.y, 260) && text(b.breite, 260) ? b : undefined;
+      && text(b.format, 24) && text(b.x, 260) && text(b.y, 260) && text(b.breite, 260)
+      && (b.serie === undefined || text(b.serie, 244)) ? b : undefined;
     return { version: 1, bild, filter: text(s.filter, 560) ? s.filter : '',
       gruppiert: typeof s.gruppiert === 'boolean' ? s.gruppiert : true,
       scroll: zahl(s.scroll, 10_000_000) && s.scroll >= 0 ? s.scroll : 0,
@@ -58,13 +60,13 @@ export function ladeArbeitszustand(): Arbeitszustand | undefined {
   try { return liesArbeitszustand(sessionStorage.getItem(SCHLUESSEL)); } catch { return; }
 }
 
-export function sichereArbeitszustand(zustand: Arbeitszustand): void {
+export function sichereArbeitszustand(zustand: Arbeitszustand, speicher: Storage = sessionStorage): void {
   try {
     let roh = JSON.stringify(zustand);
     if (roh.length > MAX_GROESSE) {
       roh = JSON.stringify({ ...zustand, entwurf: undefined });
     }
     const lesbar = liesArbeitszustand(roh);
-    if (lesbar) sessionStorage.setItem(SCHLUESSEL, JSON.stringify(lesbar));
+    if (lesbar) speicher.setItem(SCHLUESSEL, JSON.stringify(lesbar));
   } catch { /* Speicher kann in privaten Browserkontexten gesperrt sein. */ }
 }

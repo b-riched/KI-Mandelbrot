@@ -40,6 +40,27 @@ h3 { font-size: .95rem; margin: .9rem 0 .45rem; color: var(--akzent); overflow-w
 }
 .bildflaeche img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
 .konsole { min-width: 0; border-left: 1px solid var(--linie); background: #181827; }
+.konsolen-api { display: none; }
+#fensterstatus:empty { display: none; }
+#fensterstatus { padding: .2rem 1rem; color: var(--leise); }
+body.abgedockt main, body.konsolenfenster main { grid-template-columns: minmax(0, 1fr); }
+body.konsolenfenster .api { display: none; }
+body.konsolenfenster .konsolen-api { display: block; padding: 1rem; }
+body.konsolenfenster .konsole {
+  display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(13rem, 1fr);
+  height: calc(100dvh - var(--kopfhoehe) - 2rem);
+}
+body.konsolenfenster .konsole > * { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+body.konsolenfenster .galerie { border-left: 1px solid var(--linie); }
+.ansicht.bild-vollbild {
+  position: fixed; inset: 0; z-index: 20; height: 100dvh; padding: 0; background: #10101b;
+}
+.ansicht.bild-vollbild > :not(.bildflaeche) { display: none; }
+.ansicht.bild-vollbild .bildflaeche { border: 0; border-radius: 0; }
+@media (max-width: 480px) {
+  body.konsolenfenster .konsole { display: block; height: auto; }
+  .kopf { flex-wrap: wrap; }
+}
 .auswahl, .galerie { padding: 1rem; }
 .auswahl { display: grid; gap: .45rem; border-bottom: 1px solid var(--linie); }
 #auswahlname { color: var(--leise); overflow-wrap: anywhere; }

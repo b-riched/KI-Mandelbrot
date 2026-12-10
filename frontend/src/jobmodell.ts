@@ -44,8 +44,8 @@ export function raster(text: string): Raster {
 
 export function jobdaten(e: Entwurf, p: Parameter) {
   const r = raster(p.groesse);
-  if (e.kind && (!e.elternbild || r.b * e.raster.h !== r.h * e.raster.b)) {
-    throw new Error('Das Kindbild braucht ein verfügbares Elternbild und dessen Seitenverhältnis.');
+  if (e.kind && !e.elternbild) {
+    throw new Error('Das Kindbild braucht ein verfügbares Elternbild.');
   }
   ausschnitt(e.mitte_x, e.mitte_y, e.breite, r);
   const daten: Record<string, string | number> = {

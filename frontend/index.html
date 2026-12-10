@@ -5,13 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <title>MandelManager</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png">
+    <link rel="manifest" href="/assets/manifest.webmanifest">
   </head>
   <body>
     <header class="kopf">
       <a class="marke" href="/">MandelManager <small id="programmversion"></small></a>
-      <button type="button" id="oeffnen" data-funktion="bild" disabled>Bild öffnen</button>
+      <button id="fenster-schalter" type="button">Konsole abdocken</button>
+      <button id="fenster-zeigen" type="button" hidden>Konsole zeigen</button>
+      <button type="button" id="tastatur-hilfe" title="Tastaturhilfe">?</button>
       <a class="api" href="/docs">API-Dokumentation</a>
     </header>
+    <p id="fensterstatus" role="status"></p>
     <main>
       <section class="ansicht" aria-labelledby="anzeigetitel">
         <h1 id="anzeigetitel"><span id="bildname">Bildansicht</span> <small id="bildgrenzen"></small></h1>
@@ -21,6 +28,7 @@
           <button type="button" id="original">Originalgröße</button>
           <button type="button" id="zoom-plus" aria-label="Vergrößern">+</button>
           <button type="button" id="zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="bild-vollbild" title="F · Esc">Bildvollbild</button>
           <label class="schalter" data-funktion="referenz"><input id="referenz" type="checkbox" checked> Referenzrahmen (R)</label>
           <label class="schalter" data-funktion="ausschnitt"><input id="rahmen-sichtbar" type="checkbox" disabled> Auswahlrahmen (A)</label>
         </fieldset>
@@ -34,6 +42,8 @@
         </section>
       </section>
       <aside class="konsole" aria-label="Bedienkonsole">
+        <div class="konsolenspalte">
+        <p class="konsolen-api"><a href="/docs" target="_blank" rel="noopener">API-Dokumentation</a></p>
         <section class="auswahl" aria-labelledby="auswahltitel">
           <h2 id="auswahltitel">Galerieauswahl</h2>
           <p id="auswahlname">Kein Bild ausgewählt</p>
@@ -48,10 +58,12 @@
             <label>Berechnung
               <select id="modus"><option value="kind">Kindbild</option><option value="frei">Unabhängig</option></select>
             </label>
-            <label id="formatwahl" hidden>Zielraster
+            <label>Serie für Zielraster <input id="serie-ziel" maxlength="244" autocomplete="off"></label>
+            <label id="formatwahl">Zielraster
               <input id="format" type="text" placeholder="z. B. 1920x1080" maxlength="24" autocomplete="off">
               <button id="bildraster-verwenden" type="button" data-funktion="ausschnitt">Bildraster verwenden</button>
             </label>
+            <p id="serienraster-meldung" role="status"></p>
             <label>Mittelpunkt X <input id="mitte-x" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
             <label>Mittelpunkt Y <input id="mitte-y" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
             <label>Mathematische Breite <input id="breite" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
@@ -89,12 +101,14 @@
           <p id="job-meldung" role="status"></p>
           <h3>Arbeiter und Warteschlange</h3>
           <p id="arbeiterstatus" role="status"></p>
+          <p id="letztes-ergebnis" role="status"></p>
           <div class="aktionen" data-funktion="verwaltung">
             <button type="button" id="jobs-aktualisieren">Jobs aktualisieren</button>
             <button type="button" id="jobhistorie" disabled>Historie ausblenden</button>
           </div>
           <ul id="jobliste"></ul>
         </section>
+        </div>
         <section class="galerie" aria-labelledby="galerietitel">
           <div class="galeriekopf">
             <h2 id="galerietitel">Galerie</h2>
@@ -107,6 +121,16 @@
         </section>
       </aside>
     </main>
+    <dialog id="tastatur">
+      <h2>Tastaturhilfe</h2>
+      <p>Bildvollbild F · zurück Esc · Fenstervollbild F11</p>
+      <p>Einpassen E · Originalgröße O · Zoom +/− · Verschieben mit Pfeiltasten</p>
+      <p>Auswahlrahmen A · Referenzrahmen R · Rahmen verschieben mit Umschalt+Pfeiltasten</p>
+      <p>Auswahlrahmen verkleinern/vergrößern , / .</p>
+      <p>Galeriebild öffnen Enter · Vorheriges/Nächstes Bild Bild↑/Bild↓</p>
+      <p>Elternbild P · Kindbilder K · Konsole ab-/andocken D · Konsole zeigen B</p>
+      <form method="dialog"><button>Schließen</button></form>
+    </dialog>
     <noscript>Für die Galerie wird JavaScript benötigt.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

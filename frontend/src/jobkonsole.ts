@@ -1,7 +1,8 @@
 import { arbeiterText, jobdaten, parameter, raster, revisionsdaten } from './jobmodell.ts';
 import type { Entwurf, Job, Lebenszeichen, Parameter } from './jobmodell.ts';
+import { rasterwahl } from './rasterwahl.ts';
+import { element as el } from './dom.ts';
 
-const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const jobUrl = (name: string) => '/api/jobs/' + encodeURIComponent(name);
 const standard = { abbruchgrenze: '1005', palette: '1', schwelle: 'auto', max_bereiche: '255' };
 const standText = { geplant: 'Geplant', neu: 'Wartet', laeuft: 'Wird berechnet', fertig: 'Fertig', fehler: 'Fehler' };
@@ -34,6 +35,7 @@ export class Jobkonsole {
   private readonly status = el('arbeiterstatus');
   private readonly zusammenfassung = el('job-ausschnitt');
   private readonly herkunft = el('job-herkunft');
+  private readonly rasterwahl = rasterwahl(this.feld('groesse') as HTMLInputElement);
   private entwurf?: Entwurf;
   private jobs: Job[] = [];
   private ausgeblendeteJobs = new Set<string>();
@@ -88,6 +90,7 @@ export class Jobkonsole {
       jobdaten(e, { ...Object.fromEntries(parameter.map(k => [k,''])), groesse: `${z.b}x${z.h}` } as Parameter);
       this.entwurf = e;
       for (const k of parameter) this.feld(k).value = auswahl[k];
+      this.rasterwahl.aktualisiere();
       this.herkunft.textContent = typeof w.herkunft === 'string' && w.herkunft.length <= 400
         ? w.herkunft : 'Wiederhergestellte lokale Eingaben.';
       this.zeigeEntwurf();
@@ -99,11 +102,18 @@ export class Jobkonsole {
     this.zeigeEntwurf();
   }
 
-  async uebernehme(e: Entwurf): Promise<void> {
+  setzeRaster(wert: string, fest: boolean): void {
+    this.feld('groesse').value = wert;
+    this.rasterwahl.aktualisiere();
+    this.rasterwahl.sperre(fest);
+  }
+
+  async uebernehme(e: Entwurf, serie: string): Promise<void> {
     const id = ++this.uebernahmeNr, eingabe = this.eingabeNr;
     this.entwurf = e;
     for (const p of parameter) this.feld(p).value = '';
-    this.feld('groesse').value = `${e.raster.b}x${e.raster.h}`;
+    this.setzeRaster(`${e.raster.b}x${e.raster.h}`, (this.feld('groesse') as HTMLInputElement).readOnly);
+    this.feld('serie').value = serie;
     this.feld('abbruchgrenze').value = standard.abbruchgrenze;
     this.feld('schwelle').value = standard.schwelle;
     this.feld('max_bereiche').value = standard.max_bereiche;
@@ -123,10 +133,10 @@ export class Jobkonsole {
       abbruchgrenze: j.abbruchgrenze ?? b.abbruchgrenze, palette: j.palette ?? b.palette,
       schwelle: j.schwelle ?? (s.schwelle_automatisch === true ? 'auto' :
         s.schwelle_automatisch === false ? s.schwelle : undefined),
-      max_bereiche: j.max_bereiche ?? s.max_bereiche, serie: j.serie ?? object(b.job).serie,
+      max_bereiche: j.max_bereiche ?? s.max_bereiche,
     };
     const kopiert: string[] = [];
-    for (const k of ['abbruchgrenze','palette','schwelle','max_bereiche','serie'] as const) {
+    for (const k of ['abbruchgrenze','palette','schwelle','max_bereiche'] as const) {
       const v = ueberwachung[k];
       if ((typeof v === 'string' && v.length <= 244) || (typeof v === 'number' && Number.isSafeInteger(v))) {
         this.feld(k).value = String(v);
@@ -221,7 +231,8 @@ export class Jobkonsole {
 
   private async mutiere(job: Job, aktion: 'freigeben' | 'verwerfen'): Promise<void> {
     if (!this.lesbar || this.schreibend) return;
-    if (aktion === 'verwerfen' && !window.confirm(`Geplanten Job „${job.name}“ verwerfen und archivieren?`)) return;
+    if (aktion === 'verwerfen'
+        && !this.form.ownerDocument.defaultView?.confirm(`Geplanten Job „${job.name}“ verwerfen und archivieren?`)) return;
     await this.aendere(async () => {
       const antwort = await api<{ archiv?: string; warnung?: string }>(
         jobUrl(job.name) + '/' + aktion, revisionsdaten(job));
@@ -241,7 +252,8 @@ export class Jobkonsole {
   private async lies(): Promise<void> {
     try {
       const [jobs, status] = await Promise.all([api<Job[]>('/api/jobs'),
-        api<{ programm: string; jobs: { neu: number }; arbeiter?: Lebenszeichen }>('/api/zustand?details=true')]);
+        api<{ programm: string; jobs: { neu: number }; arbeiter?: Lebenszeichen;
+          letztes_ergebnis?: { name: string; sekunden: number | null } | null }>('/api/zustand?details=true')]);
       const aenderung = jobs.some(j => j.stand === 'fertig' &&
         !this.jobs.some(alt => alt.name === j.name && alt.stand === 'fertig'));
       el('programmversion').textContent = status.programm.replace(/^ki-mandelbrot /, '');
@@ -250,6 +262,11 @@ export class Jobkonsole {
       this.status.textContent = arbeiterText(status.arbeiter, status.jobs.neu);
       const ereignis = status.arbeiter?.ereignis;
       if (ereignis) this.status.textContent += ` Ereignis: ${ereignis.ereignis} (${ereignis.zeit}).`;
+      const ergebnis = status.letztes_ergebnis;
+      if (ergebnis !== undefined) el('letztes-ergebnis').textContent = ergebnis
+        ? `Ergebnis: ${ergebnis.name} berechnet (${ergebnis.sekunden === null ? 'Rechenzeit unbekannt' :
+          ergebnis.sekunden.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'})`
+        : '';
       this.loeckchen = 0;
       if (aenderung) this.galerieAktualisieren();
     } catch {
@@ -266,8 +283,8 @@ export class Jobkonsole {
   }
 
   private zeigeJobs(): void {
-    const vorher = this.jobListe.contains(document.activeElement)
-      ? (document.activeElement as HTMLElement).dataset.jobaktion : undefined;
+    const aktiv = this.jobListe.ownerDocument.activeElement as HTMLElement | null;
+    const vorher = this.jobListe.contains(aktiv) ? aktiv?.dataset.jobaktion : undefined;
     const liste = document.createDocumentFragment();
     const historie = el<HTMLButtonElement>('jobhistorie');
     historie.textContent = this.ausgeblendeteJobs.size ? 'Vollständige Historie anzeigen' : 'Historie ausblenden';

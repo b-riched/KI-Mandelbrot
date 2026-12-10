@@ -6,15 +6,18 @@ import { ladeArbeitszustand, sichereArbeitszustand } from './arbeitszustand.ts';
 import type { Bildzustand } from './arbeitszustand.ts';
 import { Jobkonsole } from './jobkonsole.ts';
 import { Doppeltap, verwandte } from './jobmodell.ts';
+import { element, setzeKonsolenwurzel } from './dom.ts';
+import { fensterverwaltung, starteKonsolenfenster } from './fenster.ts';
 
+function starteBild(): void {
 const modell = new Galerie();
-const element = <K extends HTMLElement>(name: string) => document.getElementById(name) as K;
+const konsolenwurzel = document.querySelector<HTMLElement>('.konsole')!;
+setzeKonsolenwurzel(konsolenwurzel);
 const filter = element<HTMLSelectElement>('serie');
 const gruppenwahl = element<HTMLInputElement>('gruppieren');
 const status = element('status');
 const liste = element('eintraege');
 const auswahlname = element('auswahlname');
-const oeffnen = element<HTMLButtonElement>('oeffnen');
 const bildansicht = new Bildansicht();
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const karten = new Map<string, { karte: HTMLElement; wert: string }>();
@@ -23,22 +26,61 @@ let letzterTouch = -Infinity;
 let gespeichert = ladeArbeitszustand();
 const konsole = new Jobkonsole(name => void oeffneNamen(name), () => void abfragen());
 konsole.stelleWiederHer(gespeichert?.entwurf);
+const serieZiel = element<HTMLInputElement>('serie-ziel');
+const jobSerie = element<HTMLFormElement>('job-form').elements.namedItem('serie') as HTMLInputElement;
+const jobGroesse = element<HTMLFormElement>('job-form').elements.namedItem('groesse') as HTMLInputElement;
+const format = element<HTMLInputElement>('format');
+let festeGroesse = '';
+let serienanfrage: AbortController | undefined;
+
+async function setzeSerie(serie: string): Promise<void> {
+  serieZiel.value = jobSerie.value = serie;
+  serienanfrage?.abort();
+  const anfrage = serienanfrage = new AbortController();
+  festeGroesse = '';
+  bildansicht.setzeZielraster(format.value, false);
+  konsole.setzeRaster(jobGroesse.value, false);
+  const meldung = element('serienraster-meldung');
+  meldung.textContent = '';
+  if (!serie.trim()) return;
+  try {
+    const r = await fetch('/api/serienraster?' + new URLSearchParams({ serie }),
+      { cache: 'no-store', signal: anfrage.signal });
+    const daten = await r.json();
+    if (anfrage.signal.aborted) return;
+    if (!r.ok) throw new Error(daten.fehler ?? 'Serienraster nicht verfügbar.');
+    if (Array.isArray(daten.raster)) {
+      festeGroesse = daten.raster.join('x');
+      bildansicht.setzeZielraster(festeGroesse, true);
+      konsole.setzeRaster(festeGroesse, true);
+      meldung.textContent = `Verbindliches Serienraster ${festeGroesse}.`;
+    }
+  } catch (fehler) {
+    if (!anfrage.signal.aborted) meldung.textContent = fehler instanceof Error ? fehler.message : 'Serienraster nicht verfügbar.';
+  }
+}
+serieZiel.addEventListener('change', () => void setzeSerie(serieZiel.value));
+jobSerie.addEventListener('change', () => void setzeSerie(jobSerie.value));
+format.addEventListener('input', () => konsole.setzeRaster(festeGroesse || format.value, Boolean(festeGroesse)));
+format.addEventListener('change', () => konsole.setzeRaster(festeGroesse || format.value, Boolean(festeGroesse)));
+jobGroesse.addEventListener('input', () => bildansicht.setzeZielraster(festeGroesse || jobGroesse.value, Boolean(festeGroesse)));
 
 const kopf = document.querySelector<HTMLElement>('.kopf');
 if (kopf) new ResizeObserver(() => {
   document.documentElement.style.setProperty('--kopfhoehe', kopf.offsetHeight + 'px');
 }).observe(kopf);
 
-function sichereZustand(): void {
+function sichereZustand(ziel?: Storage): void {
   // Bei frühem Neuladen bis zur ersten Bestandssicht den bisherigen Zustand behalten.
   if (gespeichert) return;
   sichereArbeitszustand({
     version: 1, geoeffnet: modell.geoeffnet ? id(modell.geoeffnet) : undefined,
     auswahl: modell.auswahl ?? undefined, filter: filter.value, gruppiert: gruppenwahl.checked,
-    bild: bildansicht.zustand(), entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
-  });
+    bild: { ...bildansicht.zustand(), serie: serieZiel.value }, entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
+  }, ziel);
 }
-window.addEventListener('pagehide', sichereZustand);
+fensterverwaltung(konsolenwurzel, sichereZustand);
+window.addEventListener('pagehide', () => sichereZustand());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') sichereZustand();
 });
@@ -46,7 +88,7 @@ document.addEventListener('visibilitychange', () => {
 element('entwurf-uebernehmen').addEventListener('click', () => {
   const entwurf = bildansicht.entwurf();
   if (!entwurf) return;
-  void konsole.uebernehme({ ...entwurf, elternbild: entwurf.kind ? modell.geoeffnet?.name : undefined });
+  void konsole.uebernehme({ ...entwurf, elternbild: entwurf.kind ? modell.geoeffnet?.name : undefined }, serieZiel.value);
 });
 
 function text(tag: 'p' | 'h3' | 'span' | 'strong' | 'time', inhalt: string) {
@@ -62,7 +104,6 @@ function bildadresse(bild: Ergebnis, datei: 'bild.png' | 'vorschau.png'): string
 function zeigeAuswahl(): void {
   const bild = modell.gewaehlt;
   auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
-  oeffnen.disabled = bild?.metadatenstatus !== 'regulär';
   bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär' && bild.name !== modell.geoeffnet?.name
     ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
   for (const { karte } of karten.values()) {
@@ -86,6 +127,12 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
     if (performance.now() - letzterTouch < 400) return;
     modell.auswahl = id(bild);
     zeigeAuswahl();
+    oeffneBild();
+  });
+  knopf.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    modell.auswahl = id(bild);
     oeffneBild();
   });
   let beruehrung: { id: number; x: number; y: number } | undefined;
@@ -212,6 +259,8 @@ function oeffneBild(): void {
 
 function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
   bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen);
+  if (wiederherstellen) void setzeSerie(wiederherstellen.serie ?? jobSerie.value);
+  else if (!jobSerie.value) void setzeSerie(bild.serie ?? '');
   zeigeAuswahl();
   zeigeGenealogie();
 }
@@ -238,6 +287,7 @@ function zeigeGenealogie(): void {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.funktion = 'referenz';
+    if (bezug !== eltern) b.dataset.kind = '';
     b.textContent = `${titel}: ${bezug.name}${bezug.serie ? ' · ' + bezug.serie : ''}`;
     b.addEventListener('click', () => void oeffneNamen(bezug.name));
     return b;
@@ -297,7 +347,31 @@ async function aktualisiere(): Promise<void> {
 
 filter.addEventListener('change', () => zeigeGalerie());
 gruppenwahl.addEventListener('change', () => zeigeGalerie());
-oeffnen.addEventListener('click', oeffneBild);
+element('tastatur-hilfe').onclick = () => element<HTMLDialogElement>('tastatur').showModal();
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey
+      || (event.target as HTMLElement)?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
+  const taste = event.key.toLowerCase();
+  if (taste === 'd') element('fenster-schalter').click();
+  if (taste === 'b' && !element('fenster-zeigen').hidden) element('fenster-zeigen').click();
+  if (taste === '?') element('tastatur-hilfe').click();
+  if (taste === 'enter' && !(event.target as HTMLElement)?.closest?.('button, a')) oeffneBild();
+  if (taste === 'p' && modell.geoeffnet) {
+    const eltern = verwandte(modell.geoeffnet, modell.bilder).eltern;
+    if (eltern) void oeffneNamen(eltern.name);
+  }
+  if (taste === 'k' && modell.geoeffnet) {
+    const kinder = verwandte(modell.geoeffnet, modell.bilder).kinder;
+    if (kinder.length === 1) void oeffneNamen(kinder[0].name);
+    else if (kinder.length > 1) element('genealogie').querySelector<HTMLButtonElement>('[data-kind]')?.focus();
+  }
+  if (taste === 'pageup' || taste === 'pagedown') {
+    const bilder = filtere(modell.bilder, filter.value).filter(b => b.metadatenstatus === 'regulär');
+    const aktuell = bilder.findIndex(b => id(b) === modell.auswahl);
+    const neu = bilder[aktuell < 0 ? 0 : aktuell + (taste === 'pageup' ? -1 : 1)];
+    if (neu) { event.preventDefault(); modell.auswahl = id(neu); oeffneBild(); }
+  }
+});
 let ladung: Promise<void> | undefined;
 function abfragen(): Promise<void> {
   if (!ladung) ladung = aktualisiere().finally(() => { ladung = undefined; });
@@ -305,3 +379,6 @@ function abfragen(): Promise<void> {
 }
 void abfragen();
 window.setInterval(() => void abfragen(), 5000);
+}
+
+if (!starteKonsolenfenster()) starteBild();

@@ -3,8 +3,9 @@ import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten, grenz
   Zahl, zentriere, zoome } from './geometrie.ts';
 import type { Ansicht, Bereich, Geometrie, Punkt, Raster } from './geometrie.ts';
 import type { Bildzustand } from './arbeitszustand.ts';
+import { rasterwahl } from './rasterwahl.ts';
+import { element as el } from './dom.ts';
 
-const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const abstand = (a: Punkt, b: Punkt) => Math.hypot(a.x - b.x, a.y - b.y);
 const zwischen = (a: Punkt, b: Punkt): Punkt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const halb = new Zahl(2n);
@@ -24,6 +25,7 @@ export class Bildansicht {
   private readonly modus = el<HTMLSelectElement>('modus');
   private readonly geste = el<HTMLSelectElement>('geste');
   private readonly format = el<HTMLInputElement>('format');
+  private readonly rasterwahl = rasterwahl(this.format);
   private readonly x = el<HTMLInputElement>('mitte-x');
   private readonly y = el<HTMLInputElement>('mitte-y');
   private readonly breite = el<HTMLInputElement>('breite');
@@ -41,6 +43,7 @@ export class Bildansicht {
   private zeichnung?: number;
   private a: Ansicht = { x: 0, y: 0, faktor: 1 };
   private fit = true;
+  private vollbildVorher?: { ansicht: Ansicht; fit: boolean; auswahl: boolean; referenz: boolean };
   private pointer = new Map<number, Punkt>();
   private aktion?: { start: Punkt; ansicht: Ansicht; anker?: Mathepunkt; bewegt?: Bereich; aktiv?: boolean; neu?: boolean };
   private pinch?: { anker: Punkt; abstand: number; ansicht: Ansicht };
@@ -54,6 +57,7 @@ export class Bildansicht {
     el('original').addEventListener('click', () => this.einpassen(1));
     el('zoom-plus').addEventListener('click', () => this.zoom(this.mitte(), 1.25));
     el('zoom-minus').addEventListener('click', () => this.zoom(this.mitte(), .8));
+    el('bild-vollbild').addEventListener('click', () => this.vollbild());
     el('neuer-rahmen').addEventListener('click', () => this.neuerRahmen());
     this.rahmenSchalter.addEventListener('change', () => {
       this.rahmenSichtbar = this.rahmenSchalter.checked;
@@ -66,15 +70,48 @@ export class Bildansicht {
     el('bildraster-verwenden').addEventListener('click', () => {
       if (!this.geometrie) return;
       this.format.value = `${this.geometrie.raster.b}x${this.geometrie.raster.h}`;
+      this.rasterwahl.aktualisiere();
+      this.format.dispatchEvent(new Event('change', { bubbles: true }));
       this.numerisch();
     });
     this.referenzWahl.addEventListener('change', () => this.zeichnen());
     document.addEventListener('keydown', (event) => {
       if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey
           || event.metaKey || !(event.target instanceof HTMLElement)
-          || event.target.closest('input, textarea, select, [contenteditable]')
+          || event.target.closest('input, textarea, select, dialog, [contenteditable]')
           || el<HTMLFieldSetElement>('ansicht-bedienung').disabled) return;
       const taste = event.key.toLowerCase();
+      if (taste === 'escape' && this.vollbildVorher) { this.vollbild(); return; }
+      if (taste === 'f') { event.preventDefault(); this.vollbild(); return; }
+      if (taste === 'e') { this.einpassen(); return; }
+      if (taste === 'o') { this.einpassen(1); return; }
+      if (['+', '-', '−'].includes(taste)) {
+        event.preventDefault();
+        const faktor = taste === '+' ? '1.25' : '0.8';
+        this.zoom(this.mitte(), Number(faktor));
+        return;
+      }
+      if (taste === ',' || taste === '.') {
+        event.preventDefault();
+        this.skaliere(taste === '.' ? '1.25' : '0.8');
+        return;
+      }
+      const bewegung: Record<string, Punkt> = {
+        arrowleft: { x: -24, y: 0 }, arrowright: { x: 24, y: 0 },
+        arrowup: { x: 0, y: -24 }, arrowdown: { x: 0, y: 24 },
+      };
+      const p = bewegung[taste];
+      if (p) {
+        event.preventDefault();
+        if (event.shiftKey && this.auswahl && this.geometrie && this.rahmenSichtbar) {
+          this.uebernehmeRahmen(verschiebeAusschnitt(this.auswahl, p, this.a, this.geometrie));
+        } else if (!event.shiftKey) {
+          this.a = { ...this.a, x: this.a.x + p.x, y: this.a.y + p.y };
+          this.fit = false;
+          this.zeichnen();
+        }
+        return;
+      }
       if (taste === 'a') this.rahmenSchalter.click();
       if (taste === 'r') {
         this.referenzWahl.checked = !this.referenzWahl.checked;
@@ -85,7 +122,6 @@ export class Bildansicht {
       feld.addEventListener('input', () => this.numerisch());
     }
     this.modus.addEventListener('change', () => {
-      el('formatwahl').hidden = this.modus.value === 'kind';
       this.numerisch();
     });
     this.canvas.addEventListener('wheel', (event) => {
@@ -97,6 +133,29 @@ export class Bildansicht {
     this.canvas.addEventListener('pointerup', (event) => this.ende(event, true));
     this.canvas.addEventListener('pointercancel', (event) => this.ende(event, false));
     this.canvas.addEventListener('lostpointercapture', (event) => this.ende(event, false));
+  }
+
+  private vollbild(): void {
+    if (!this.img?.naturalWidth) return;
+    const vorher = this.vollbildVorher;
+    const ansicht = this.flaeche.closest('.ansicht')!;
+    if (vorher) {
+      ansicht.classList.remove('bild-vollbild');
+      this.vollbildVorher = undefined;
+      this.a = vorher.ansicht;
+      this.fit = vorher.fit;
+      this.rahmenSichtbar = vorher.auswahl;
+      this.referenzWahl.checked = vorher.referenz;
+      this.aktionen();
+      this.zeichnen();
+      return;
+    }
+    this.vollbildVorher = { ansicht: this.a, fit: this.fit,
+      auswahl: this.rahmenSichtbar, referenz: this.referenzWahl.checked };
+    ansicht.classList.add('bild-vollbild');
+    this.rahmenSichtbar = this.referenzWahl.checked = false;
+    this.aktionen();
+    this.einpassen();
   }
 
   zustand(): Bildzustand {
@@ -137,7 +196,7 @@ export class Bildansicht {
       this.format.value = wiederherstellen.format;
       this.referenzWahl.checked = wiederherstellen.referenz;
     }
-    el('formatwahl').hidden = this.modus.value === 'kind';
+    this.rasterwahl.aktualisiere();
     this.aktionen();
     this.rahmenmeldung.textContent = this.diagnose.textContent = '';
     delete this.bildmeldung.dataset.meldung;
@@ -169,6 +228,10 @@ export class Bildansicht {
         if (this.img !== img) return;
         if (g.raster.b !== img.naturalWidth || g.raster.h !== img.naturalHeight) throw new Error();
         this.geometrie = g;
+        if (!this.format.value && this.modus.value === 'kind') {
+          this.format.value = `${g.raster.b}x${g.raster.h}`;
+          this.rasterwahl.aktualisiere();
+        }
         el('bildgrenzen').textContent = grenzentext(g.mitte);
         el<HTMLFieldSetElement>('auswahl-bedienung').disabled = false;
         this.numerisch();
@@ -244,12 +307,21 @@ export class Bildansicht {
 
   private zielraster(): Raster {
     if (!this.geometrie) throw new RangeError('Bildgeometrie nicht verfügbar.');
-    if (this.modus.value === 'kind') return this.geometrie.raster;
     const m = /^([0-9]{1,5})\s*[x×]\s*([0-9]{1,5})$/i.exec(this.format.value.trim());
     if (!m || [Number(m[1]), Number(m[2])].some(n => n < 16 || n > 10000)) {
       throw new RangeError('Zielraster: Breite und Höhe von 16 bis 10.000 Pixeln eingeben.');
     }
     return { b: Number(m[1]), h: Number(m[2]) };
+  }
+
+  setzeZielraster(wert: string, fest: boolean): void {
+    if (this.format.value !== wert) {
+      this.format.value = wert;
+      this.rasterwahl.aktualisiere();
+      this.numerisch();
+    }
+    this.rasterwahl.sperre(fest);
+    el<HTMLButtonElement>('bildraster-verwenden').disabled = fest;
   }
 
   private aktionen(): void {
@@ -349,7 +421,10 @@ export class Bildansicht {
         return;
       }
       const wert = (name: string) => daten[name] ?? 'nicht darstellbar';
+      if (daten.genauigkeit_eingeschraenkt) this.diagnose.dataset.meldung = 'fehler';
       this.diagnose.textContent = [
+        ...(daten.genauigkeit_eingeschraenkt
+          ? ['Bildausschnitt unterschreitet Rechengenauigkeit. Berechnung mit eingeschränkter Genauigkeit zulässig.'] : []),
         ...daten.warnungen,
         `Wirksame Mitte X/Y: ${wert('mitte_x')} / ${wert('mitte_y')}. Punktabstand: ${wert('punktabstand')}.`,
         `Effektive Breite: ${wert('effektive_breite')}. Schrittweite X/Y: ${wert('schritt_x')} / ${wert('schritt_y')}.`,
