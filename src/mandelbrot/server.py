@@ -202,7 +202,7 @@ def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
             continue
         job = (bilder[0].beschreibung or {}).get("job") or {}
         try:
-            fertig = datetime.fromisoformat(job["fertig"])
+            fertig = datetime.fromisoformat(job.get("fertig_praezise") or job["fertig"])
             if fertig.tzinfo is None:
                 fertig = fertig.astimezone()
         except (KeyError, ValueError, TypeError, OSError, OverflowError):

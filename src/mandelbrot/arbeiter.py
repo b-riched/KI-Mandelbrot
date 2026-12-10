@@ -492,6 +492,7 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             "angelegt": job.angelegt or angelegt_fallback,
             "gestartet": protokoll.zeittext(gestartet),
             "fertig": protokoll.zeittext(fertig),
+            "fertig_praezise": fertig.isoformat(timespec="microseconds"),
             "rechenzeit_sekunden": dauer,
             "rechenkern_sekunden": rechenkern_dauer,
             "warnungen": warnungen,

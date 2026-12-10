@@ -313,6 +313,9 @@ try {
     await warte(() => dom(`${zeile(name)}?.textContent.includes('Fertig')`), 45000);
   }
   await warte(() => zweiterStatus(`${zeile('ProbeFrei')}?.textContent.includes('Fertig')`));
+  const ergebnisZeile = "document.querySelector('#letztes-ergebnis').textContent";
+  await warte(async () => /GeometrieTief.*\d,\d s/.test(await dom(ergebnisZeile)));
+  await warte(async () => await zweiterStatus(ergebnisZeile) === await dom(ergebnisZeile));
   await cdp('Page.bringToFront');
   await knopf('original');
   await dom(`(() => {
@@ -342,6 +345,10 @@ try {
   }
   await knopf('fit');
 
+  // Reload liest den Bestand neu und setzt die lokale Historienausblendung zurück.
+  assert.equal(await dom(`Boolean(${zeile('AlteProbe')})`), true);
+  assert.equal(await zweiterStatus(`Boolean(${zeile('AlteProbe')})`), true);
+  await knopf('jobhistorie');
   assert.equal(await dom(`Boolean(${zeile('AlteProbe')})`), false);
   assert.equal(await zweiterStatus(`Boolean(${zeile('AlteProbe')})`), true);
   await knopf('jobhistorie');
