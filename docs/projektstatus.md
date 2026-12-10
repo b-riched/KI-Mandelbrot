@@ -69,3 +69,7 @@ Bei künftigen persönlichen Begutachtungen an die Prüfung des Antwortzeitverha
 ### Stufe 3
 
 C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückgestellt. NB02 (Testpfade) ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Implementierungs- und Abnahmenachweis](stufe-3/implementierungsnachweis-nb02.md). NB07 (Datenschutz) ist umgesetzt und nachgeprüft; Git-Historie bleibt laut Entscheidung der Projektleitung unverändert, die Selbstprüfung durch Codex wird ausnahmsweise akzeptiert. NB07 ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Abschlussnachweis NB07](stufe-3/abschlussnachweis-nb07.md). Die verpflichtenden Nacharbeiten vor Stufe 4 sind damit fachlich abgeschlossen. Die Dokumentationsreorganisation FA-21 ist abgeschlossen; siehe [Folgeaufgaben](folgeaufgaben.md).
+
+### 4-G – paralleler Entwicklungsbeginn (10.12.2026)
+
+Projektleitung gibt den isolierten Beginn des [regulären Arbeitsauftrags 4-G](stufe-4/auftrag-4g-implementierung.md) parallel zur laufenden unabhängigen V&V frei. Prüfstand c912b9d6ccb97baee1b052def4b0cf762000262c bleibt erhalten. V&V-Befunde vor abschließender Integration auswerten; keine Abnahme oder Produktivfreigabe. Icon-Paket extern erstellt, lokale Übergabe und Versionierung durch Codex noch offen.
