@@ -59,7 +59,9 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 | D20 | Galerie-Performance auf SMB ausstehend. Lokale Teilergebnisse sind dokumentiert. |
 | D21 | Formelle Großbildprüfung ausstehend. |
 | D22 | Formelle Touch-Performance-Prüfung ausstehend. |
-| 4-G | Mehrfensterbetrieb und Plattformintegration ausstehend. |
+| E53 | VPN-Fernzugriff perspektivisch; Sicherheitsprüfung vor Nutzung, keine zusätzliche Infrastruktur in 4-G. |
+| E54 | Serverkonsole renovieren und funktional erweitern; separate spätere Spezifikation. |
+| 4-G | Fenster- und Plattformkonzept konkretisiert; [kompakte Design-Studie](stufe-4/auftrag-4g-designstudie.md) vor Implementierungsfreigabe. |
 | 4-H | Gesamtintegration und Abnahmevorbereitung ausstehend. |
 
 [Fachentscheidungen E47–E52 und PI01](../specs/stufe-4-vorbereitung-4g.md) · [Fortlaufende Performance-Begutachtung](projektstatus.md#fortlaufende-performance-begutachtung)
