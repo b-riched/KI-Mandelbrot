@@ -275,9 +275,9 @@ try {
   assert.ok(await dom("!!document.querySelector('main > .konsole')"));
   await dom('window.open=window.openVorher');
   await knopf('fenster-schalter');
-  const popup = await warte(async () => (await fetch(devtools + '/list').then(r => r.json()))
-    .find(z => z.type === 'page' && z.url.includes('rolle=konsole')));
-  konsolenClient = await verbinde(popup.webSocketDebuggerUrl);
+  const fensterZiel = rolle => warte(async () => (await fetch(devtools + '/list').then(r => r.json()))
+    .find(z => z.type === 'page' && z.url.includes(`rolle=${rolle}`)));
+  konsolenClient = await verbinde((await fensterZiel('konsole')).webSocketDebuggerUrl);
   const konsolenDom = async expression => {
     const r = await konsolenClient.frage('Runtime.evaluate', { expression, returnByValue: true, userGesture: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.text);
@@ -485,6 +485,18 @@ try {
       assert.equal(await dom('window.referenzProbe'), undefined);
     }
   }
+  const jobsVorSchliessung = await fetch(origin + '/api/jobs').then(r => r.json());
+  const angezeigtesBild = await bild();
+  await knopf('fenster-schalter');
+  konsolenClient = await verbinde((await fensterZiel('konsole')).webSocketDebuggerUrl);
+  await warte(() => konsolenDom("!document.querySelector('main').inert"));
+  await cdp('Page.close');
+  await warte(() => konsolenDom("document.querySelector('main').inert && document.querySelector('#fenster-schalter').textContent === 'Bildfenster öffnen'"));
+  await konsolenDom("document.querySelector('#fenster-schalter').click(); true");
+  page = await verbinde((await fensterZiel('bild')).webSocketDebuggerUrl);
+  await warte(() => konsolenDom("!document.querySelector('main').inert"));
+  await warte(async () => await bild() === angezeigtesBild);
+  assert.deepEqual(await fetch(origin + '/api/jobs').then(r => r.json()), jobsVorSchliessung);
   console.log('4-F: Kindbild und unabhängiges Bild geplant, freigegeben, berechnet und veröffentlicht.');
 } finally {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);

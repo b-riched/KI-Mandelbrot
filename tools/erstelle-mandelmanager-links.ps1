@@ -39,7 +39,7 @@ foreach ($name in $befehle.Keys) {
     $link.WorkingDirectory = $projekt.FullName
     $link.Arguments = "-B -m mandelbrot $($befehle[$name])"
     $link.IconLocation = "$($symbol.FullName),0"
-    $link.Description = "MandelManager $Bezeichnung: $name"
+    $link.Description = "MandelManager ${Bezeichnung}: $name"
     $link.Save()
     Write-Output $pfad
 }
