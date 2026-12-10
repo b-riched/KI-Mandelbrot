@@ -209,7 +209,8 @@ try {
   await input('mitte-y','-0.2');
   await input('breite','0.10000000000000000001');
 
-  const [cx, cy] = await dom(`(() => {
+  await cdp('Page.bringToFront');
+  const zeichenmitte = () => dom(`(() => {
     const c = document.querySelector('canvas');
     c.scrollIntoView({block:'center'});
     const r = c.getBoundingClientRect();
@@ -245,6 +246,7 @@ try {
     assert.equal(parameter.breite,'0.10000000000000000001');
   };
   await planeGeometrie('GeometrieUnten',-.2);
+  const [cx, cy] = await zeichenmitte();
   await drag(cx,cy+32,0,-32);
   await warteKoordinate(0);
   await drag(cx,cy,0,-32);
