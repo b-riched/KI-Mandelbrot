@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import re
 import secrets
 import tempfile
 import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal, DecimalException
 from pathlib import Path
 from time import monotonic
@@ -192,6 +193,29 @@ def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str
     except (ergebnisse.Aufloesungsfehler, DecimalException, TypeError, KeyError, ValueError):
         pass
     return None
+
+
+def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
+    zuletzt = None
+    for name, bilder in bestand.bilder.items():
+        if len(bilder) != 1 or name in bestand.konflikte or bilder[0].fehler:
+            continue
+        job = (bilder[0].beschreibung or {}).get("job") or {}
+        try:
+            fertig = datetime.fromisoformat(job["fertig"])
+            if fertig.tzinfo is None:
+                fertig = fertig.astimezone()
+        except (KeyError, ValueError, TypeError, OSError, OverflowError):
+            continue
+        schluessel = fertig.astimezone(timezone.utc), name
+        if zuletzt is None or schluessel > zuletzt[0]:
+            sekunden = job.get("rechenkern_sekunden")
+            zuletzt = schluessel, {
+                "name": bilder[0].ordner.name,
+                "sekunden": sekunden if type(sekunden) in (float, int)
+                and 0 <= sekunden <= 1e12 and math.isfinite(sekunden) else None,
+            }
+    return zuletzt[1] if zuletzt else None
 
 
 def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: str | None) -> dict:
@@ -408,6 +432,8 @@ def erzeuge_app(
             antwort["arbeiter_aktiv"] = False
             antwort["laufender_job"] = None
         if details:
+            if not bestand.teilsicht:
+                antwort["letztes_ergebnis"] = _letztes_ergebnis(bestand)
             antwort["arbeiter"] = {
                 "zeit": zeichen["zeit"], "alter_sekunden": zeichen.get("alter_sekunden"),
                 "frisch": zeichen.get("frisch", False), "beendet": zeichen.get("beendet", False),
@@ -425,6 +451,13 @@ def erzeuge_app(
         except OSError as fehler:
             raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
         return {"name": name}
+
+    @app.get("/api/serienraster", summary="Verbindliches Serienraster lesen")
+    def lese_serienraster(serie: str):
+        try:
+            return {"raster": warteschlange.serienraster(einstellungen, serie)}
+        except warteschlange.NamensbestandNichtLesbar as fehler:
+            raise _Antwortfehler(503, str(fehler)) from fehler
 
     @app.post("/api/jobs", status_code=201, summary="Job anlegen")
     def lege_job_an(
@@ -454,6 +487,7 @@ def erzeuge_app(
                 name = jobs.pruefe_name(name)
             job = jobs.pruefe(angaben, name, einstellungen)
             try:
+                warteschlange.pruefe_serienraster(einstellungen, job)
                 if warteschlange.name_vergeben(einstellungen, name, job.serie):
                     raise _Antwortfehler(409, f"Namenskonflikt für Job '{name}' oder seine Serie (Job, Ergebnis oder temporärer Bestand).")
             except OSError as fehler:
@@ -501,6 +535,7 @@ def erzeuge_app(
                 angaben = jobs.lies_inhalt(inhalt)
                 angaben.pop("freigegeben", None)
                 job = jobs.pruefe(angaben, name, einstellungen)
+                warteschlange.pruefe_serienraster(einstellungen, job, eigener_job=datei)
                 for anderer_stand in STAENDE[1:]:
                     if warteschlange.datei(einstellungen, anderer_stand, name).exists():
                         raise FileExistsError(f"Job liegt bereits in '{anderer_stand}'.")

@@ -130,6 +130,8 @@ Schreibaktionen nur explizit, während laufender Anfrage sperren. Bei Timeout od
 
 ## 8. Fenster, Plattform und Bedienung (R29, R41–R42)
 
+Die Produktintegration folgt den [Fachentscheidungen für 4-G](stufe-4-vorbereitung-4g.md). Eine gleichursprüngliche Konsole kann denselben DOM-Teil mit vorhandener Ereignisbindung im Partnerfenster anzeigen. Die Nachrichten koordinieren den Fensterlebenszyklus und prüfen Origin, erwartetes Quellfenster und Sitzungskennung. Das Bildfenster führt die vorhandenen Zustandsmodelle und den einzigen Job-Schreibpfad. E25 liefert den Wiederherstellungszustand. Beim Verlust des Besitzers sperrt das Konsolenfenster die bisherigen Steuerelemente.
+
 Der Arbeitszustand nach E25 verwendet versioniertes `sessionStorage` pro Tab. Gesichert wird bei `visibilitychange` nach `hidden` und bei `pagehide`. Lesen und Schreiben begrenzen den serialisierten Zustand auf 20.000 UTF-16-Codeeinheiten. Bei Platzmangel wird der Entwurf beim Speichern ausgelassen, bei ungültigen Einzelfeldern werden nutzbare Werte wiederhergestellt.
 Die Rahmen-Sichtbarkeit gemäß E31 gehört zum Bildzustand. Beim tatsächlichen Bildwechsel werden Bildausschnitt und Rahmen gemäß E36 zurückgesetzt. Der übernommene Jobentwurf ist davon unabhängig. Ältere
 gespeicherte Zustände verwenden standardmäßig einen sichtbaren Rahmen.
@@ -195,8 +197,8 @@ Frontend-Unit-Tests nach lokalem Build für Geometrie, Entwurfszustand, relative
 | D10 | T5/T6: Revision, Bestätigung, bytegleiche Archivierung ohne Überschreiben, Protokoll, Namenswiederverwendung, zwei Clients, verlorene Antwort und Protokollfehler |
 | D11–D12 | Status-/Fehlerfälle, vorhandenes Ergebnis bei Fehler, Lebenszeichenalter und Unsicherheit |
 | D13 | Genealogie über beide Ebenen und Seriengrenzen, fehlende Eltern, relativer Zoomfaktor |
-| D14 | Fenster-E2E und tatsächlicher zweiter Monitor, Schließen/Wiederanbindung, keine doppelte Mutation |
-| D15 | Windows-App-Modus, iPad Home-Bildschirm, lokale Einstellungen, Touch |
+| D14 | Fenster-E2E und tatsächlicher zweiter Monitor, zwei Scrollbereiche, Popup-Rückfall, Reload, Schließen/Wiederanbindung, unabhängige Fensterpaare, keine doppelte Mutation |
+| D15 | Windows-Browser und Startlinks, iPad Home-Bildschirm, Touch und Trackpad, F/Esc-Bildvollbild und natives F11 |
 | D16 | Ausfall und Wiederverbindung, keine automatische Mutation, unklarer Erfolg |
 | D17 | Praktischer End-to-End-Arbeitskreislauf Windows/iPad, unabhängiger Job und Serienstart |
 | D18 | Auswirkungsanalyse, vollständige Regression, T1–T8 des Ablagekonzepts, T4 auf lokalem Windows und tatsächlichem SMB, beide Ablagetiefen, keine eigenmächtige Migration; Datenschutz |

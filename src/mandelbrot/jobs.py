@@ -198,11 +198,6 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     bild = Bildausschnitt.aus_text(
         angaben["mitte_x"], angaben["mitte_y"], angaben["breite"], groesse
     )
-    if elternbild is not None and bild.pixel_b * eltern_h != eltern_b * bild.pixel_h:
-        raise Eingabefehler(
-            f"Die Bildgröße {bild.pixel_b}x{bild.pixel_h} hat ein anderes "
-            f"Seitenverhältnis als das Elternbild '{elternbild}' ({eltern_b}x{eltern_h})."
-        )
     if "freigegeben" in angaben:
         try:
             zeitpunkt(angaben["freigegeben"])

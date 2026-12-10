@@ -41,7 +41,11 @@ def validiere(angaben: dict) -> dict:
     if not all(math.isfinite(wert) for wert in grenzen):
         raise Eingabefehler("Die Ausschnittkanten liegen außerhalb des Rechenbereichs.")
     with np.errstate(over="ignore", invalid="ignore"):
-        warnungen = berechnen.pruefe_genauigkeit(bild)
+        try:
+            warnungen = berechnen.pruefe_genauigkeit(bild)
+        except Eingabefehler as fehler:
+            raise Eingabefehler(f"Bildausschnitt unterschreitet Rechengenauigkeit. Berechnung abgelehnt. {fehler}") from fehler
+    eingeschraenkt = bool(warnungen)
     dx, dy = math.ulp(mx), math.ulp(my)
     schritt_z, schritt_n = abstand.as_integer_ratio()
     breite_z, breite_n = bild.breite.as_integer_ratio()
@@ -64,4 +68,5 @@ def validiere(angaben: dict) -> dict:
         "punkte_pro_schritt_x": anzeige(abstand / dx),
         "punkte_pro_schritt_y": anzeige(abstand / dy),
         "warnungen": warnungen,
+        "genauigkeit_eingeschraenkt": eingeschraenkt,
     }

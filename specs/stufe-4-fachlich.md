@@ -149,6 +149,8 @@ Servererreichbarkeit, aktiver/inaktiver Arbeiter, Alter des letzten Lebenszeiche
 Elternbild und direkte vorhandene Kindbilder öffnen; mehrstufige Ketten verfolgen, auch über Seriengrenzen; fehlende Elternbilder kennzeichnen. Keine Änderung der Beziehungen durch Navigation. Der relative Zoomfaktor ist W_Eltern/W_Kind bzw. für einen Kindbildentwurf W_Eltern/W_Auswahl. Werte über 1 bedeuten Hineinzoomen, unter 1 Herauszoomen. Anzeige nur bei gültiger Geometrie und Elternbeziehung, sonst nicht verfügbar. Kein Eingabefeld für den Faktor erforderlich. Serienzoomstufen mit Serienreferenz, ihre Eingabe und automatische Serienjob-Erzeugung werden erst in Stufe 6 spezifiziert.
 
 ### R41 – Fensterverwaltung
+
+Für 4-G gelten die konkretisierten G01–G37 aus der [Fachentscheidung](stufe-4-vorbereitung-4g.md). F/Esc steuern das Bildvollbild. F11 bleibt beim Browser. Die Konsole bleibt bei geschlossenem Bildfenster erhalten, sperrt bis zur eindeutigen Wiederanbindung Jobaktionen und bietet die explizite Wiederöffnung an.
 Gemeinsames Fenster; Bedienkonsole am PC abdockbar, auf zweiten Monitor verschiebbar und wieder andockbar. Nach Abdocken ist die Konsole auf dem Bildmonitor ausgeblendet; die Bildansicht nutzt die verfügbare Anwendungsfläche. Beide Fenster synchronisieren Anzeigebild, Galeriebild, Auswahl- und Referenzrahmen, Referenzrahmenschalter, Koordinaten, Berechnungsmodus, Parameter, Serie/relativer Zoomfaktor, Jobs und Betriebszustand. Fensterwechsel erzeugt keine Jobs oder Freigaben.
 
 ### R42 – Plattformunterstützung
@@ -161,6 +163,8 @@ Gemeinsames Fenster; Bedienkonsole am PC abdockbar, auf zweiten Monitor verschie
 Windows-PC mit Maus/Tastatur und Mehrmonitorbetrieb; Mac mit Maus/Trackpad/Tastatur; iPad mit Touch und Seitenkonsole. Windows-Verknüpfung startet eigenes Fenster ohne gewöhnliche Adressleiste. iPad Home-Bildschirm. Alle wesentlichen Funktionen auch ohne physische Tastatur. Geeignete lokale Browsereinstellungen speichern; zuletzt verwendetes verfügbares Bild öffnen, sonst Galerie. Keine geräteübergreifende Synchronisation persönlicher Einstellungen.
 
 ### R43 – Verbindungsunterbrechung
+
+Bei unklarem Ausgang einer Joboperation wird der Status lesend abgeglichen. Reload, Wiederanbindung und Wiederherstellung dürfen keine Wiederholung der Schreibanfrage auslösen.
 Serverausfall sichtbar; geladenes Bild und Entwurfsparameter soweit möglich erhalten. Lesende Abfragen automatisch wiederaufnehmen. Schreibende Anfragen niemals ohne erneute ausdrückliche Benutzerhandlung wiederholen. Unklaren Erfolg kenntlich machen und tatsächlichen Bestand nach Wiederverbindung abfragen. Erfolg nur bei Bestätigung oder eindeutigem Zustandsnachweis melden.
 
 ### R44 – Schutz vorhandener Daten

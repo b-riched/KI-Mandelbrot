@@ -412,6 +412,11 @@ def _befehl_pruefe(args) -> int:
                 meldungen.append(f"{bild.ordner.name}: {bild.fehler}")
     for name in sorted(bestand.leere_serien):
         print(f"Leerer Serienordner: {name}")
+    for serie in sorted(bestand.serien - bestand.leere_serien):
+        try:
+            warteschlange.serienraster(werte, serie)
+        except (Eingabefehler, OSError) as fehler:
+            meldungen.append(f"Serie {serie}: {fehler}")
     for name in sorted(bestand.teilreste):
         meldungen.append(f"Temporäres Ergebnis vorhanden: {name}")
     for stand in einstellungen.STAENDE:
@@ -426,6 +431,7 @@ def _befehl_pruefe(args) -> int:
                 try:
                     angaben = jobs.lies(datei)
                     job = jobs.pruefe(angaben, datei.stem, werte)
+                    warteschlange.pruefe_serienraster(werte, job, eigener_job=datei)
                     warteschlange.pruefe_namensraum(
                         werte, job.name, job.serie, eigener_job=datei,
                         eigenes_ergebnis=stand == "fertig",

@@ -387,6 +387,7 @@ def _wiederanlauf(einstellungen: Einstellungen, datei: Path, *, exklusiv: bool) 
     job = jobs.pruefe(jobs.lies(datei), name, einstellungen)
     fertig = _eigenes_endziel(einstellungen, job)
     if not fertig:
+        warteschlange.pruefe_serienraster(einstellungen, job, eigener_job=datei)
         warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=datei)
         teil = warteschlange.teilordner(einstellungen, name)
         if ergebnisse.modus(teil):
@@ -445,6 +446,10 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         protokoll.schreibe(einstellungen, name, "gestartet", zeitpunkt=gestartet)
         angaben = jobs.lies(laeuft)
         job = jobs.pruefe(angaben, name, einstellungen)
+        try:
+            warteschlange.pruefe_serienraster(einstellungen, job, eigener_job=laeuft)
+        except warteschlange.NamensbestandNichtLesbar as fehler:
+            raise JobAblagefehler(f"{name}: Serienbestand nicht sicher prüfbar: {fehler}") from fehler
         if "angelegt" not in angaben:
             angaben["angelegt"] = angelegt_fallback
             jobs.schreibe(laeuft, angaben, zeiten=zeiten)
@@ -470,6 +475,7 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
                 letztes_zeichen = jetzt
 
         roh, glatt, warnungen = berechnen.berechne_bild(job.bild, job.abbruchgrenze, fortschritt)
+        rechenkern_dauer = round(time.perf_counter() - beginn, 1)
         stufen, statistik = bilde_farbstufen(
             roh, job.schwelle, job.max_bereiche, job.abbruchgrenze
         )
@@ -487,6 +493,7 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             "gestartet": protokoll.zeittext(gestartet),
             "fertig": protokoll.zeittext(fertig),
             "rechenzeit_sekunden": dauer,
+            "rechenkern_sekunden": rechenkern_dauer,
             "warnungen": warnungen,
         }
         # Erst vollständig unter einem vorläufigen Namen schreiben, dann

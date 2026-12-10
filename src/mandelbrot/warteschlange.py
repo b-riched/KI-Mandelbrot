@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import ergebnisse, jobs, protokoll
-from .typen import Eingabefehler
+from .typen import Eingabefehler, lies_groesse
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 
 ENDUNG = ".json"
@@ -60,6 +60,82 @@ def jobs_im_stand(einstellungen: Einstellungen, stand: str) -> list[Path]:
         return []
     return sorted(p for p in ordner.iterdir() if p.suffix.casefold() == ENDUNG and
                   (p.is_symlink() or p.is_junction() or p.is_file()))
+
+
+def serienraster(einstellungen: Einstellungen, serie: str, *, eigener_job: Path | None = None) -> tuple[int, int] | None:
+    """Bestimmt das eindeutige Raster aus geplanten, aktiven und publizierten Ergebnissen."""
+    jobs.pruefe_name(serie)
+    schluessel = serie.casefold()
+    geplant = []
+    try:
+        # Vor dem Ergebnisbestand lesen: Beim Abschluss erscheint das Ergebnis,
+        # bevor der aktive Job die Warteschlange verlässt.
+        for stand in ("geplant", "neu", "laeuft"):
+            ordner = einstellungen.ordner_fuer(stand)
+            if not ergebnisse.verzeichnis(ordner):
+                continue
+            for dateipfad in jobs_im_stand(einstellungen, stand):
+                if dateipfad == eigener_job:
+                    continue
+                typ = ergebnisse.modus(dateipfad)
+                if not typ:
+                    continue
+                if not stat.S_ISREG(typ):
+                    raise NamensbestandNichtLesbar("Umgeleitete Jobdatei im Serienbestand.")
+                try:
+                    daten = jobs.lies(dateipfad)
+                except FileNotFoundError:
+                    continue
+                except Eingabefehler:
+                    # Eine syntaktisch ungültige Datei ist kein verbindlicher Job.
+                    continue
+                name = daten.get("serie")
+                if isinstance(name, str) and name.casefold() == schluessel:
+                    geplant.append((dateipfad.stem, daten))
+        bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        if bestand.teilsicht:
+            raise NamensbestandNichtLesbar("Ergebnisbestand für die Rasterprüfung nicht vollständig lesbar.")
+    except OSError as fehler:
+        raise NamensbestandNichtLesbar(str(fehler)) from fehler
+
+    def raster(bild: ergebnisse.Ergebnis) -> tuple[int, int]:
+        r = (bild.beschreibung or {}).get("raster")
+        if (bild.fehler or not isinstance(r, list) or len(r) != 2
+                or not all(type(n) is int and n > 0 for n in r)):
+            raise Eingabefehler(f"Serie '{serie}': Raster von '{bild.ordner.name}' nicht eindeutig.")
+        return r[0], r[1]
+
+    rasterwerte = set()
+    for name, bilder in bestand.bilder.items():
+        for bild in bilder:
+            if (bild.serie or "").casefold() != schluessel:
+                continue
+            if len(bilder) != 1 or name in bestand.konflikte:
+                raise Eingabefehler(f"Serie '{serie}': Ergebnisname mehrdeutig.")
+            rasterwerte.add(raster(bild))
+    for name, daten in geplant:
+        groesse, eltern = daten.get("groesse"), daten.get("elternbild")
+        try:
+            if isinstance(groesse, str) and groesse:
+                rasterwerte.add(lies_groesse(groesse))
+            elif isinstance(eltern, str) and eltern:
+                rasterwerte.add(raster(bestand.aufloesen(eltern)))
+            else:
+                raise Eingabefehler("Bildgröße fehlt.")
+        except (Eingabefehler, ergebnisse.Aufloesungsfehler) as fehler:
+            raise Eingabefehler(f"Serie '{serie}': Raster des Jobs '{name}' nicht eindeutig.") from fehler
+    if len(rasterwerte) > 1:
+        formate = ", ".join(f"{b}x{h}" for b, h in sorted(rasterwerte))
+        raise Eingabefehler(f"Serie '{serie}' enthält widersprüchliche Raster: {formate}.")
+    return next(iter(rasterwerte), None)
+
+
+def pruefe_serienraster(einstellungen: Einstellungen, job: jobs.Job, *, eigener_job: Path | None = None) -> None:
+    if not job.serie:
+        return
+    soll = serienraster(einstellungen, job.serie, eigener_job=eigener_job)
+    if soll and (job.bild.pixel_b, job.bild.pixel_h) != soll:
+        raise Eingabefehler(f"Serie '{job.serie}' verlangt Raster {soll[0]}x{soll[1]}.")
 
 
 def eingereiht_am(job_datei: Path) -> float:

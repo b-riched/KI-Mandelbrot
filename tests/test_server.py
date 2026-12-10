@@ -499,6 +499,7 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/jobs/{name}",
         "/api/jobs/{name}/freigeben",
         "/api/jobs/{name}/verwerfen",
+        "/api/serienraster",
         "/api/validiere-ausschnitt",
         "/api/zustand",
     ]
@@ -512,6 +513,33 @@ def test_unbekannte_adresse_und_falscher_aufruf(seite):
     assert antwort.status_code == 404 and "gibtsnicht" in antwort.json()["fehler"]
     antwort = seite.delete("/api/jobs/gesamt")  # Löschen gibt es in Stufe 3 nicht
     assert antwort.status_code == 405 and list(antwort.json()) == ["fehler"]
+
+
+def test_e47_konkurrierende_serienstarts_reservieren_nur_ein_raster(werte, seite):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    start = Barrier(2)
+    def plane(name, groesse):
+        start.wait(timeout=5)
+        return seite.post("/api/jobs", json={**KLEIN, "name": name, "serie": "Zoom", "groesse": groesse})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        anfragen = [pool.submit(plane, name, groesse) for name, groesse in (("Eins", "48x32"), ("Zwei", "64x48"))]
+        antworten = [a.result(timeout=10) for a in anfragen]
+    assert sorted(a.status_code for a in antworten) == [201, 400]
+    assert len(warteschlange.jobs_im_stand(werte, "geplant")) == 1
+    raster = seite.get("/api/serienraster", params={"serie": "zoom"}).json()["raster"]
+    assert raster in ([48, 32], [64, 48])
+
+
+def test_e49_letztes_veroeffentlichtes_ergebnis_nach_serverneustart(werte, seite):
+    lege_job(werte, "Probe")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    antwort = TestClient(server.erzeuge_app(werte)).get("/api/zustand?details=true").json()
+    assert antwort["letztes_ergebnis"]["name"] == "Probe"
+    dauer = antwort["letztes_ergebnis"]["sekunden"]
+    assert isinstance(dauer, (float, int)) and dauer >= 0
 
 
 def test_server_schreibt_nur_in_geplant_neu_und_ins_protokoll(werte, seite):
