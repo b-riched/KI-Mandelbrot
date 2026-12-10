@@ -312,17 +312,18 @@ def test_schreibfehler_beim_manuellen_einreihen(werte, monkeypatch):
     assert not list(werte.ergebnisse.iterdir())
 
 
-def test_manuell_geplant_und_h10(werte):
+def test_manuell_geplant_und_serienraster(werte):
     import os
 
     lege_ergebnis(werte, "eltern", raster=(64, 48))
-    datei = lege_job(werte, "kind", {**KLEIN, "elternbild": "eltern"}, stand="geplant")
+    lege_job(werte, "Serienbeginn", {**KLEIN, "groesse": "64x48", "serie": "Zoom"}, stand="geplant")
+    datei = lege_job(werte, "kind", {**KLEIN, "elternbild": "eltern", "serie": "Zoom"}, stand="geplant")
     assert arbeiter.arbeite(werte, einmal=True) == 0
     assert datei.is_file()
     os.utime(datei, None)
     warteschlange.verschiebe(werte, "kind", "geplant", "neu")
     assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
-    assert "48x32" in warteschlange.fehlertext_datei(werte, "kind").read_text(encoding="utf-8")
+    assert "64x48" in warteschlange.fehlertext_datei(werte, "kind").read_text(encoding="utf-8")
     assert "freigegeben" not in ereignisse(werte, "kind")
 
 

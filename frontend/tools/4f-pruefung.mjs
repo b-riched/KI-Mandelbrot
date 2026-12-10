@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 const [exe, profil, origin, signal, bestand] = process.argv.slice(2);
-const lauf = spawn(exe, ['--headless=new', '--no-first-run', '--disable-background-networking',
+const sichtbarStart = process.env.MM_BROWSER_SICHTBAR === '1';
+const lauf = spawn(exe, [...(sichtbarStart ? [] : ['--headless=new']), '--no-first-run', '--disable-background-networking',
   '--disable-component-update', '--disable-sync', '--remote-debugging-port=0',
-  `--user-data-dir=${profil}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+  `--user-data-dir=${profil}`, 'about:blank'], { windowsHide: !sichtbarStart, stdio: 'ignore' });
 
 async function warte(test, ms = 15000) {
   const ende = performance.now() + ms;
@@ -50,7 +51,7 @@ async function verbinde(adresse) {
   };
 }
 
-let page, browser, zweiterClient;
+let page, browser, zweiterClient, konsolenClient;
 try {
   const port = await warte(async () => (await readFile(join(profil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
   const devtools = `http://127.0.0.1:${port}/json`;
@@ -61,7 +62,7 @@ try {
   page = await verbinde(ziele.find(z => z.type === 'page').webSocketDebuggerUrl);
   const cdp = (method, params) => page.frage(method, params);
   async function dom(expression) {
-    const ergebnis = await cdp('Runtime.evaluate', { expression, returnByValue: true });
+    const ergebnis = await cdp('Runtime.evaluate', { expression, returnByValue: true, userGesture: true });
     if (ergebnis.exceptionDetails) throw new Error(ergebnis.exceptionDetails.text);
     return ergebnis.result.value;
   }
@@ -263,7 +264,38 @@ try {
   await feld('abbruchgrenze','50');
   await knopf('job-planen');
   await warte(() => dom(zeile('GeometrieTief') + "?.textContent.includes('Geplant')"));
-  await aktion('GeometrieTief','Starten');
+  await dom('window.openVorher=window.open; window.open=()=>null');
+  await knopf('fenster-schalter');
+  assert.match(await dom("document.querySelector('#fensterstatus').textContent"), /Popup blockiert/);
+  assert.ok(await dom("!!document.querySelector('main > .konsole')"));
+  await dom('window.open=window.openVorher');
+  await knopf('fenster-schalter');
+  const popup = await warte(async () => (await fetch(devtools + '/list').then(r => r.json()))
+    .find(z => z.type === 'page' && z.url.includes('rolle=konsole')));
+  konsolenClient = await verbinde(popup.webSocketDebuggerUrl);
+  const konsolenDom = async expression => {
+    const r = await konsolenClient.frage('Runtime.evaluate', { expression, returnByValue: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.text);
+    return r.result.value;
+  };
+  await warte(() => konsolenDom("!document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
+  assert.ok(await dom("!document.querySelector('main > .konsole')"));
+  assert.equal(await zweiterStatus("document.body.classList.contains('abgedockt')"), false);
+  await konsolenClient.frage('Page.reload');
+  await warte(() => konsolenDom("!document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
+  await konsolenDom(`[...${zeile('GeometrieTief')}.querySelectorAll('button')]
+    .find(b=>b.textContent==='Starten').click(); true`);
+  await warte(async () => (await fetch(origin + '/api/jobs/GeometrieTief').then(r => r.json())).stand === 'neu');
+  await cdp('Page.reload');
+  await warte(() => konsolenDom("!document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
+  await warte(() => dom("document.body.classList.contains('abgedockt')"));
+  await warte(async () => await bild() === 'TiefEltern');
+  await konsolenClient.frage('Page.close');
+  await warte(() => dom("!!document.querySelector('main > .konsole')"));
+  await knopf('bild-vollbild');
+  assert.ok(await dom("document.querySelector('.ansicht').classList.contains('bild-vollbild')"));
+  await dom("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+  assert.ok(await dom("!document.querySelector('.ansicht').classList.contains('bild-vollbild')"));
   await karte('Eltern', 'dblclick');
   await warte(() => dom("document.querySelector('#bildname').textContent === 'Eltern' && !document.querySelector('#auswahl-bedienung').disabled"));
   await writeFile(signal, '', { flag: 'wx' });
@@ -420,6 +452,7 @@ try {
   if (browser) await browser.frage('Browser.close').catch(() => undefined);
   page?.schliesse();
   zweiterClient?.schliesse();
+  konsolenClient?.schliesse();
   browser?.schliesse();
   if (lauf.exitCode === null) lauf.kill();
 }

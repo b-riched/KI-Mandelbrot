@@ -803,7 +803,7 @@ def test_nur_geplante_jobs_freigeben(werte, seite, stand):
 
 def test_freigabe_prueft_erneut(werte, seite):
     eltern = lege_ergebnis(werte, "eltern", raster=(48, 32))
-    assert seite.post("/api/jobs", json={**KLEIN, "name": "kind", "elternbild": "eltern"}).status_code == 201
+    assert seite.post("/api/jobs", json={**KLEIN, "name": "kind", "elternbild": "eltern", "serie": "Zoom"}).status_code == 201
     lauf = eltern / "lauf.json"
     beschreibung = json.loads(lauf.read_text(encoding="utf-8"))
     lauf.write_text(json.dumps({**beschreibung, "raster": [64, 48]}), encoding="utf-8")
@@ -812,9 +812,10 @@ def test_freigabe_prueft_erneut(werte, seite):
     assert warteschlange.stand_von(werte, "kind") == "geplant"
     eltern.rename(werte.projektordner / "vorheriges-elternbild")
     lege_ergebnis(werte, "eltern", raster=(64, 48))
+    lege_job(werte, "anderes-raster", {**KLEIN, "groesse": "64x48", "serie": "Zoom"}, stand="geplant")
     antwort = seite.post("/api/jobs/kind/freigeben")
     assert antwort.status_code == 400
-    assert "48x32" in antwort.json()["fehler"] and "64x48" in antwort.json()["fehler"]
+    assert "Zoom" in antwort.json()["fehler"] and "64x48" in antwort.json()["fehler"]
     assert warteschlange.stand_von(werte, "kind") == "geplant"
 
 

@@ -172,21 +172,15 @@ def test_beschaedigtes_elternraster(werte):
     ("hd", (1280, 720)), ("ipad", (2360, 1640)), ("1920x1081", (1920, 1081)),
     (None, (1920, 1080)),
 ])
-def test_3c08_h10(werte, groesse, raster):
+def test_e47_kindbild_ohne_serie_kann_raster_frei_waehlen(werte, groesse, raster):
     lege_ergebnis(werte, "eltern-fullhd", raster=(1920, 1080))
     angaben = dict(KLEIN, elternbild="eltern-fullhd")
     if groesse is None:
         angaben.pop("groesse")
     else:
         angaben["groesse"] = groesse
-    if groesse in ("ipad", "1920x1081"):
-        with pytest.raises(Eingabefehler) as fehler:
-            jobs.pruefe(angaben, "kind", werte)
-        assert f"{raster[0]}x{raster[1]}" in str(fehler.value)
-        assert "1920x1080" in str(fehler.value)
-    else:
-        bild = jobs.pruefe(angaben, "kind", werte).bild
-        assert (bild.pixel_b, bild.pixel_h) == raster
+    bild = jobs.pruefe(angaben, "kind", werte).bild
+    assert (bild.pixel_b, bild.pixel_h) == raster
 
 
 def test_3c08_freie_groesse_ohne_eltern(werte):
