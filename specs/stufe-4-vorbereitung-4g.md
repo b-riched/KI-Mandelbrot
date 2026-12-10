@@ -51,3 +51,76 @@ Die Projektleitung beobachtete, dass die Meldung zur Unterschreitung der numeris
 **E52 – Verzweigte Serien und Wiederverwendung von Schlüsselbildern (in oder vor Stufe 6).** Ein neuer Videopfad kann an einem geeigneten Zwischenbild abzweigen, beispielsweise zu einem „Spiralnebel“. Mehrere Pfade dürfen gemeinsame vorhandene Schlüsselbilder rasterkonsistent verwenden. Sie berechnen oder duplizieren diese physisch nicht. Der ursprüngliche Pfad und die globale Identität jedes Bildes bleiben erhalten. Bildgenealogie, physische Ergebnisablage und logische Pfade sind getrennte Konzepte. Die vorhandene Genealogie soll verwendet werden, soweit sie dafür geeignet ist. Datenrepräsentation und Bedienung bleiben zu entscheiden. Diese Vormerkung führt keine Datenbank, kein Manifest und keine zusätzliche persistente Verwaltung ein.
 
 **PI01 – Mandelbrot CPU-/GPU-Performancebenchmark.** Eigenständige spätere Projektidee für einen reproduzierbaren Benchmark definierter Ausschnitte. Gegenstände sind unterschiedliche Iterationslasten und Rasterauflösungen, tiefe Zoomstufen, CPU-/GPU-Leistung und numerische Übereinstimmung, Qualität und Effizienz der Grafikkarteneinbindung, Übertragungs- und Aufbereitungsaufwand sowie optional Energieeffizienz. E49 liefert eine Grundlage für Laufzeitmessungen. PI01 ist außerhalb von Stufe 4 vorgesehen.
+
+
+## 4-G – Konkretisierung des Fenster- und Plattformkonzepts (10.12.2026)
+
+Diese Ergänzung beschreibt den abgestimmten Zielumfang, nicht den ausgelieferten Stand. Sie konkretisiert R41–R43. Die Design-Studie entscheidet über die technische Machbarkeit und den endgültigen Umfang; keine Produktimplementierung vor gesonderter Freigabe. Bei Widersprüchen zu bisherigen Regeln die betroffenen Stellen vor Implementierung konsistent nachführen. Leitlinie: persönlicher Gebrauch, möglichst wenig Infrastruktur, Bestandsschutz und mathematische Korrektheit vor Komfort.
+
+### G-A – Fenster und Bedienung
+
+| ID | Ziel |
+| --- | --- |
+| 4G-G01 | Eine Sitzung umfasst ein Bildfenster und höchstens eine abgedockte Konsole. Unabhängige Sitzungen bleiben getrennt. |
+| 4G-G02 | Bildname, Grenzen, Einpassen, Originalgröße, Zoom +/−, Auswahl- und Referenzrahmen sowie Genealogiezeile bleiben im Bildfenster. |
+| 4G-G03 | Abdocken und Andocken ohne fachlichen Zustandsverlust; integrierte Konsole erst nach erfolgreicher Verbindung ausblenden; bei blockiertem Popup erhalten. |
+| 4G-G04 | Rahmenloses Vollbild: Bild einpassen, Seitenverhältnis erhalten, Bedienelemente und Rahmen zunächst ausblenden; Rahmen per Tastatur wieder zuschaltbar. Konsole bleibt nutzbar soweit Plattform erlaubt. Rückkehr stellt vorherige Ansicht wieder her. |
+| 4G-G05 | Keine aufwendige Speicherung von Fensterposition, Größe oder Monitor. Start integriert genügt. |
+| 4G-G06 | Abgedockte Konsole zweispaltig: links API-Link, Ausschnitt, Job-Konsole, Arbeiter/Warteschlange und Historie; rechts Galerie mit Filtern und Markierungen. |
+| 4G-G07 | Unabhängige vertikale Scrollbereiche; Aktualisierung soll Position nicht unnötig ändern. |
+| 4G-G08 | Veränderbare Spaltenbreiten optional, wenn einfach; Mindestbreite und lokale Speicherung erwünscht. |
+| 4G-G09 | Späterer Farbmanager gehört in die Bedienkonsole; keine Implementierung in 4-G. |
+| 4G-G10 | Abdocken unter Windows und macOS unabhängig von Bildschirmgröße; Anwender entscheidet. iPad integriert. |
+| 4G-G11 | Separate Schaltfläche Bild öffnen entfällt; Doppelklick/-tap bleibt, Enter als tastaturzugängliche Alternative. |
+
+### Tastatur
+
+4G-G12–G20: Alle Funktionen des Bildbetrachters sind auch über Tastatur erreichbar; Belegung möglichst einheitlich auf Windows/macOS/iPad mit Tastatur, Tooltips und Hilfe. Eingabefelder und native Steuerelemente nicht stören, keine globalen Jobmutationskürzel. Konsole vollständig per Fokusnavigation und Aktivierung bedienbar. Folgende Belegung ist Zielvorschlag, F/F11/Esc ausdrücklich abgestimmt:
+
+| Taste | Funktion |
+| --- | --- |
+| F / F11 | Full Screen aktivieren |
+| Esc / F11 | Full Screen verlassen |
+| E / O | Einpassen / Originalgröße |
+| + / − | Ansichtszoom |
+| Pfeile | Bild verschieben |
+| A / R | Auswahl-/Referenzrahmen umschalten |
+| Shift + Pfeile | Auswahlrahmen verschieben |
+| Shift + Plus/Minus | Auswahlrahmen skalieren; alternatives konfliktfreies Kürzel falls Layout problematisch |
+| P / K | Elternbild / Kindbildauswahl |
+| Enter | Ausgewähltes Galeriebild öffnen, sofern kein anderes fokussiertes Steuerelement |
+| Page Up / Page Down | Vorheriges/nächstes Bild der gefilterten sortierten Galerie |
+| D / B | Ab-/Andocken / Konsole anzeigen |
+| ? | Tastaturhilfe |
+
+F11 kann vom Browser/OS reserviert sein; tatsächliche Grenzen nachweisen, F und Esc als zuverlässige Alternativen. Kein Erzwingen oder Umgehen von Browserrechten. Bildansicht und mathematische Auswahl bleiben getrennt. Keine Änderung der Auswahl durch bloße Ansichtsnavigation. Bei mehreren Kindbildern explizite Auswahl.
+
+### G-B – Kommunikation und Aufwand
+
+- 4G-G21: Variante B: Konsole bleibt bei geschlossenem Bildfenster offen, bietet explizites Wiederöffnen. Schreibende Aktionen bei fehlender eindeutiger Verbindung sperren. Kein automatischer Wechsel des Zustandsinhabers; Wiederanbindung nur eindeutig, sonst integriert neu beginnen. Laufende Serverjobs unberührt.
+- 4G-G22–G24: Clientseitige Kommunikation, ein maßgeblicher Zustandsinhaber pro Sitzung (Vorschlag Hauptfenster); kompakte Zustandsnachrichten statt verteilter Datenhaltung. Bildidentitäten, Ausschnitt, Rahmen, Berechnungsmodus, Parameter, Serie, Jobentwurf und Validierung synchronisieren. Pan/Zoom, Full Screen, Scrollposition und Spaltenbreiten sind Darstellungszustände. Jobbestand und Arbeiterstatus kommen vom Server. Direkte Nachrichten mit eindeutiger Sitzung, Origin-/Quellprüfung und geordnetem Zustand; keine Rückkopplung, keine Bilddatenübertragung. Synchronisation nach Abschluss der Geste genügt, kontinuierliche gedrosselte Anzeige nur wenn einfach und flüssig.
+- 4G-G25/G30: Nach Reload zuletzt geöffnetes Anzeigebild und ausgewähltes Galeriebild samt Markierungen wiederherstellen, sofern verfügbar; Jobzustand frisch vom Server lesen. Bestehende E25-Wiederherstellung beibehalten, soweit möglich; keine neue geräteübergreifende Persistenz. Konsole bei Reload möglichst wieder anbinden; bei fehlender Verbindung klarer Hinweis und integrierter Rückfall. 
+- 4G-G26: Höchstens eine Ausführung je ausdrücklicher Jobaktion; bestehende Revisionen und Servervalidierung erhalten. Bei unklarem Ausgang lesend abgleichen, niemals automatisch erneut schreiben. Fensteraktionen und Wiederherstellung erzeugen keine Jobs.
+- 4G-G27: Neue Ergebnisse erscheinen ohne ungefragten Bildwechsel, Fokuswechsel oder Änderung des Entwurfs. Automatisches Öffnen neuer Ergebnisse nicht vorgesehen.
+- 4G-G28: Mehrere unabhängige Clients bevorzugt erhalten, endgültige Entscheidung nach Design-Studie. Kein serverseitiger Sitzungsmanager, zusätzlicher Server, WebSocket-Dienst, Broker, Datenbank oder geräteübergreifende Synchronisation. Ein Job-Server, ein Arbeiter, Dateiablage bleiben bestehen. Bei unverhältnismäßigem Aufwand zuerst Komfort reduzieren; Einschränkung des Mehrclientbetriebs nur nach Entscheidung der Projektleitung.
+- 4G-G29: Maus-, Scroll- und Klickbedienung möglichst ohne zusätzlichen Aktivierungsklick. Nur ein Fenster hat Betriebssystem-Tastaturfokus; kein Anspruch auf gleichzeitigen Tastaturfokus. Keine ungefragte Fokusübernahme durch Aktualisierung.
+
+### G-C – Plattform
+
+| ID | Ziel |
+| --- | --- |
+| 4G-G31 | Maus, Trackpad, Tastatur, Touch entsprechend verfügbarer Eingabegeräte einschließlich iPad mit externer Tastatur/Trackpad; integrierte Touch-Bedienung erhalten. |
+| 4G-G32 | Windows-Desktoplinks für betrieblichen Start von Server/Arbeiter (gemeinsam und bei Bedarf einzeln); Status und kontrolliertes Beenden nur soweit vorhandene CLI und sicherer Prozessbezug es erlauben. Keine neue Prozesssteuerungsarchitektur; Demo und Produktivbetrieb strikt unterscheiden. Client im gewöhnlichen Browser genügt; Browserlinks Anwender. Native Win-App erst nach Studie neu bewerten, derzeit nicht vorgesehen. |
+| 4G-G33 | Mac-Plattformprüfung durch Kollegen der Projektleitung, einschließlich Browser, Tastatur, Trackpad, Abdocken, Andocken, Full Screen, Reload und sofern vorhanden zweiter Monitor. |
+| 4G-G34 | Schließen der Clients beendet weder Server noch Arbeiter. |
+| 4G-G35 | HTTP-Heimnetz bleibt Grundlage; keine zusätzliche Infrastruktur, keine öffentliche Freigabe. iPad-Home-Bildschirm-Verknüpfungen und Browserwahl durch Anwender; geeignete Seiteneigenschaften und Icons bereitstellen. |
+| 4G-G36 | Einheitliches Icon auf Basis des von der Projektleitung akzeptierten grafisch bearbeiteten Mandelbrot-Motivs (kein mathematischer Prüfnachweis). Vorlage separat übergeben; Miniaturwirkung bei 16/32/48 Pixeln prüfen, bei Bedarf Ersatzmotiv. ICO, Favicon und geeignete Apple-/Web-Icons ableiten. |
+| 4G-G37 | Konsole beim Abdocken sichtbar im Vordergrund, möglichst rechts und unten gegenüber Bildfenster versetzt und überragend, sofern Platz und Browser es erlauben. Kein dauerhaftes Always-on-top, keine automatische Monitorzuordnung; freie manuelle Positionierung. |
+
+E53 – VPN-Fernzugriff perspektivisch, keine VPN-Implementierung oder Internetfreigabe in 4-G; Sicherheitsprüfung vor Nutzung. E54 – Serverkonsole renovieren und funktional erweitern, gesondert diskutieren und spezifizieren; keine Vorwegnahme in 4-G.
+
+### G-D/G-E – Umsetzung und Prüfung
+
+E47–E49/E51 oben bleiben verbindliche fachliche Ziele des späteren Implementierungsauftrags. E47 serverseitig bei Anlage, Freigabe, Arbeiteraufnahme und lesender Bestandsprüfung konsistent gegen Ergebnisse und relevante geplante/aktive Jobs prüfen; konkurrierende Serienstarts dürfen nicht widersprüchliche Raster etablieren. Bei fehlender eindeutiger Bestandsinformation betroffene Operation sicher sperren. E49 bestehende Zeitfeldsemantik nicht stillschweigend umdeuten; eigentliche Rechenzeit eindeutig abgrenzen, Altwerte korrekt kennzeichnen, letztes veröffentlichtes Ergebnis serverweit auch nach Neustart bestimmbar. E51 nur Darstellung/Text, keine Änderung der numerischen Schwellen. 
+
+Vor Produktimplementierung kleine Design-Studie gemäß [Arbeitsauftrag](../docs/stufe-4/auftrag-4g-designstudie.md), danach Entscheidung/Freigabe der Projektleitung und Berücksichtigung der unabhängigen V&V. Spätere Nachweise: Fensterpaar plus unabhängiger Client, Fokus, Reload/Schließen, blockierte Popups, Vollbild und Tastatur, Spalten/Scrollen, keine doppelten Mutationen, Serienkonflikte und Rasterwechsel, Zeitmessung und Meldung, Genauigkeitsdarstellung, vollständige betroffene Regression. D20–D22, E21 und E22 bleiben offen; reale Mac-/iPad-Prüfung nicht durch Emulation ersetzen. E45 bei jedem neuen regulären Build beachten.
