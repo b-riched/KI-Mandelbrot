@@ -114,6 +114,7 @@ export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage
   let peer: Window | null = hash.get('rolle') === 'bild' ? window.opener : null;
   let letzteAntwort = performance.now();
   let abgedockt = false;
+  let montiertIn: Document | undefined;
 
   function andocken(meldung: string, schliessen = false): void {
     if (abgedockt) {
@@ -140,9 +141,23 @@ export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage
     if (quelle !== peer) return;
     if (typ === 'andocken') { andocken('Konsole angedockt.', true); return; }
     if (typ !== 'hallo') return;
-    const haupt = peer.document.querySelector('body.konsolenfenster main');
+    let partnerDokument;
+    try { partnerDokument = peer.document; } catch { return; }
+    const haupt = partnerDokument.querySelector('body.konsolenfenster main');
     if (!haupt) return;
     letzteAntwort = performance.now();
+    if (montiertIn !== partnerDokument) {
+      montiertIn = partnerDokument;
+      peer.addEventListener('pagehide', () => {
+        if (konsole.ownerDocument === partnerDokument) {
+          // Vor dem Abbau des Popup-Dokuments zurücknehmen. Der Besitzer
+          // behält die bestehenden DOM-Knoten und Ereignisbindungen.
+          anker.before(konsole);
+          abgedockt = false;
+          document.body.classList.remove('abgedockt');
+        }
+      }, { once: true });
+    }
     if (konsole.parentNode !== haupt) haupt.replaceChildren(konsole);
     const version = peer.document.getElementById('programmversion');
     if (version) version.textContent = element('programmversion').textContent;
