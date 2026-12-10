@@ -440,6 +440,43 @@ Originale sowie Job- und Ergebnisdaten bleiben bei diesen Bedienhandlungen
 unverändert. Die [4-E-Prüfungen](stufe-4/implementierungsnachweis-4e.md)
 beschreiben Großbild- und Gestenprüfung sowie die offenen Geräteprüfungen.
 
+### Zwei Fenster, Zielraster und letzter Job (4-G-Prüfstand)
+
+Der MandelManager startet integriert. **Konsole abdocken** öffnet die
+zweispaltige Bedienkonsole. Links stehen Ausschnitt und Jobbedienung,
+rechts die Galerie. Beide Spalten lassen sich getrennt scrollen.
+**Konsole andocken** oder das Schließen der Konsole stellt die integrierte
+Ansicht wieder her. Bei blockierten Popups bleibt sie verfügbar. Wenn das
+Bildfenster geschlossen wird, sind Jobaktionen gesperrt. Über
+**Bildfenster öffnen** stellt die Konsole die Verbindung ausdrücklich
+wieder her.
+
+Ein Bild in der Galerie per Doppelklick, Doppeltap oder Enter öffnen.
+Die Bildansicht bietet **Bildvollbild** über F und die Rückkehr über Esc.
+F11 bleibt Browser-Vollbild. Das Fragezeichen öffnet die Tastaturhilfe.
+Mausrad, Touch- und Trackpad-Bedienung entsprechen der Bildansicht.
+
+Das Zielraster kann aus den Vorgaben gewählt oder als Breite × Höhe in
+Pixeln eingegeben werden. Ein geändertes Seitenverhältnis ändert die
+Rahmenhöhe, während mathematischer Mittelpunkt und Breite erhalten
+bleiben. Bei einer bestehenden Serie bleibt ihr verbindliches Raster
+gesperrt. Ein angezeigter Serienkonflikt muss vor der Jobanlage geklärt
+werden. Bild- oder Jobdateien werden dadurch nicht angepasst.
+
+Unter **Arbeiter und Warteschlange** erscheint das zuletzt fertiggestellte
+Ergebnis mit der gemessenen Rechenkernzeit, sofern diese vorliegt. Für
+ältere Ergebnisse mit einem anders abgegrenzten Zeitwert erscheint
+„Rechenzeit unbekannt“. Die Genauigkeitsmeldung kennzeichnet, ob eine
+Berechnung mit eingeschränkter Genauigkeit zulässig ist oder abgelehnt
+wird.
+
+Für Windows-Startverknüpfungen kann `tools/erstelle-mandelmanager-links.ps1`
+mit dem freigegebenen Projektordner, der zugehörigen `python.exe`, der
+installierten `mandelmanager.ico`, einem vorhandenen Zielordner und einer
+eindeutigen Umgebungsbezeichnung ausgeführt werden. Die drei
+Verknüpfungen starten gemeinsam oder getrennt über die vorhandene CLI.
+Strg+C beendet den jeweiligen Start aus seinem Konsolenfenster.
+
 ### Ergebnisablage und Jobrevision ab Stufe 4
 
 Für eine isolierte Installation den Entwicklungsbranch auschecken, Python ab

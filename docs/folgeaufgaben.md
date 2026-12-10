@@ -49,11 +49,11 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 | E37 | Kontrast des Referenzmarkers bei Bedarf erneut behandeln. |
 | E45 | Zentrale Versionsquelle und Build-Kennung umgesetzt und geprüft. Anzeige von 0.3.6 persönlich bestätigt. Unabhängige V&V ausstehend. |
 | E46 | Markierung des Anzeigebildes umgesetzt, automatisiert geprüft und einschließlich unabhängiger Clientzustände persönlich begutachtet. Unabhängige V&V ausstehend. |
-| E47 | Serienbezogene Rasterintegrität beschlossen. Umsetzung in 4-G. |
-| E48 | Zielraster und Wirkung auf den Auswahlrahmen beschlossen. Umsetzung in 4-G. |
-| E49 | Gemeinsame Anzeige des letzten fertigen Ergebnisses mit Rechenzeit beschlossen. Umsetzung in 4-G. |
+| E47 | Serienbezogene Rasterintegrität im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
+| E48 | Zielraster und Wirkung auf den Auswahlrahmen im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
+| E49 | Gemeinsame Anzeige des letzten fertigen Ergebnisses mit Rechenkernzeit im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
 | E50 | Numerische Artefakte bei höherer Farbauflösung in 5a/5b erneut prüfen. |
-| E51 | Hellrote Genauigkeitsmeldung mit festgelegtem Beginn beschlossen. Umsetzung in 4-G. |
+| E51 | Hellrote Genauigkeitsmeldung mit festgelegtem Beginn im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
 | E52 | Verzweigte Pfade und Wiederverwendung von Schlüsselbildern in oder vor Stufe 6 konzipieren. |
 | PI01 | Eigenständige spätere Projektidee für einen CPU-/GPU-Benchmark außerhalb von Stufe 4. |
 | D20 | Galerie-Performance auf SMB ausstehend. Lokale Teilergebnisse sind dokumentiert. |
@@ -61,7 +61,7 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 | D22 | Formelle Touch-Performance-Prüfung ausstehend. |
 | E53 | VPN-Fernzugriff perspektivisch; Sicherheitsprüfung vor Nutzung, keine zusätzliche Infrastruktur in 4-G. |
 | E54 | Serverkonsole renovieren und funktional erweitern; separate spätere Spezifikation. |
-| 4-G | Fenster- und Plattformkonzept konkretisiert; [Design-Studie persönlich begutachtet](stufe-4/designstudie-4g-begutachtung.md); Web-App/Mehrclientbetrieb beibehalten. Isolierter regulärer Implementierungsbeginn parallel zur V&V freigegeben; V&V-Auswertung und Abschluss ausstehend. |
+| 4-G | [Isolierter Prüfstand](stufe-4/umsetzung-4g.md) für Fensterbetrieb und Plattformintegration. Persönliche Begutachtung, Gerätenachweise und V&V-Auswertung vor Abschluss ausstehend. |
 | 4-H | Gesamtintegration und Abnahmevorbereitung ausstehend. |
 
 [Fachentscheidungen E47–E52 und PI01](../specs/stufe-4-vorbereitung-4g.md) · [Fortlaufende Performance-Begutachtung](projektstatus.md#fortlaufende-performance-begutachtung)

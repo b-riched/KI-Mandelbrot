@@ -8,6 +8,7 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 - [Arbeitsauftrag 4-G – kompakte Design-Studie](stufe-4/auftrag-4g-designstudie.md)
 - [Design-Studie 4-G – persönliche Begutachtung und Architekturentscheidung](stufe-4/designstudie-4g-begutachtung.md)
 - [Regulärer Arbeitsauftrag 4-G](stufe-4/auftrag-4g-implementierung.md)
+- [Isolierter 4-G-Prüfstand, Nachweise und Begutachtung](stufe-4/umsetzung-4g.md)
 
 - [Konsolidierter V&V-Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
 - [Konsolidierte Übergabe zur unabhängigen Nachprüfung](stufe-4/vv-uebergabe-konsolidiert.md)
