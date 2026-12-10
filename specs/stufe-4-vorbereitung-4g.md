@@ -79,8 +79,9 @@ Diese Ergänzung beschreibt den abgestimmten Zielumfang, nicht den ausgelieferte
 
 | Taste | Funktion |
 | --- | --- |
-| F / F11 | Full Screen aktivieren |
-| Esc / F11 | Full Screen verlassen |
+| F | Bildvollbild aktivieren |
+| Esc | Bildvollbild verlassen |
+| F11 | Natives Browser-Fenstervollbild ein-/ausschalten; Bedienelemente bleiben sichtbar |
 | E / O | Einpassen / Originalgröße |
 | + / − | Ansichtszoom |
 | Pfeile | Bild verschieben |
@@ -93,7 +94,7 @@ Diese Ergänzung beschreibt den abgestimmten Zielumfang, nicht den ausgelieferte
 | D / B | Ab-/Andocken / Konsole anzeigen |
 | ? | Tastaturhilfe |
 
-F11 kann vom Browser/OS reserviert sein; tatsächliche Grenzen nachweisen, F und Esc als zuverlässige Alternativen. Kein Erzwingen oder Umgehen von Browserrechten. Bildansicht und mathematische Auswahl bleiben getrennt. Keine Änderung der Auswahl durch bloße Ansichtsnavigation. Bei mehreren Kindbildern explizite Auswahl.
+F11 behält ausdrücklich seine native Browserfunktion; kein Override. Bildvollbild und Fenstervollbild sind unterschiedliche gewünschte Funktionen. Kein Erzwingen oder Umgehen von Browserrechten. Bildansicht und mathematische Auswahl bleiben getrennt. Keine Änderung der Auswahl durch bloße Ansichtsnavigation. Bei mehreren Kindbildern explizite Auswahl.
 
 ### G-B – Kommunikation und Aufwand
 
@@ -124,3 +125,7 @@ E53 – VPN-Fernzugriff perspektivisch, keine VPN-Implementierung oder Internetf
 E47–E49/E51 oben bleiben verbindliche fachliche Ziele des späteren Implementierungsauftrags. E47 serverseitig bei Anlage, Freigabe, Arbeiteraufnahme und lesender Bestandsprüfung konsistent gegen Ergebnisse und relevante geplante/aktive Jobs prüfen; konkurrierende Serienstarts dürfen nicht widersprüchliche Raster etablieren. Bei fehlender eindeutiger Bestandsinformation betroffene Operation sicher sperren. E49 bestehende Zeitfeldsemantik nicht stillschweigend umdeuten; eigentliche Rechenzeit eindeutig abgrenzen, Altwerte korrekt kennzeichnen, letztes veröffentlichtes Ergebnis serverweit auch nach Neustart bestimmbar. E51 nur Darstellung/Text, keine Änderung der numerischen Schwellen. 
 
 Vor Produktimplementierung kleine Design-Studie gemäß [Arbeitsauftrag](../docs/stufe-4/auftrag-4g-designstudie.md), danach Entscheidung/Freigabe der Projektleitung und Berücksichtigung der unabhängigen V&V. Spätere Nachweise: Fensterpaar plus unabhängiger Client, Fokus, Reload/Schließen, blockierte Popups, Vollbild und Tastatur, Spalten/Scrollen, keine doppelten Mutationen, Serienkonflikte und Rasterwechsel, Zeitmessung und Meldung, Genauigkeitsdarstellung, vollständige betroffene Regression. D20–D22, E21 und E22 bleiben offen; reale Mac-/iPad-Prüfung nicht durch Emulation ersetzen. E45 bei jedem neuen regulären Build beachten.
+
+### Entscheidung nach Design-Studie (10.12.2026)
+
+[Persönliche Begutachtung und Architekturentscheidung](../docs/stufe-4/designstudie-4g-begutachtung.md): Web-App und Mehrclientbetrieb verbindlich beibehalten, kein nativer Windows-Client. Die Studie war im berichteten Umfang erfolgreich; keine weitere Prototypiteration. 4G-G28 ist damit entschieden. Initialer Fensterversatz bleibt Best-Effort; Mausradzoom und bestehende Gesten erhalten. F/Esc für Bildvollbild, F11 für natives Fenstervollbild. localhost-Erreichbarkeit und zeitweilige Browserstörung im regulären Auftrag berücksichtigen. Keine zusätzliche Infrastruktur. Produktimplementierung erst nach Auswertung der unabhängigen V&V und gesondertem Auftrag.
