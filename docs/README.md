@@ -4,6 +4,9 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 
 ## Aktuelle Dokumente
 
+- [Konkretisierte Fachentscheidungen 4-G](../specs/stufe-4-vorbereitung-4g.md)
+- [Arbeitsauftrag 4-G – kompakte Design-Studie](stufe-4/auftrag-4g-designstudie.md)
+
 - [Konsolidierter V&V-Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
 - [Konsolidierte Übergabe zur unabhängigen Nachprüfung](stufe-4/vv-uebergabe-konsolidiert.md)
 - [Aktuelle V&V-Übergabe vor 4-G](stufe-4/vv-uebergabe-vor-4g.md)
