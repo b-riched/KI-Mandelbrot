@@ -220,6 +220,8 @@ try {
     button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1,
     clickCount: type === 'mouseMoved' ? 0 : 1 });
   const drag = async (x,y,dx,dy) => {
+    assert.ok(await dom(`document.elementFromPoint(${x},${y})?.tagName === 'CANVAS'`));
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 });
     await maus('mousePressed',x,y);
     await maus('mouseMoved',x+dx,y+dy);
     await maus('mouseReleased',x+dx,y+dy);
@@ -249,7 +251,8 @@ try {
   const [cx, cy] = await zeichenmitte();
   await drag(cx,cy+32,0,-32);
   await warteKoordinate(0);
-  await drag(cx,cy,0,-32);
+  const [mitteX, mitteY] = await zeichenmitte();
+  await drag(mitteX,mitteY,0,-32);
   await planeGeometrie('GeometrieOben',.2);
   await knopf('fit');
   await karte('TiefEltern', 'dblclick');
@@ -314,8 +317,15 @@ try {
   }
   await warte(() => zweiterStatus(`${zeile('ProbeFrei')}?.textContent.includes('Fertig')`));
   const ergebnisZeile = "document.querySelector('#letztes-ergebnis').textContent";
-  await warte(async () => /GeometrieTief.*\d,\d s/.test(await dom(ergebnisZeile)));
-  await warte(async () => await zweiterStatus(ergebnisZeile) === await dom(ergebnisZeile));
+  const ergebnis = await warte(async () => {
+    const { letztes_ergebnis } = await fetch(origin + '/api/zustand?details=true').then(r => r.json());
+    return letztes_ergebnis?.name === 'GeometrieTief' && letztes_ergebnis;
+  });
+  assert.ok(ergebnis.sekunden >= 0);
+  const zeit = ergebnis.sekunden.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const ergebnistext = `Ergebnis: GeometrieTief berechnet (${zeit} s)`;
+  await warte(async () => await dom(ergebnisZeile) === ergebnistext);
+  await warte(async () => await zweiterStatus(ergebnisZeile) === ergebnistext);
   await cdp('Page.bringToFront');
   await knopf('original');
   await dom(`(() => {
@@ -337,11 +347,11 @@ try {
   for (const [name, delta] of [['GeometrieUnten',32], ['GeometrieOben',-32]]) {
     await dom('window.referenzProbe = undefined');
     await warte(async () => { await karte(name,'click'); return true; });
-    const punkte = await warte(cyan);
-    for (const [x,y] of punkte) {
-      assert.ok(Math.abs(Math.abs(x)-8)<.01 && Math.abs(Math.abs(y-delta)-8)<.01,
-        JSON.stringify({name,punkte}));
-    }
+    await warte(async () => {
+      const punkte = await cyan();
+      return punkte && punkte.every(([x,y]) =>
+        Math.abs(Math.abs(x)-8)<.01 && Math.abs(Math.abs(y-delta)-8)<.01);
+    });
   }
   await knopf('fit');
 
@@ -412,16 +422,27 @@ try {
   await warte(() => dom("document.querySelector('#genealogie button')?.textContent.includes('Elternbild')"));
   for (const [width, height] of [[1440, 900], [1280, 650], [820, 1180], [1180, 820], [740, 410]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-    assert.ok(await warte(() => dom(String.raw`(() => {
+    const position = () => dom(String.raw`(() => {
       const knopfe = [...document.querySelectorAll('#genealogie button')];
-      return knopfe.length > 0 && knopfe.every(b => {
+      return knopfe.map(b => {
         if (innerWidth <= 760) b.scrollIntoView({block: 'center'});
         const r = b.getBoundingClientRect();
         const oben = document.querySelector('.kopf').getBoundingClientRect().bottom;
-        return r.top >= oben && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
-          && b.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2));
+        const getroffen = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        const sichtbar = r.top >= oben && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
+          && b.contains(getroffen);
+        return { oben, rect: r.toJSON(), getroffen: getroffen?.id, sichtbar };
       });
-    })()`)), `Genealogie bei ${width} ? ${height}`);
+    })()`);
+    try {
+      await warte(async () => {
+        const knopfe = await position();
+        return knopfe.length > 0 && knopfe.every(b => b.sichtbar);
+      }, 3000);
+    } catch (fehler) {
+      console.error(`Genealogie bei ${width} × ${height}:`, await position());
+      throw fehler;
+    }
   }
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await knopf('neuer-rahmen');
