@@ -55,7 +55,7 @@ Die unabhängige Erstprüfung bis einschließlich 4-F bezog sich auf den Program
 7. Gezielte unabhängige Nachprüfung durch Claude.
 8. E18 (persistente Thumbnails) spezifiziert.
 9. E18, E45 und E46 umgesetzt, automatisiert geprüft und im dokumentierten Umfang persönlich begutachtet. Konsolidierung und unabhängige V&V dieses Stands vor 4-G.
-10. Projektleitung und ChatGPT konkretisieren den Auftrag 4-G. Danach 4-G einschließlich E47, E48, E49 und E51 umsetzen (Mehrfensterbetrieb und Plattformintegration).
+10. [Fenster- und Plattformkonzept 4-G](../specs/stufe-4-vorbereitung-4g.md) konkretisiert. Zunächst [kompakte Design-Studie](stufe-4/auftrag-4g-designstudie.md) durch Codex, anschließend persönliche Begutachtung, Aufwandentscheidung und gesonderte Implementierungsfreigabe unter Berücksichtigung der unabhängigen V&V. Danach 4-G einschließlich E47, E48, E49 und E51 umsetzen. Native Windows-App nur bei nachgewiesenem Bedarf; E53/E54 separat vorgemerkt.
 11. SMB untersuchen und offene Performance- und Gerätenachweise erbringen.
 12. 4-H umsetzen (Gesamtintegration und Abnahmevorbereitung).
 13. Abschließende unabhängige V&V durchführen.
