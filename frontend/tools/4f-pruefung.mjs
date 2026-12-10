@@ -283,14 +283,22 @@ try {
   await warte(() => konsolenDom("!document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
   assert.ok(await dom("!document.querySelector('main > .konsole')"));
   assert.equal(await zweiterStatus("document.body.classList.contains('abgedockt')"), false);
+  await konsolenDom('window.vorReload=true');
   await konsolenClient.frage('Page.reload');
-  await warte(() => konsolenDom("!document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
-  await konsolenDom(`[...${zeile('GeometrieTief')}.querySelectorAll('button')]
-    .find(b=>b.textContent==='Starten').click(); true`);
-  await warte(async () => (await fetch(origin + '/api/jobs/GeometrieTief').then(r => r.json())).stand === 'neu');
+  await warte(() => konsolenDom("!window.vorReload && !document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
+  const startTief = `[...${zeile('GeometrieTief')}.querySelectorAll('button')].find(b=>b.textContent==='Starten')`;
+  await warte(() => konsolenDom(startTief + '?.disabled === false'));
+  await konsolenDom(startTief + '.click(); true');
+  try {
+    await warte(async () => (await fetch(origin + '/api/jobs/GeometrieTief').then(r => r.json())).stand === 'neu');
+  } catch (fehler) {
+    console.error('Job-Konsole nach geplanter Freigabe:', await konsolenDom("document.querySelector('#job-meldung')?.textContent"));
+    throw fehler;
+  }
+  await dom('window.vorReload=true');
   await cdp('Page.reload');
   await warte(() => konsolenDom("!document.querySelector('main').inert && !!document.querySelector('#jobliste')"));
-  await warte(() => dom("document.body.classList.contains('abgedockt')"));
+  await warte(() => dom("!window.vorReload && document.body.classList.contains('abgedockt')"));
   await warte(async () => await bild() === 'TiefEltern');
   await konsolenClient.frage('Page.close');
   await warte(() => dom("!!document.querySelector('main > .konsole')"));
