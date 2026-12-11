@@ -9,6 +9,7 @@ import logging
 import os
 import re
 import stat
+import tempfile
 import time
 import traceback
 from contextlib import suppress
@@ -186,7 +187,7 @@ def _abgebrochene_metadaten(text: str, erwartet: dict) -> None:
         if isinstance(wert, list):
             mehrzeilig = json.dumps(wert, ensure_ascii=False, indent=2)
             eingerueckt = mehrzeilig.replace("\n", "\n" + "  " * tiefe)
-            return eingerueckt.startswith(rest)
+            return eingerueckt.startswith(rest) or eingerueckt.replace("\n", "\r\n").startswith(rest)
         return False
 
     def objekt(rest: str, felder: dict, tiefe: int = 1) -> None:
@@ -272,7 +273,20 @@ def _pruefe_ergebnisdateien(teil: Path, job: jobs.Job) -> None:
             if (daten.shape != raster or daten.dtype != np.dtype(typ)
                     or daten.offset + daten.nbytes != pfad.stat().st_size):
                 raise ValueError(f"{name}: Arrayform, Zahlentyp oder Dateilänge ist ungültig.")
+            spalten = max(1, (1024 * 1024) // raster[1])
+            for start in range(0, raster[0], spalten):
+                block = daten[start:start + spalten]
+                if name == ablage.DATEI_GLATT:
+                    gueltig = np.isfinite(block).all()
+                elif name == ablage.DATEI_ROH:
+                    gueltig = block.min() >= 1 and block.max() <= job.abbruchgrenze + 1
+                else:
+                    gueltig = block.min() >= 0 and block.max() <= job.max_bereiche
+                if not gueltig:
+                    raise ValueError(f"{name}: Array enthält ungültige Werte.")
         finally:
+            # Auch die letzte Slice-Referenz freigeben, bevor Windows umbenennt.
+            block = None
             del daten
 
 
@@ -345,6 +359,33 @@ def _voruebergehend(fehler: OSError) -> bool:
                                 errno.ETIMEDOUT})
 
 
+def _nummeriere_veroeffentlichung(wurzel: Path, teil: Path) -> None:
+    # Der exklusive Arbeiter nummeriert nur gegen bereits sichtbare Ergebnisse.
+    # Die Nummer wird mit derselben Verzeichnisumbenennung wie das Bild sichtbar.
+    bestand = ergebnisse.erfasse(wurzel)
+    if bestand.teilsicht or any(bild.unlesbar for bilder in bestand.bilder.values() for bild in bilder):
+        raise ValueError("Veröffentlichungsreihenfolge ist nicht zuverlässig lesbar.")
+    nummer = 1 + max(
+        (ergebnisse.veroeffentlichungsnummer(bild.beschreibung or {})
+         for bilder in bestand.bilder.values() for bild in bilder),
+        default=0,
+    )
+    metadatei = teil / ablage.DATEI_BESCHREIBUNG
+    daten = json.loads(metadatei.read_bytes())
+    if ergebnisse.veroeffentlichungsnummer(daten) == nummer:
+        return
+    daten["veroeffentlichungsnummer"] = nummer
+    # Ein unterbrochener Schreibvorgang darf die vollständige lauf.json nicht
+    # beschädigen. Die temporäre Datei liegt daher außerhalb des Bildordners.
+    with tempfile.NamedTemporaryFile(dir=wurzel, suffix=".tmp", delete=False) as datei:
+        hilfsdatei = Path(datei.name)
+    try:
+        hilfsdatei.write_bytes(ablage._als_json(daten).encode("utf-8"))
+        os.replace(hilfsdatei, metadatei)
+    finally:
+        hilfsdatei.unlink(missing_ok=True)
+
+
 def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -> None:
     if os.name != "nt":
         raise JobAblagefehler("Ergebnisveröffentlichung erfordert Windows.")
@@ -358,6 +399,7 @@ def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -
             if not _temporaerer_bestand(teil, job)[1]:
                 raise ValueError("Temporäres Ergebnis ist nicht vollständig.")
             ziel = warteschlange.ergebnisziel(einstellungen, name, job.serie)
+            _nummeriere_veroeffentlichung(einstellungen.ergebnisse, teil)
         except JobAblagefehler:
             raise
         except (OSError, ValueError) as fehler:
@@ -429,7 +471,8 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             except Eingabefehler:
                 angaben = None
             von_hand = angaben is None or "angelegt" not in angaben
-            if angaben is not None and "freigegeben" not in angaben:
+            if (angaben is not None and "freigegeben" not in angaben
+                    and warteschlange.freigegeben_am(job_datei) is None):
                 angaben["freigegeben"] = jobs.freigabezeit(zeiten.st_mtime)
                 jobs.schreibe(job_datei, angaben, zeiten=zeiten)
             laeuft = warteschlange.verschiebe(einstellungen, name, "neu", "laeuft")

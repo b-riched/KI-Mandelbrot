@@ -156,6 +156,11 @@ def lies_temporaer(ordner: Path, name: str, serie: str | None) -> Ergebnis:
     return _bild(ordner, serie, jobname_erwartet=name)
 
 
+def veroeffentlichungsnummer(beschreibung: dict) -> int:
+    nummer = beschreibung.get("veroeffentlichungsnummer")
+    return nummer if type(nummer) is int and nummer > 0 else 0
+
+
 def erfasse(wurzel: Path) -> Bestand:
     bestand = Bestand()
 

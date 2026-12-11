@@ -194,8 +194,9 @@ export class Jobkonsole {
       if (!daten.name) daten.name = await this.nameFuer(p, e);
       delete this.meldung.dataset.meldung;
       this.meldung.textContent = `Plane ${daten.name} …`;
-      const job = await api<{ name: string }>('/api/jobs', daten);
-      this.meldung.textContent = `${job.name} ist geplant. ${r.warnungen.join(' ')}`;
+      const job = await api<{ name: string; warnung?: string }>('/api/jobs', daten);
+      this.meldung.textContent = [`${job.name} ist geplant.`, ...r.warnungen, job.warnung]
+        .filter(Boolean).join(' ');
       this.feld('name').value = '';
     });
   }
@@ -253,7 +254,8 @@ export class Jobkonsole {
     try {
       const [jobs, status] = await Promise.all([api<Job[]>('/api/jobs'),
         api<{ programm: string; jobs: { neu: number }; arbeiter?: Lebenszeichen;
-          letztes_ergebnis?: { name: string; sekunden: number | null } | null }>('/api/zustand?details=true')]);
+          letztes_ergebnis?: { name: string; sekunden: number | null; reihenfolge_bekannt: boolean } | null
+        }>('/api/zustand?details=true')]);
       const aenderung = jobs.some(j => j.stand === 'fertig' &&
         !this.jobs.some(alt => alt.name === j.name && alt.stand === 'fertig'));
       el('programmversion').textContent = status.programm.replace(/^ki-mandelbrot /, '');
@@ -266,6 +268,7 @@ export class Jobkonsole {
       if (ergebnis !== undefined) el('letztes-ergebnis').textContent = ergebnis
         ? `Ergebnis: ${ergebnis.name} berechnet (${ergebnis.sekunden === null ? 'Rechenzeit unbekannt' :
           ergebnis.sekunden.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'})`
+          + (ergebnis.reihenfolge_bekannt ? '' : ' · Altbestand, Reihenfolge unbekannt')
         : '';
       this.loeckchen = 0;
       if (aenderung) this.galerieAktualisieren();

@@ -16,6 +16,8 @@ export class Bildansicht {
   private readonly canvas = el<HTMLCanvasElement>('leinwand');
   private readonly ctx = this.canvas.getContext('2d');
   private readonly flaeche = el('bildflaeche');
+  private readonly vollbildElement = this.flaeche.closest<HTMLElement>('.ansicht')!;
+  private vollbildAnfrage = false;
   private readonly bildmeldung = el('bildmeldung');
   private readonly rahmenmeldung = el('rahmenmeldung');
   private readonly diagnose = el('genauigkeit');
@@ -58,6 +60,7 @@ export class Bildansicht {
     el('zoom-plus').addEventListener('click', () => this.zoom(this.mitte(), 1.25));
     el('zoom-minus').addEventListener('click', () => this.zoom(this.mitte(), .8));
     el('bild-vollbild').addEventListener('click', () => this.vollbild());
+    document.addEventListener('fullscreenchange', () => this.vollbildGewechselt());
     el('neuer-rahmen').addEventListener('click', () => this.neuerRahmen());
     this.rahmenSchalter.addEventListener('change', () => {
       this.rahmenSichtbar = this.rahmenSchalter.checked;
@@ -135,12 +138,30 @@ export class Bildansicht {
     this.canvas.addEventListener('lostpointercapture', (event) => this.ende(event, false));
   }
 
-  private vollbild(): void {
-    if (!this.img?.naturalWidth) return;
+  private async vollbild(): Promise<void> {
+    if (this.vollbildAnfrage || !this.img?.naturalWidth) return;
+    const verlassen = document.fullscreenElement === this.vollbildElement;
+    this.vollbildAnfrage = true;
+    try {
+      if (verlassen) {
+        await document.exitFullscreen();
+      } else {
+        this.vollbildVorher = { ansicht: { ...this.a }, fit: this.fit,
+          auswahl: this.rahmenSichtbar, referenz: this.referenzWahl.checked };
+        await this.vollbildElement.requestFullscreen();
+      }
+    } catch {
+      if (!verlassen) this.vollbildVorher = undefined;
+      this.bildmeldung.textContent = 'Der Browser konnte das Bildvollbild nicht umschalten.';
+    } finally {
+      this.vollbildAnfrage = false;
+    }
+  }
+
+  private vollbildGewechselt(): void {
     const vorher = this.vollbildVorher;
-    const ansicht = this.flaeche.closest('.ansicht')!;
-    if (vorher) {
-      ansicht.classList.remove('bild-vollbild');
+    if (document.fullscreenElement !== this.vollbildElement) {
+      if (!vorher) return;
       this.vollbildVorher = undefined;
       this.a = vorher.ansicht;
       this.fit = vorher.fit;
@@ -150,9 +171,6 @@ export class Bildansicht {
       this.zeichnen();
       return;
     }
-    this.vollbildVorher = { ansicht: this.a, fit: this.fit,
-      auswahl: this.rahmenSichtbar, referenz: this.referenzWahl.checked };
-    ansicht.classList.add('bild-vollbild');
     this.rahmenSichtbar = this.referenzWahl.checked = false;
     this.aktionen();
     this.einpassen();

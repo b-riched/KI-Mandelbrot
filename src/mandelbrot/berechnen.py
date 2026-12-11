@@ -35,13 +35,18 @@ def _gebrochen(zx, zy, px, py, r2, schritt):
         klein = r2 < _BETRAG_QUADRAT_GROSS
         if not klein.any():
             break
-        hx = zx * zx - zy * zy + px
-        hy = 2 * zx * zy + py
-        zx = np.where(klein, hx, zx)
-        zy = np.where(klein, hy, zy)
+        x, y = zx[klein], zy[klein]
+        zx[klein] = x * x - y * y + px[klein]
+        zy[klein] = 2 * x * y + py[klein]
         schritte += klein
-        r2 = zx * zx + zy * zy
-    return schritte + 1 - np.log2(0.5 * np.log(r2))
+        r2[klein] = zx[klein] ** 2 + zy[klein] ** 2
+    log_betrag = 0.5 * np.log(r2)
+    ueberlauf = np.isposinf(r2)
+    if ueberlauf.any():
+        x, y = zx[ueberlauf], zy[ueberlauf]
+        skala = np.maximum(np.abs(x), np.abs(y))
+        log_betrag[ueberlauf] = np.log(skala) + np.log(np.hypot(x / skala, y / skala))
+    return schritte + 1 - np.log2(log_betrag)
 
 
 def rechne(
@@ -70,7 +75,10 @@ def rechne(
             hx = zx * zx - zy * zy + px
             hy = 2 * zx * zy + py
             zx, zy = hx, hy
-            r2 = zx * zx + zy * zy
+            # Überlauf im Betragsquadrat bedeutet sicherer Abbruch. R13
+            # berechnet den Logarithmus dann aus den skalierten Komponenten.
+            with np.errstate(over="ignore"):
+                r2 = zx * zx + zy * zy
             raus = r2 >= 4
             if raus.any():
                 if schritt <= grenze:

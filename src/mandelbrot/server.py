@@ -7,6 +7,7 @@ _JOBS/neu frei und schreibt ins Protokoll. Nur dieses Modul braucht fastapi.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import math
 import re
@@ -89,6 +90,9 @@ def _job(einstellungen: Einstellungen, stand: str, datei: Path,
         try:
             roh = datei.read_bytes()
             angaben = jobs.lies_inhalt(roh)
+            freigabe = warteschlange.freigegeben_am(datei)
+            if freigabe is not None:
+                angaben["freigegeben"] = freigabe.isoformat(timespec="microseconds")
         except Eingabefehler:
             angaben = None  # von Hand abgelegt und nicht lesbar, den Grund nennt der Arbeiter
     except OSError:
@@ -200,18 +204,23 @@ def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
     for name, bilder in bestand.bilder.items():
         if len(bilder) != 1 or name in bestand.konflikte or bilder[0].fehler:
             continue
-        job = (bilder[0].beschreibung or {}).get("job") or {}
-        try:
-            fertig = datetime.fromisoformat(job.get("fertig_praezise") or job["fertig"])
-            if fertig.tzinfo is None:
-                fertig = fertig.astimezone()
-        except (KeyError, ValueError, TypeError, OSError, OverflowError):
-            continue
-        schluessel = fertig.astimezone(timezone.utc), name
+        beschreibung = bilder[0].beschreibung or {}
+        job = beschreibung.get("job") or {}
+        nummer = ergebnisse.veroeffentlichungsnummer(beschreibung)
+        if nummer:
+            schluessel = (1, nummer, name)
+        else:
+            try:
+                fertig = datetime.fromisoformat(job.get("fertig_praezise") or job["fertig"])
+                fertig = fertig.astimezone(timezone.utc)
+            except (KeyError, ValueError, TypeError, OSError, OverflowError):
+                continue
+            schluessel = (0, fertig, name)
         if zuletzt is None or schluessel > zuletzt[0]:
             sekunden = job.get("rechenkern_sekunden")
             zuletzt = schluessel, {
                 "name": bilder[0].ordner.name,
+                "reihenfolge_bekannt": bool(nummer),
                 "sekunden": sekunden if type(sekunden) in (float, int)
                 and 0 <= sekunden <= 1e12 and math.isfinite(sekunden) else None,
             }
@@ -274,6 +283,29 @@ def _pruefe_revision(inhalt: bytes, revision: str | None) -> None:
 # ----------------------------------------------------------- die Anwendung
 
 
+def _pruefe_webbuild(wurzel: Path) -> str | None:
+    assets = wurzel / "assets"
+    version = assets / "programmversion.txt"
+    manifest = assets / "build-integritaet.json"
+    if not version.exists() and not manifest.exists():
+        return None  # lokale, unversionierte Entwicklungsoberfläche
+    try:
+        if version.read_text(encoding="ascii").strip() != __version__:
+            return "MandelManager-Build und Server haben unterschiedliche Versionen."
+        hashes = json.loads(manifest.read_bytes())
+        erwartet = {"index.html", *(
+            f"assets/{pfad.name}" for pfad in assets.iterdir() if pfad.is_file() and pfad != manifest
+        )}
+        if isinstance(hashes, dict) and hashes.keys() == erwartet and all(
+            hashlib.sha256((wurzel / pfad).read_bytes()).hexdigest() == hashes[pfad]
+            for pfad in erwartet
+        ):
+            return None
+    except (OSError, ValueError):
+        pass
+    return "MandelManager-Build ist unvollständig oder enthält Dateien aus unterschiedlichen Builds."
+
+
 def erzeuge_app(
     einstellungen: Einstellungen, *,
     arbeiterstatus: Callable[[], dict[str, int | bool | None]] | None = None,
@@ -303,8 +335,8 @@ def erzeuge_app(
     )
     index = _WEBAPP / "index.html"
     assets = _WEBAPP / "assets"
-    buildversion = assets / "programmversion.txt"
-    if index.is_file() and assets.is_dir():
+    webbuild_fehler = _pruefe_webbuild(_WEBAPP)
+    if index.is_file() and assets.is_dir() and webbuild_fehler is None:
         app.mount("/_mm/assets", StaticFiles(directory=assets), name="mandelmanager-assets")
     app.middleware("http")(webschutz.pruefe)
     cache = vorschauen.Vorschauen()
@@ -371,16 +403,15 @@ def erzeuge_app(
     @app.get("/", include_in_schema=False)
     def startseite():
         header = {**webschutz.UI_HEADER, "Cache-Control": "no-store"}
+        if webbuild_fehler:
+            return HTMLResponse(webbuild_fehler, status_code=503, headers=header)
         if index.is_file() and assets.is_dir():
-            if buildversion.is_file() and buildversion.read_text(encoding="ascii").strip() != __version__:
-                return HTMLResponse("MandelManager-Build und Server haben unterschiedliche Versionen.",
-                                    status_code=503, headers=header)
             return FileResponse(index, media_type="text/html", headers=header)
         return HTMLResponse(_OHNE_BUILD, headers=header)
 
     @app.get("/docs", include_in_schema=False)
     def api_dokumentation():
-        if index.is_file() and (assets / "swagger-ui-bundle.js").is_file():
+        if webbuild_fehler is None and index.is_file() and (assets / "swagger-ui-bundle.js").is_file():
             swagger = get_swagger_ui_html(
                 openapi_url="/openapi.json", title="KI-Mandelbrot – API",
                 swagger_js_url="/_mm/assets/swagger-ui-bundle.js",
@@ -495,22 +526,39 @@ def erzeuge_app(
             zeitpunkt = protokoll.jetzt()
             angaben["angelegt"] = protokoll.zeittext(zeitpunkt)
             datei = warteschlange.datei(einstellungen, "geplant", name)
+            inhalt = jobs.als_bytes(angaben)
+            warnungen = []
             try:
                 with tempfile.NamedTemporaryFile(dir=datei.parent, suffix=".teil", delete=False) as f:
                     teil = Path(f.name)
                 try:
-                    teil.write_bytes(jobs.als_bytes(angaben))
+                    teil.write_bytes(inhalt)
                     warteschlange.ohne_ueberschreiben(teil, datei)
                 finally:
                     teil.unlink(missing_ok=True)
             except FileExistsError as fehler:
                 raise _Antwortfehler(409, f"Job '{name}' ist bereits vorhanden.") from fehler
             except OSError as fehler:
-                raise _Antwortfehler(500, f"Job '{name}' konnte nicht gespeichert werden: {fehler}") from fehler
-            protokoll.schreibe(
-                einstellungen, name, "angelegt", "über den Job-Server, geplant", zeitpunkt=zeitpunkt
-            )
-        return {"name": name, "stand": "geplant", "angelegt": angaben["angelegt"], "angaben": angaben}
+                try:
+                    gespeichert = datei.read_bytes()
+                except FileNotFoundError:
+                    raise _Antwortfehler(500, f"Job '{name}' konnte nicht gespeichert werden.") from fehler
+                except OSError as lesefehler:
+                    raise _Antwortfehler(503, f"Ausgang der Anlage für '{name}' unklar. Jobbestand prüfen.") from lesefehler
+                if gespeichert != inhalt:
+                    raise _Antwortfehler(503, f"Ausgang der Anlage für '{name}' unklar. Jobbestand prüfen.") from fehler
+                warnungen.append("Der Job wurde nach einem Dateisystemfehler im Bestand bestätigt.")
+            try:
+                protokoll.schreibe(
+                    einstellungen, name, "angelegt", "über den Job-Server, geplant", zeitpunkt=zeitpunkt
+                )
+            except OSError:
+                logging.getLogger(__name__).exception("Anlage für %s nicht protokolliert", name)
+                warnungen.append("Die Anlage konnte nicht protokolliert werden.")
+        antwort = {"name": name, "stand": "geplant", "angelegt": angaben["angelegt"], "angaben": angaben}
+        if warnungen:
+            antwort["warnung"] = " ".join(warnungen)
+        return antwort
 
     @app.post(
         "/api/jobs/{name}/freigeben",
@@ -529,6 +577,8 @@ def erzeuge_app(
         jobs.pruefe_name(name)
         with anlegen:
             datei = _geplanter_job(einstellungen, name)
+            stand = "neu"
+            warnungen = []
             try:
                 inhalt = datei.read_bytes()
                 _pruefe_revision(inhalt, revision)
@@ -541,10 +591,29 @@ def erzeuge_app(
                         raise FileExistsError(f"Job liegt bereits in '{anderer_stand}'.")
                 warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=datei)
                 zeit = protokoll.jetzt()
-                angaben["freigegeben"] = jobs.freigabezeit(zeit.timestamp())
+                angaben["freigegeben"] = zeit.astimezone(timezone.utc).isoformat(timespec="microseconds")
                 angelegt = angaben.get("angelegt") or _zeittext(datei.stat().st_mtime)
-                jobs.schreibe(datei, angaben)
-                warteschlange.verschiebe(einstellungen, name, "geplant", "neu")
+                try:
+                    warteschlange.verschiebe(einstellungen, name, "geplant", "neu", zeit)
+                except OSError as fehler:
+                    try:
+                        try:
+                            unveraendert = datei.read_bytes() == inhalt
+                        except FileNotFoundError:
+                            unveraendert = False
+                        if unveraendert:
+                            if isinstance(fehler, FileExistsError):
+                                raise _Antwortfehler(409, f"Namenskonflikt für '{name}'.") from fehler
+                            raise _Antwortfehler(500, f"Freigabe für '{name}' gescheitert.") from fehler
+                        stand = warteschlange.stand_von(einstellungen, name)
+                        if stand is None or stand == "geplant":
+                            raise OSError("Freigegebene Datei nicht gefunden.")
+                        ziel = warteschlange.datei(einstellungen, stand, name)
+                        if warteschlange.freigegeben_am(ziel) != zeit or ziel.read_bytes() != inhalt:
+                            raise OSError("Freigegebene Datei nicht eindeutig.")
+                    except OSError:
+                        raise _Antwortfehler(503, f"Ausgang der Freigabe für '{name}' unklar. Jobbestand prüfen.") from fehler
+                    warnungen.append("Die Freigabe wurde nach einem Dateisystemfehler im Bestand bestätigt.")
             except FileExistsError as fehler:
                 raise _Antwortfehler(409, f"Namenskonflikt für '{name}': {fehler}") from fehler
             except warteschlange.NamensbestandNichtLesbar as fehler:
@@ -555,9 +624,11 @@ def erzeuge_app(
                 protokoll.schreibe(einstellungen, name, "freigegeben", zeitpunkt=zeit)
             except OSError:
                 logging.getLogger(__name__).exception("Freigabe für %s nicht protokolliert", name)
-                return {"name": name, "stand": "neu", "angelegt": angelegt, "angaben": angaben,
-                        "warnung": "Die Freigabe konnte nicht protokolliert werden."}
-        return {"name": name, "stand": "neu", "angelegt": angelegt, "angaben": angaben}
+                warnungen.append("Die Freigabe konnte nicht protokolliert werden.")
+        antwort = {"name": name, "stand": stand, "angelegt": angelegt, "angaben": angaben}
+        if warnungen:
+            antwort["warnung"] = " ".join(warnungen)
+        return antwort
 
     @app.post("/api/jobs/{name}/verwerfen", summary="Geplanten Job archivieren")
     def verwirf_job(name: str, revision: str | None = Body(default=None, embed=True)):

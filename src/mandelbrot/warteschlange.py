@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import ergebnisse, jobs, protokoll
@@ -20,14 +21,48 @@ from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 ENDUNG = ".json"
 TEIL = ".teil"
 MINDESTALTER = 2.0  # Sekunden, die eine neue Datei liegen bleibt (R20)
+_EPOCHE = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_ZEICHEN = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+_FREIGABE_ENDUNG = re.compile(r"\.f([0-9A-Za-z_-]{9})")
 
 
 class NamensbestandNichtLesbar(OSError):
     """Der gemeinsame Namensraum kann für diese Operation nicht geprüft werden."""
 
 
+def _freigabe_endung(zeit: datetime) -> str:
+    delta = zeit - _EPOCHE
+    mikrosekunden = (delta.days * 86400 + delta.seconds) * 1_000_000 + delta.microseconds
+    if not 0 <= mikrosekunden < 64 ** 9:
+        raise ValueError("Freigabezeit liegt außerhalb des Dateinamenformats.")
+    return ".f" + "".join(_ZEICHEN[mikrosekunden >> bit & 63] for bit in range(48, -1, -6))
+
+
+def freigegeben_am(datei: Path) -> datetime | None:
+    treffer = _FREIGABE_ENDUNG.fullmatch(datei.suffix)
+    if treffer is None:
+        return None
+    mikrosekunden = 0
+    for zeichen in treffer[1]:
+        mikrosekunden = mikrosekunden * 64 + _ZEICHEN.index(zeichen)
+    return _EPOCHE + timedelta(microseconds=mikrosekunden)
+
+
+def _jobendung(datei: Path, stand: str) -> bool:
+    return datei.suffix.casefold() == ENDUNG or (
+        stand != "geplant" and _FREIGABE_ENDUNG.fullmatch(datei.suffix) is not None
+    )
+
+
 def datei(einstellungen: Einstellungen, stand: str, name: str) -> Path:
-    return einstellungen.ordner_fuer(stand) / f"{name}{ENDUNG}"
+    ordner = einstellungen.ordner_fuer(stand)
+    standard = ordner / f"{name}{ENDUNG}"
+    if stand == "geplant":
+        return standard
+    passend = [p for p in jobs_im_stand(einstellungen, stand) if p.stem.casefold() == name.casefold()]
+    if len(passend) > 1:
+        raise NamensbestandNichtLesbar(f"Mehrere Jobdateien für '{name}' in '{stand}'.")
+    return passend[0] if passend else standard
 
 
 def fehlertext_datei(einstellungen: Einstellungen, name: str) -> Path:
@@ -58,7 +93,7 @@ def jobs_im_stand(einstellungen: Einstellungen, stand: str) -> list[Path]:
         raise OSError(f"Umleitung am Jobordner '{stand}'.")
     if not ordner.is_dir():
         return []
-    return sorted(p for p in ordner.iterdir() if p.suffix.casefold() == ENDUNG and
+    return sorted(p for p in ordner.iterdir() if _jobendung(p, stand) and
                   (p.is_symlink() or p.is_junction() or p.is_file()))
 
 
@@ -139,6 +174,9 @@ def pruefe_serienraster(einstellungen: Einstellungen, job: jobs.Job, *, eigener_
 
 
 def eingereiht_am(job_datei: Path) -> float:
+    freigabe = freigegeben_am(job_datei)
+    if freigabe is not None:
+        return freigabe.timestamp()
     try:
         return jobs.zeitpunkt(jobs.lies(job_datei)["freigegeben"]).timestamp()
     except (ValueError, KeyError, TypeError, OverflowError):
@@ -151,7 +189,9 @@ def aeltester(einstellungen: Einstellungen) -> Path | None:
 
 
 def restfrist(job_datei: Path, mindestalter: float = MINDESTALTER) -> float:
-    return max(0.0, job_datei.stat().st_mtime + mindestalter - time.time())
+    freigabe = freigegeben_am(job_datei)
+    zeit = freigabe.timestamp() if freigabe is not None else job_datei.stat().st_mtime
+    return max(0.0, zeit + mindestalter - time.time())
 
 
 def naechster(einstellungen: Einstellungen, mindestalter: float = MINDESTALTER) -> Path | None:
@@ -174,10 +214,16 @@ def ohne_ueberschreiben(quelle: Path, ziel: Path) -> None:
         quelle.unlink()
 
 
-def verschiebe(einstellungen: Einstellungen, name: str, von: str, nach: str) -> Path:
-    ziel = datei(einstellungen, nach, name)
+def verschiebe(
+    einstellungen: Einstellungen, name: str, von: str, nach: str, freigabe: datetime | None = None,
+) -> Path:
+    quelle = datei(einstellungen, von, name)
+    belegt = datei(einstellungen, nach, name)
+    if ergebnisse.modus(belegt):
+        raise FileExistsError(f"Zieldatei bereits vorhanden: {belegt}")
+    ziel = belegt.with_name(f"{name}{_freigabe_endung(freigabe) if freigabe is not None else quelle.suffix}")
     ziel.parent.mkdir(parents=True, exist_ok=True)
-    ohne_ueberschreiben(datei(einstellungen, von, name), ziel)
+    ohne_ueberschreiben(quelle, ziel)
     return ziel
 
 
@@ -221,7 +267,7 @@ def _jobnamen_und_serien(
         except FileNotFoundError:
             continue
         for datei in eintraege:
-            if datei.suffix.casefold() != ENDUNG or datei == eigener_job:
+            if not _jobendung(datei, stand) or datei == eigener_job:
                 continue
             if datei.is_symlink() or datei.is_junction():
                 raise OSError("Umleitung im Jobbestand.")
