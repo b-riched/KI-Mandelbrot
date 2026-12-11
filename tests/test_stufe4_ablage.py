@@ -269,7 +269,8 @@ def test_t3_unsichere_wiederaufnahme_erhaelt_bestand(werte, hindernis):
 
 
 @pytest.mark.parametrize("kompakter_raster", [False, True])
-def test_t3_laufmetadaten_an_jeder_bytegrenze(werte, kompakter_raster):
+@pytest.mark.parametrize("zeilenende", ["\n", "\r\n"])
+def test_t3_laufmetadaten_an_jeder_bytegrenze(werte, kompakter_raster, zeilenende):
     name = "Bild"
     lege_job(werte, name, {**KLEIN, "serie": "Reihe"})
     assert arbeiter.arbeite(werte, einmal=True) == 1
@@ -288,7 +289,7 @@ def test_t3_laufmetadaten_an_jeder_bytegrenze(werte, kompakter_raster):
         if kompakter_raster:
             b, h = daten["raster"]
             text = text.replace(f"[\n    {b},\n    {h}\n  ]", f"[{b}, {h}]", 1)
-        roh = text.encode("utf-8")
+        roh = text.replace("\n", zeilenende).encode("utf-8")
         for laenge in range(len(roh) + 1):
             metadatei.write_bytes(roh[:laenge])
             # Erst das schließende Objektende verlangt vollständige Identität.
@@ -315,7 +316,46 @@ def test_laufmetadaten_erhalten_freitext_eines_vollstaendigen_jobs(werte):
     }
 
 
-@pytest.mark.parametrize("defekt", ["png-abgeschnitten", "png-ende", "png-raster", "npy-abgeschnitten", "npy-form"])
+def test_e49_nachgeholte_veroeffentlichung_nach_serverneustart(werte, monkeypatch):
+    uhr = [0.0]
+    monkeypatch.setattr(server, "monotonic", lambda: uhr[0])
+
+    def unterbreche(*args):
+        raise arbeiter.JobAblagefehler("Test: Abbruch vor Veröffentlichung")
+
+    lege_job(werte, "Alt")
+    with monkeypatch.context() as m:
+        m.setattr(arbeiter, "_veroeffentliche", unterbreche)
+        with pytest.raises(arbeiter.JobAblagefehler):
+            arbeiter.arbeite(werte, einmal=True)
+    datei = warteschlange.datei(werte, "laeuft", "Alt")
+    teil = warteschlange.teilordner(werte, "Alt")
+    alt_metadaten = teil / ablage.DATEI_BESCHREIBUNG
+    alt = json.loads(alt_metadaten.read_bytes())
+    alt["job"].update(fertig_praezise="2001-01-01T00:00:00+00:00", rechenkern_sekunden=3.0)
+    alt_metadaten.write_bytes(ablage._als_json(alt).encode("utf-8"))
+    # Den alten Job bis nach der Veröffentlichung des zweiten Jobs zurückhalten.
+    zurueckgehalten = datei.with_suffix(".wartet")
+    datei.rename(zurueckgehalten)
+    lege_job(werte, "Neu")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    client = TestClient(server.erzeuge_app(werte))
+    status = "/api/zustand?details=true"
+    assert client.get(status).json()["letztes_ergebnis"]["name"] == "Neu"
+    zurueckgehalten.rename(datei)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert warteschlange.stand_von(werte, "Alt") == "fertig"
+    uhr[0] += 2
+    erwartet = {"name": "Alt", "sekunden": 3.0, "reihenfolge_bekannt": True}
+    zweiter_client = TestClient(server.erzeuge_app(werte))
+    assert client.get(status).json()["letztes_ergebnis"] == erwartet
+    assert zweiter_client.get(status).json()["letztes_ergebnis"] == erwartet
+
+
+@pytest.mark.parametrize("defekt", [
+    "png-abgeschnitten", "png-ende", "png-raster", "npy-abgeschnitten", "npy-form",
+    "nan", "inf", "-inf",
+])
 def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
     name = "Bild"
     lege_job(werte, name)
@@ -328,6 +368,11 @@ def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
         Image.new("RGB", (4, 4)).save(teil / ablage.DATEI_BILD)
     elif defekt == "npy-form":
         np.save(teil / ablage.DATEI_STUFEN, np.zeros((4, 4), dtype=np.int16))
+    elif defekt in {"nan", "inf", "-inf"}:
+        datei = teil / ablage.DATEI_GLATT
+        glatt = np.load(datei)
+        glatt[0, 0] = float(defekt)
+        np.save(datei, glatt)
     else:
         datei = teil / (ablage.DATEI_BILD if defekt.startswith("png") else ablage.DATEI_ROH)
         inhalt = datei.read_bytes()

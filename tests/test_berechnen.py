@@ -1,9 +1,42 @@
 """R1 und R2: Raster und Abbruchwerte."""
 
-import numpy as np
+import math
+from decimal import Decimal
 
-from mandelbrot.berechnen import abbruchwerte
-from mandelbrot.typen import Ausschnitt
+import numpy as np
+import pytest
+
+from mandelbrot.berechnen import abbruchwerte, berechne_bild, rechne
+from mandelbrot.typen import Ausschnitt, Bildausschnitt
+
+
+@pytest.mark.parametrize("betrag", ["1e154", "1.35e154", "1e160", "1e308"])
+@pytest.mark.parametrize("achse", [0, 1])
+@pytest.mark.parametrize("vorzeichen", [-1, 1])
+def test_gebrochene_werte_bei_grossen_koordinaten(betrag, achse, vorzeichen):
+    mitte = [Decimal(0), Decimal(0)]
+    mitte[achse] = Decimal(betrag) * vorzeichen
+    breite = Decimal(betrag) / 10000
+    bild = Bildausschnitt.aus_text(str(mitte[0]), str(mitte[1]), str(breite), "16x16")
+    with np.errstate(over="raise", invalid="raise"):
+        roh, glatt, _ = berechne_bild(bild)
+    assert (roh == 1).all()
+    assert np.isfinite(glatt).all()
+    for spalte in range(16):
+        x = float(mitte[0] + (Decimal(spalte) - Decimal("7.5")) * breite / 16)
+        for zeile in range(16):
+            y = float(mitte[1] - (Decimal(zeile) - Decimal("7.5")) * breite / 16)
+            erwartet = 2 - math.log2(math.log(math.hypot(x, y)))
+            assert glatt[spalte, zeile] == pytest.approx(erwartet, abs=1e-6)
+
+
+def test_logarithmus_bleibt_endlich_wenn_auch_der_betrag_ueberlaeuft():
+    gross = 1.3e308
+    with np.errstate(over="raise", invalid="raise"):
+        roh, glatt = rechne(np.array([gross]), np.array([-gross]), 10)
+    erwartet = 2 - math.log2(math.log(gross) + math.log(2) / 2)
+    assert roh[0, 0] == 1
+    assert glatt[0, 0] == pytest.approx(erwartet, abs=1e-6)
 
 
 def _von_hand(cx: float, cy: float, grenze: int) -> int:

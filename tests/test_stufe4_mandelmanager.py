@@ -1,4 +1,6 @@
+import hashlib
 import io
+import json
 import stat
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Event
@@ -28,6 +30,28 @@ def test_lokaler_build_csp_openapi_und_auslieferung(tmp_path, monkeypatch):
     assert app.get("/_mm/assets/%2e%2e/index.html").status_code == 404
     assert '/_mm/assets/swagger-ui-bundle.js' in app.get("/docs").text
     assert "/api/jobs" in app.get("/openapi.json").json()["paths"]
+
+
+@pytest.mark.parametrize("abweichung", [None, "gemischt", "veraltet"])
+def test_e45_webbuild_integritaet(tmp_path, monkeypatch, abweichung):
+    build = tmp_path / "build"
+    assets = build / "assets"
+    assets.mkdir(parents=True)
+    dateien = {
+        "index.html": b"<title>MandelManager</title>",
+        "assets/app.js": b"export {};",
+        "assets/programmversion.txt": (server.__version__ if abweichung != "veraltet" else "0.0.0").encode(),
+    }
+    for pfad, inhalt in dateien.items():
+        (build / pfad).write_bytes(inhalt)
+    hashes = {pfad: hashlib.sha256(inhalt).hexdigest() for pfad, inhalt in dateien.items()}
+    (assets / "build-integritaet.json").write_text(json.dumps(hashes), encoding="utf-8")
+    if abweichung == "gemischt":
+        (assets / "app.js").write_bytes(b"export const andererBuild = true;")
+    monkeypatch.setattr(server, "_WEBAPP", build)
+    app = TestClient(server.erzeuge_app(projekt(tmp_path)))
+    assert app.get("/").status_code == (200 if abweichung is None else 503)
+    assert app.get("/_mm/assets/app.js").status_code == (200 if abweichung is None else 404)
 
 
 def test_unzulaessige_hosts_und_cross_origin_bleiben_ohne_mutation(tmp_path):

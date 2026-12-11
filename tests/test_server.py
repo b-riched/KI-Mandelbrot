@@ -559,7 +559,9 @@ def test_server_schreibt_nur_in_geplant_neu_und_ins_protokoll(werte, seite):
     assert {p.replace("\\", "/") for p in neu} == {"_JOBS/geplant/dazu.json"}
     assert seite.post("/api/jobs/dazu/freigeben").status_code == 200
     neu = set(_inhalt(werte)) - set(vorher)
-    assert {p.replace(chr(92), "/") for p in neu} == {"_JOBS/neu/dazu.json"}
+    datei = warteschlange.datei(werte, "neu", "dazu")
+    assert datei.stem == "dazu" and warteschlange.freigegeben_am(datei) is not None
+    assert {p.replace(chr(92), "/") for p in neu} == {f"_JOBS/neu/{datei.name}"}
 
 
 def test_start_und_ende_stehen_im_protokoll(werte):
@@ -880,21 +882,25 @@ def test_freigabezeit_mit_mikrosekunden_und_offset(werte, seite, monkeypatch):
         assert datetime.fromisoformat(zeittext).microsecond in (100, 101)
 
 
-def test_freigabe_nach_schreibfehler_wiederholbar(werte, seite, monkeypatch):
-    from mandelbrot import jobs
-
+def test_freigabe_nach_umbenennungsfehler_wiederholbar(werte, seite, monkeypatch):
     seite.post("/api/jobs", json={**KLEIN, "name": "probe"})
     datei = warteschlange.datei(werte, "geplant", "probe")
     vorher = datei.read_bytes()
+    geaendert = datei.stat().st_mtime_ns
+    revision = seite.get("/api/jobs/probe").json()["revision"]
 
     def ausfall(*args, **kwargs):
         raise PermissionError("Datei gesperrt")
 
     with monkeypatch.context() as m:
-        m.setattr(jobs, "schreibe", ausfall)
-        assert seite.post("/api/jobs/probe/freigeben").status_code == 500
+        m.setattr(warteschlange, "ohne_ueberschreiben", ausfall)
+        assert seite.post("/api/jobs/probe/freigeben", json={"revision": revision}).status_code == 500
     assert datei.read_bytes() == vorher
-    assert seite.post("/api/jobs/probe/freigeben").status_code == 200
+    assert datei.stat().st_mtime_ns == geaendert
+    assert seite.get("/api/jobs/probe").json()["revision"] == revision
+    assert warteschlange.jobs_im_stand(werte, "neu") == []
+    assert seite.post("/api/jobs/probe/freigeben", json={"revision": revision}).status_code == 200
+    assert warteschlange.datei(werte, "neu", "probe").read_bytes() == vorher
     assert ereignisse(werte, "probe") == ["angelegt", "freigegeben"]
 
 @pytest.mark.parametrize("freigabe", [False, True])
