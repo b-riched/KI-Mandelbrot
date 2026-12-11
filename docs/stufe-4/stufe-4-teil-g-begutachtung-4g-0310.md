@@ -1,0 +1,31 @@
+# Persönliche Begutachtung 4-G – MandelManager 0.3.10
+
+Stand 11.12.2026. Zusammenfassung der persönlichen Rückmeldungen der Projektleitung im Projektchat. Referenz laut Entwicklerbereitstellung: 0.3.10, `41cb89cde7792c39d1cdb2e35dfac892d58fce49`. Keine unabhängige erneute Ausführung durch den Projektchat. Einzelne persönliche Vollbildläufe nicht eindeutig dem Build zugeordnet. V&V-Bericht getrennt führen.
+
+| Prüfpunkt | Ergebnis im berichteten Umfang |
+| --- | --- |
+| PG01–PG13 | Fensterarchitektur, zweiter Monitor, Scrollbereiche, Fokus, Andocken, Schließen/Wiederöffnen, Reload bestätigt. |
+| PG14–PG16 | +/−, Mausrad, Einpassen/Originalgröße bestätigt. |
+| PG17 | Bildvollbild zunächst nur innerhalb des Viewports, zusätzlicher F11-Aufruf nötig. Später positive Beobachtung ohne eindeutige Build-Zuordnung. B-G06 offen; unabhängige V&V am Referenzbuild nicht bestanden. |
+| PG18–PG21 | Übrige Vollbildbedienung im berichteten Umfang bestätigt; nach Korrektur erneut prüfen. |
+| PG22–PG24 | Zwei Clients in unterschiedlichen PC-Browsern; parallele Bild-/Fenstervollbilder und Zugriff localhost/IP bestätigt. Vorübergehende Firefox-Nichterreichbarkeit durch geschlossenes Bildfenster bei offener Konsole erklärt. |
+| PG25–PG30 | Bewegung, Skalierung, numerische Geometrie, Genealogie und Ausblenden des Auswahlrahmens bestätigt. |
+| PG31 | Job bleibt bei Bildwechsel erhalten. Koordinaten/Elternbezug nicht angezeigt und nicht verifiziert; V&V übernimmt Prüfung gespeicherter Jobs und ungespeicherter Entwürfe. |
+| PG32 | Unabhängigkeit der Clientzustände bestätigt. |
+| PG33–PG39 (einschließlich PG37a/b) | E47: Serienraster, freie Raster/Seitenverhältnisse außerhalb Serie, neue Serie/erste geplante Jobs, Konflikt im Altbestand, Schutz in Job-Konsole persönlich bestätigt. |
+| PG40–PG45 | E48: alle Zielraster, freie Dimensionen, Rahmen-Seitenverhältnis, Mittelpunkt und Breite, Serienbindung bestätigt. |
+| PG46–PG50 | E49: an spätere automatisierte V&V übertragen, nicht persönlich ausgeführt. VV4-001 offen. |
+| PG51–PG53 | Genauigkeitsmeldung, Wortlaut/Farbe, Ablehnung unzulässiger Jobs bestätigt. Numerischer Sonderfall VV4-002 ist separate technische Abweichung. |
+| PG54–PG55 | Browser-Favicon und Windows-Icons bestätigt, Motiv bleibt. |
+| PG56–PG57 | Startverknüpfungen funktional an automatisierte V&V übertragen; nicht als persönlich bestanden gewertet. |
+| PG58–PG60 | iPad-Icon, iPad-Bedienung (Hoch-/Querformat, Touch, ggf. Tastatur/Trackpad), Mac/Safari ausstehend; nach Korrekturauftrag 002. |
+
+Bilanz der ursprünglichen 60 PG-Kennungen: 48 persönlich bestätigt, 2 teilweise/mit Korrekturbedarf (PG17/31), 7 an V&V delegiert (PG46–50/56–57), 3 Geräteprüfungen ausstehend. PG31 hat zusätzlich einen delegierten Teilnachweis. Keine formelle Abnahme. B-G05 wird als zusätzlicher Befund separat geführt.
+
+## Befunde und Entscheidungen
+
+- B-G01–04: Initialposition und Mausrad bestätigt; unabhängige Clients und parallele Vollbilder im berichteten Umfang möglich; localhost und IP gleichzeitig erreichbar; Firefox-Nichterreichbarkeit als Fensterzustand erklärt. Kein neuer Fehler daraus abgeleitet.
+- B-G05 (P1): bei abgedockter Bedienkonsole sind Galerie/Serie, Ausschnitt/Geste und Berechnungsart, Zielraster sowie zahlreiche Text-/Zahlen-/Auswahlfelder der Job-Konsole nicht bedienbar. Ursache offen, lokaler unabhängiger verbundener Edge-Lauf teilweise positiv. Keine Abschwächung legitimer Sperren.
+- B-G06 (P2): F bzw. Button soll direkt echtes bildschirmfüllendes Bildvollbild ohne weiteren F11-Aufruf herstellen. F11 bleibt natives Fenstervollbild mit Bedienelementen. Esc stellt vorherige Ansicht wieder her. Referenzbuild laut V&V nicht bestanden. Erneute sichtbare Prüfung nach Korrektur.
+- Keine weiteren persönlichen Fehlerbefunde aus PG25–45 und PG51–55.
+- PC-Begutachtung im genannten Umfang abgeschlossen. Alle technischen V&V-Befunde, Restnachweise und Geräteprüfungen bleiben offen, soweit nicht separat geschlossen. Kein Freigabestatus für 4-H oder Produktivbetrieb.
