@@ -265,29 +265,30 @@ def _pruefe_ergebnisdateien(teil: Path, job: jobs.Job) -> None:
         bild.load()
 
     rohtyp = np.int16 if job.abbruchgrenze + 1 <= np.iinfo(np.int16).max else np.int32
+    arrays = []
     for name, typ in ((ablage.DATEI_ROH, rohtyp), (ablage.DATEI_GLATT, np.float32),
                       (ablage.DATEI_STUFEN, np.int16)):
         pfad = teil / name
         daten = np.load(pfad, mmap_mode="r", allow_pickle=False)
-        try:
-            if (daten.shape != raster or daten.dtype != np.dtype(typ)
-                    or daten.offset + daten.nbytes != pfad.stat().st_size):
-                raise ValueError(f"{name}: Arrayform, Zahlentyp oder Dateilänge ist ungültig.")
-            spalten = max(1, (1024 * 1024) // raster[1])
-            for start in range(0, raster[0], spalten):
-                block = daten[start:start + spalten]
-                if name == ablage.DATEI_GLATT:
-                    gueltig = np.isfinite(block).all()
-                elif name == ablage.DATEI_ROH:
-                    gueltig = block.min() >= 1 and block.max() <= job.abbruchgrenze + 1
-                else:
-                    gueltig = block.min() >= 0 and block.max() <= job.max_bereiche
-                if not gueltig:
-                    raise ValueError(f"{name}: Array enthält ungültige Werte.")
-        finally:
-            # Auch die letzte Slice-Referenz freigeben, bevor Windows umbenennt.
-            block = None
-            del daten
+        if (not isinstance(daten, np.memmap) or daten.shape != raster or daten.dtype != np.dtype(typ)
+                or daten.offset + daten.nbytes != pfad.stat().st_size):
+            raise ValueError(f"{name}: Arrayform, Zahlentyp oder Dateilänge ist ungültig.")
+        arrays.append(daten)
+
+    spalten = max(1, (1024 * 1024) // raster[1])
+    for start in range(0, raster[0], spalten):
+        roh, glatt, stufen = (array[start:start + spalten] for array in arrays)
+        if roh.min() < 1 or roh.max() > job.abbruchgrenze + 1:
+            raise ValueError("roh.npy: Array enthält ungültige Werte.")
+        if not np.isfinite(glatt).all():
+            raise ValueError("glatt.npy: Array enthält nicht endliche Werte.")
+        if stufen.min() < 0 or stufen.max() > job.max_bereiche:
+            raise ValueError("stufen.npy: Array enthält ungültige Werte.")
+        innen = roh == job.abbruchgrenze + 1
+        if np.any(innen & (glatt != 0)):
+            raise ValueError("glatt.npy: Innere Punkte müssen den technischen Nullwert haben.")
+        if np.any(innen != (stufen == 0)):
+            raise ValueError("stufen.npy: Farbstufe null muss den inneren Punkten entsprechen.")
 
 
 def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
@@ -350,6 +351,10 @@ def _eigenes_endziel(einstellungen: Einstellungen, job: jobs.Job) -> bool:
         return False
     if ergebnis.ordner != ziel or not _passt(ergebnis.beschreibung, job):
         raise JobAblagefehler(f"{name}: Vorhandenes Ergebnis gehört nicht eindeutig zum Job.")
+    try:
+        _pruefe_ergebnisdateien(ziel, job)
+    except (OSError, ValueError, EOFError, SyntaxError, Image.DecompressionBombError) as fehler:
+        raise JobAblagefehler(f"{name}: Vorhandenes Ergebnis ist ungültig: {fehler}") from fehler
     return True
 
 
@@ -362,14 +367,10 @@ def _voruebergehend(fehler: OSError) -> bool:
 def _nummeriere_veroeffentlichung(wurzel: Path, teil: Path) -> None:
     # Der exklusive Arbeiter nummeriert nur gegen bereits sichtbare Ergebnisse.
     # Die Nummer wird mit derselben Verzeichnisumbenennung wie das Bild sichtbar.
-    bestand = ergebnisse.erfasse(wurzel)
-    if bestand.teilsicht or any(bild.unlesbar for bilder in bestand.bilder.values() for bild in bilder):
-        raise ValueError("Veröffentlichungsreihenfolge ist nicht zuverlässig lesbar.")
-    nummer = 1 + max(
-        (ergebnisse.veroeffentlichungsnummer(bild.beschreibung or {})
-         for bilder in bestand.bilder.values() for bild in bilder),
-        default=0,
-    )
+    letzte = ergebnisse.letzte_veroeffentlichungsnummer(ergebnisse.erfasse(wurzel))
+    if letzte is None:
+        raise ValueError("Veröffentlichungsreihenfolge ist unlesbar oder mehrdeutig.")
+    nummer = letzte + 1
     metadatei = teil / ablage.DATEI_BESCHREIBUNG
     daten = json.loads(metadatei.read_bytes())
     if ergebnisse.veroeffentlichungsnummer(daten) == nummer:

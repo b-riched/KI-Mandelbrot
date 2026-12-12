@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const resolve = createRequire(import.meta.url).resolve;
 const paket = new URL('../src/mandelbrot/', import.meta.url);
 const protokoll = new URL('mandelmanager/assets/programmversion.txt', paket);
+const referenz = new URL('letzter-release.txt', import.meta.url);
+const referenzsperre = new URL('letzter-release.lock', import.meta.url);
 const schema = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export function pruefeBuildversion(version, alt) {
@@ -21,7 +23,7 @@ export function pruefeBuildversion(version, alt) {
 function versionsstand() {
   const quelle = readFileSync(new URL('__init__.py', paket), 'utf8');
   const version = /^__version__ = "([^"]+)"\r?$/m.exec(quelle)?.[1];
-  const release = readFileSync(new URL('letzter-release.txt', import.meta.url), 'utf8').trim();
+  const release = readFileSync(referenz, 'utf8').trim();
   pruefeBuildversion(version ?? '', release);
   if (existsSync(protokoll)) {
     pruefeBuildversion(version, readFileSync(protokoll, 'utf8').trim());
@@ -52,13 +54,24 @@ export default {
     writeBundle({ dir }) {
       const assets = join(dir, 'assets');
       const name = 'build-integritaet.json';
+      const version = readFileSync(join(assets, 'programmversion.txt'), 'utf8').trim();
       const dateien = ['index.html', ...readdirSync(assets, { withFileTypes: true })
         .filter(eintrag => eintrag.isFile() && eintrag.name !== name)
         .map(eintrag => `assets/${eintrag.name}`)];
       const hashes = Object.fromEntries(dateien.map(pfad => [
         pfad, createHash('sha256').update(readFileSync(join(dir, pfad))).digest('hex'),
       ]));
-      writeFileSync(join(assets, name), JSON.stringify(hashes) + '\n');
+      const sperre = openSync(referenzsperre, 'wx');
+      try {
+        pruefeBuildversion(version, readFileSync(referenz, 'utf8').trim());
+        writeFileSync(join(assets, name), JSON.stringify(hashes) + '\n');
+        const neu = new URL(`letzter-release.${process.pid}.tmp`, import.meta.url);
+        writeFileSync(neu, version + '\n', { flag: 'wx' });
+        renameSync(neu, referenz);
+      } finally {
+        closeSync(sperre);
+        unlinkSync(referenzsperre);
+      }
     },
   }],
 };

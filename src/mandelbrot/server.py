@@ -200,6 +200,8 @@ def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str
 
 
 def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
+    if ergebnisse.letzte_veroeffentlichungsnummer(bestand) is None:
+        return None
     zuletzt = None
     for name, bilder in bestand.bilder.items():
         if len(bilder) != 1 or name in bestand.konflikte or bilder[0].fehler:
@@ -287,14 +289,13 @@ def _pruefe_webbuild(wurzel: Path) -> str | None:
     assets = wurzel / "assets"
     version = assets / "programmversion.txt"
     manifest = assets / "build-integritaet.json"
-    if not version.exists() and not manifest.exists():
-        return None  # lokale, unversionierte Entwicklungsoberfläche
     try:
         if version.read_text(encoding="ascii").strip() != __version__:
             return "MandelManager-Build und Server haben unterschiedliche Versionen."
-        hashes = json.loads(manifest.read_bytes())
+        hashes = json.loads(manifest.read_bytes(), object_pairs_hook=ergebnisse.eindeutige_felder)
         erwartet = {"index.html", *(
-            f"assets/{pfad.name}" for pfad in assets.iterdir() if pfad.is_file() and pfad != manifest
+            pfad.relative_to(wurzel).as_posix()
+            for pfad in assets.rglob("*") if pfad.is_file() and pfad != manifest
         )}
         if isinstance(hashes, dict) and hashes.keys() == erwartet and all(
             hashlib.sha256((wurzel / pfad).read_bytes()).hexdigest() == hashes[pfad]
@@ -403,11 +404,11 @@ def erzeuge_app(
     @app.get("/", include_in_schema=False)
     def startseite():
         header = {**webschutz.UI_HEADER, "Cache-Control": "no-store"}
+        if not _WEBAPP.exists():
+            return HTMLResponse(_OHNE_BUILD, headers=header)
         if webbuild_fehler:
             return HTMLResponse(webbuild_fehler, status_code=503, headers=header)
-        if index.is_file() and assets.is_dir():
-            return FileResponse(index, media_type="text/html", headers=header)
-        return HTMLResponse(_OHNE_BUILD, headers=header)
+        return FileResponse(index, media_type="text/html", headers=header)
 
     @app.get("/docs", include_in_schema=False)
     def api_dokumentation():

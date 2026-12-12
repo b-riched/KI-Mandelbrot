@@ -161,6 +161,24 @@ def veroeffentlichungsnummer(beschreibung: dict) -> int:
     return nummer if type(nummer) is int and nummer > 0 else 0
 
 
+def letzte_veroeffentlichungsnummer(bestand: Bestand) -> int | None:
+    """Ermittelt die höchste belegte Nummer, sofern der Bestand eindeutig ist."""
+    if bestand.teilsicht:
+        return None
+    nummern = set()
+    for bilder in bestand.bilder.values():
+        for bild in bilder:
+            daten = bild.beschreibung
+            if bild.fehler or daten is None:
+                return None
+            if "veroeffentlichungsnummer" in daten:
+                nummer = veroeffentlichungsnummer(daten)
+                if not nummer or nummer in nummern:
+                    return None
+                nummern.add(nummer)
+    return max(nummern, default=0)
+
+
 def erfasse(wurzel: Path) -> Bestand:
     bestand = Bestand()
 
