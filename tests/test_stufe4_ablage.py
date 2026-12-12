@@ -556,9 +556,9 @@ def test_t5_freigeben_und_verwerfen_rennen(werte):
         if archiv:
             assert archiv[0].read_bytes() == original
         else:
-            angaben = jobs.lies(aktiv)
-            assert angaben.pop("freigegeben")
-            assert angaben == vorher
+            assert warteschlange.freigegeben_am(aktiv) is not None
+            assert aktiv.read_bytes() == original
+            assert jobs.lies(aktiv) == vorher
 
 
 def test_t6_protokollfehler_nach_archivierung(werte, monkeypatch):
