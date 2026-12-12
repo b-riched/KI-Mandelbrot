@@ -13,6 +13,9 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 - [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md)
 - [Auswirkungsanalyse zum Korrekturauftrag 002](stufe-4/korrekturauftrag-002-auswirkungsanalyse.md)
 - [Entwicklungsnachweis zum Korrekturauftrag 002](stufe-4/korrekturauftrag-002-nachweis.md)
+- [Unabhängige V&V-Nachprüfung 002](stufe-4/vv-nachpruefung-002.md)
+- [Korrekturauftrag 003](stufe-4/korrekturauftrag-003.md)
+- [Entwicklungsnachweis zum Korrekturauftrag 003](stufe-4/korrekturauftrag-003-nachweis.md)
 - [Unabhängiger V&V-Abschlussbericht zum Referenzstand 0.3.10](stufe-4/vv-bericht-abschluss.md)
 
 - [Konsolidierter V&V-Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
