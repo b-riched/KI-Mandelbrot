@@ -46,6 +46,8 @@ Keine Implementierung ohne freigegebene Spezifikation.
 
 ## 5. Entwicklungsumgebung
 
+Vor jedem neuen MandelManager-Build die Version nach [E45](specs/stufe-4-fachlich.md#e45-und-e46) erhöhen. Die zentrale Versionsquelle ist `src/mandelbrot/__init__.py`. Paket und Server verwenden diesen Wert. Bei der Übergabe Programmversion, Git-Commit und Anzeige im MandelManager-Kopf abgleichen.
+
 - Windows 11 auf dem Entwicklungsrechner.
 - Codex CLI mit aktivierter Sandbox.
 - Python entsprechend der Projektanforderungen.

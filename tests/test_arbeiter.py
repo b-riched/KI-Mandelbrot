@@ -31,15 +31,15 @@ def test_job_datei_wird_zum_ergebnis(werte):
     assert arbeiter.arbeite(werte, einmal=True) == 1
 
     assert warteschlange.stand_von(werte, "gesamt") == "fertig"
-    ordner = werte.ergebnisse / "gesamt"
+    ordner = werte.ergebnisse / "probe" / "gesamt"
     assert sorted(p.name for p in ordner.iterdir()) == [
-        "bild.png", "glatt.npy", "lauf.json", "roh.npy", "stufen.npy",
+        "bild.png", "glatt.npy", "lauf.json", "roh.npy", "stufen.npy", "thumbnail.png",
     ]
     with Image.open(ordner / "bild.png") as png:
         assert png.size == (48, 32)
     assert np.load(ordner / "roh.npy").shape == (48, 32)
 
-    lauf = _lauf(werte, "gesamt")
+    lauf = json.loads((ordner / "lauf.json").read_text(encoding="utf-8"))
     assert lauf["herkunft"] == "berechnet" and lauf["format"] == 2
     assert lauf["bild"]["mitte_x"] == "-0.75" and lauf["raster"] == [48, 32]
     assert sum(lauf["statistik"]["breiten"]) == 1005
@@ -51,6 +51,19 @@ def test_job_datei_wird_zum_ergebnis(werte):
     # Von Hand abgelegt: Das Protokoll nennt "entdeckt" statt "angelegt".
     assert ereignisse(werte, "gesamt") == ["entdeckt", "gestartet", "fertig"]
     assert not any(p.name.endswith(".teil") for p in werte.ergebnisse.iterdir())
+
+
+def test_thumbnail_fehler_laesst_job_fertig(werte, monkeypatch, caplog):
+    def fehler(*args):
+        raise OSError("Datenträger voll")
+
+    monkeypatch.setattr(arbeiter.vorschauen, "aus_farbraster", fehler)
+    lege_job(werte, "gesamt")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    assert warteschlange.stand_von(werte, "gesamt") == "fertig"
+    assert (werte.ergebnisse / "gesamt" / "bild.png").is_file()
+    assert not (werte.ergebnisse / "gesamt" / "thumbnail.png").exists()
+    assert "Thumbnail konnte nicht erzeugt werden" in caplog.text
 
 
 def test_angelegt_aus_dem_job_wird_uebernommen(werte):
@@ -161,18 +174,25 @@ def test_abbruch_mitten_im_job_und_neustart(werte, monkeypatch):
     assert warteschlange.stand_von(werte, "wartet") == "neu"
     assert not any(werte.ergebnisse.iterdir())
     assert arbeiter.lies_lebenszeichen(werte)["aktiv"] is False
-    # Reste eines halben Ergebnisses, wie nach einem Stromausfall:
+    # Ein Rest ohne Identitätsnachweis muss erhalten bleiben.
     halb = warteschlange.teilordner(werte, "lang")
     halb.mkdir()
     (halb / "roh.npy").write_bytes(b"halb")
 
+    with pytest.raises(arbeiter.JobAblagefehler, match="nicht eindeutig"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert (halb / "roh.npy").read_bytes() == b"halb"
+    assert warteschlange.stand_von(werte, "lang") == "laeuft"
+    assert warteschlange.stand_von(werte, "wartet") == "neu"
+    # Der Test simuliert die manuelle Klärung bei gestopptem Arbeiter.
+    halb.rename(werte.projektordner / "gesicherter-rest")
     monkeypatch.setattr(berechnen, "berechne_bild", echt)
     assert arbeiter.arbeite(werte, einmal=True) == 2
     assert warteschlange.stand_von(werte, "lang") == "fertig"
     assert warteschlange.stand_von(werte, "wartet") == "fertig"
     assert (werte.ergebnisse / "lang" / "bild.png").is_file() and not halb.exists()
     assert ereignisse(werte, "lang") == [
-        "entdeckt", "gestartet", "zurueckgestellt", "entdeckt", "gestartet", "fertig",
+        "entdeckt", "gestartet", "zurueckgestellt", "gestartet", "fertig",
     ]
     # Der zurückgestellte Job behält seinen Platz vor dem jüngeren.
     fertig = [zeile[1] for zeile in protokollzeilen(werte) if zeile[2] == "fertig"]
@@ -292,17 +312,18 @@ def test_schreibfehler_beim_manuellen_einreihen(werte, monkeypatch):
     assert not list(werte.ergebnisse.iterdir())
 
 
-def test_manuell_geplant_und_h10(werte):
+def test_manuell_geplant_und_serienraster(werte):
     import os
 
     lege_ergebnis(werte, "eltern", raster=(64, 48))
-    datei = lege_job(werte, "kind", {**KLEIN, "elternbild": "eltern"}, stand="geplant")
+    lege_job(werte, "Serienbeginn", {**KLEIN, "groesse": "64x48", "serie": "Zoom"}, stand="geplant")
+    datei = lege_job(werte, "kind", {**KLEIN, "elternbild": "eltern", "serie": "Zoom"}, stand="geplant")
     assert arbeiter.arbeite(werte, einmal=True) == 0
     assert datei.is_file()
     os.utime(datei, None)
     warteschlange.verschiebe(werte, "kind", "geplant", "neu")
     assert arbeiter.arbeite(werte, einmal=True, mindestalter=0) == 1
-    assert "48x32" in warteschlange.fehlertext_datei(werte, "kind").read_text(encoding="utf-8")
+    assert "64x48" in warteschlange.fehlertext_datei(werte, "kind").read_text(encoding="utf-8")
     assert "freigegeben" not in ereignisse(werte, "kind")
 
 
@@ -321,8 +342,12 @@ def test_abbruch_nach_veroeffentlichung(werte, monkeypatch):
             arbeiter.arbeite(werte, einmal=True)
     bild = werte.ergebnisse / "job" / "bild.png"
     vorher = bild.read_bytes()
-    assert arbeiter.arbeite(werte, einmal=True) == 1
-    assert warteschlange.stand_von(werte, "job") == "fehler"
+    def keine_neuberechnung(*args):
+        pytest.fail("Das eindeutig zugeordnete Ergebnis darf nicht erneut berechnet werden.")
+
+    monkeypatch.setattr(berechnen, "berechne_bild", keine_neuberechnung)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert warteschlange.stand_von(werte, "job") == "fertig"
     assert bild.read_bytes() == vorher
 
 

@@ -1,6 +1,6 @@
 # KI-Mandelbrot: Stufenkonzept
 
-Stand: 22.11.2026 · Überarbeitete Version unter Berücksichtigung der Kommentare aus Review (PullRequest #7)
+Stand: 04.12.2026 · Stufe 4 nach fachlichen Entscheidungen konsolidiert; Entwurf zur unabhängigen V&V in PR #19. Frühere Stufen bleiben historisch unverändert.
 
 Änderungen gegenüber dem Stand vom 12.11.2026: MandelManager (MM) als Bedienoberfläche eingeführt. Stufe 4 wird zur Bildwahl im MM, Stufe 5 wird in 5a (Einfärber) und 5b (Farb-Editor) geteilt, Stufe 6 bekommt einen Pfad-Editor im MM. Stufe 3 bekommt den Job-Status `geplant`. Die Originalpaletten sind auf drei verschiedene berichtigt.
 
@@ -176,18 +176,23 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 
 ## Stufe 4: Web-App (MandelManager, Bildwahl)
 
+Vor 4-G sind E18, E45 und E46 im Stand 0.3.6 persönlich begutachtet. Die [neuen Fachentscheidungen](stufe-4-vorbereitung-4g.md) sehen E47 bis E49 sowie E51 für 4-G vor. E47 ersetzt im Zielstand die unten und in der historischen Frage zur Standardbildgröße beschriebene Elternbindung durch exakte serienbezogene Rastergleichheit. E48 übernimmt HD, Full HD, die iPad-Auflösung 2360 × 1640 und WQHD aus Stufe 2a und ergänzt weitere Vorgaben sowie eine benutzerdefinierte Wahl. Zum [Fahrplan und zur fortlaufenden Performance-Begutachtung](../docs/projektstatus.md#fahrplan-bis-zur-freigabe) gehört weiterhin der separate formelle Nachweis D20.
+
 **Ziel:** Richard kann am PC, am Mac und am iPad Bilder ansehen, den nächsten Ausschnitt wählen und daraus einen Job planen und starten. Das ist der MandelManager (MM), den die Stufen 5b und 6 erweitern.
 
 **Umfang**
 
 - **Zwei Bereiche:** Bildansicht und Bedienkonsole. Am PC lässt sich die Konsole als eigenes Fenster abdocken und auf einen anderen Monitor ziehen, während das Bild den Hauptmonitor füllt. Am iPad bleibt sie ein Seitenbereich neben dem Bild. Beide Bereiche zeigen denselben Stand (Bild, Auswahl).
-- **Galerie** aller fertigen Bilder, neueste zuerst.
-- **Bildansicht** mit Vergrößern und Verschieben.
+- Die konsolidierte V&V nach 4-F vereinheitlicht die Neuberechnung und Ausschnittgeometrie auf R10. Die historischen Originale und ihre separaten Referenzprüfungen bleiben erhalten. Die flache Ergebnisablage wird weiterhin gelesen.
+- **Galerie** aller regulären fertigen Bilder, neueste zuerst, mit Serienfilter und Gruppierung. Beide Ablagetiefen unter `_ERGEBNISSE/<Jobname>/` und `_ERGEBNISSE/<Serie>/<Jobname>/` sind gleichberechtigt. Flache historische Serienbilder werden nach ihren Metadaten gruppiert. Irrelevante Fremdobjekte bleiben erhalten und Konflikte werden soweit sicher möglich lokal behandelt. Job- und Seriennamen teilen einen globalen Namensraum. Es gibt keine Migration.
+- **Bildansicht** mit Vergrößern, Verkleinern, Einpassen und Verschieben; schaltbarer Referenzrahmen für vorhandene Bildbereiche.
 - **Ausschnittwahl:** Ein Rahmen im Seitenverhältnis des Bildes, das entstehen soll. Position und Breite sind per Maus oder Finger frei wählbar. Alternativ gibt man `mitte_x`, `mitte_y` und Breite als Dezimaltext in der Konsole ein. Der Rahmen erscheint dann im Bild und lässt sich weiter verschieben, die Zahlen folgen.
-- **Job planen:** „Übernehmen“ legt eine Job-Datei in `_JOBS/geplant` ab. Das Bild, in dem gewählt wurde, wird als Elternbild eingetragen. Ein abgeleitetes Bild hat immer dasselbe Seitenverhältnis wie sein Elternbild, voreingestellt auch dieselbe Bildgröße. Ohne Elternbild ist das Format frei wählbar. Dazu kommen Abbruchgrenze und Palette. Bei Bildbreite unter 10⁻¹² erscheint eine Warnung.
-- **Job-Liste** mit Status (geplant, neu, läuft, fertig, Fehler), die sich selbst aktualisiert. Ein geplanter Job wird mit „Starten“ freigegeben.
-- **Zoom-Kette:** Jedes abgeleitete Bild kennt sein Elternbild. Das ist die Grundlage für die Videos in Stufe 6.
+- **Job planen:** „Übernehmen“ legt eine Job-Datei in `_JOBS/geplant` ab. Im Kindmodus wird das Bild, in dem gewählt wurde, als Elternbild eingetragen; der unabhängige Modus erlaubt eine freie Bildgröße und eine neue Serie oder ein Einzelbild. Kindbilder müssen den Elternbereich mit positiver Fläche schneiden; Herauszoomen ist zulässig. Ein abgeleitetes Bild hat immer dasselbe Seitenverhältnis wie sein Elternbild, voreingestellt auch dieselbe Bildgröße. Ohne Elternbild ist das Format frei wählbar. Dazu kommen Abbruchgrenze und Palette. Bei Bildbreite unter 10⁻¹² erscheint eine Warnung.
+- **Job-Liste** mit Status (geplant, neu, läuft, fertig, Fehler), die sich selbst aktualisiert. Ein geplanter Job wird mit „Starten“ freigegeben oder nach Bestätigung unverändert und kollisionssicher nach `_JOBS/geloescht/` verschoben. Der Arbeiter ignoriert diesen Archivordner; keine automatische Leerung.
+- **Zoom-Kette:** Jedes abgeleitete Bild kennt sein Elternbild. Der relative Zoomfaktor zum Elternbild wird angezeigt. Serienbezogene Zoomstufen kommen erst in Stufe 6.
 - Auf dem iPad lässt sich die Web-App auf den Home-Bildschirm legen.
+
+- **Betriebsmodell:** ein Windows-Betriebsrechner, ein Server und ein Arbeiter, lokale oder SMB-Ablage. Dateisystem als Informationsquelle; kontrollierter Wiederanlauf, kein Überschreiben vorhandener Ergebnisse. Manuelle Jobablage nur bei gestoppten Prozessen; lesender Prüfbefehl vor Wiederaufnahme. Details: [fachliche Spec](stufe-4-fachlich.md), [technische Spec](stufe-4-technisch.md), [schlankes Ablage- und Betriebskonzept](stufe-4-ablage-und-identitaetskonzept.md).
 
 **Nicht in dieser Stufe:** Berechnung im Browser, Einfärben und Farbverläufe (Stufe 5b), Pfade und Videos (Stufe 6), Anmeldung, native App, Zugriff von außen.
 
@@ -225,6 +230,8 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 
 ## Stufe 5b: Farb-Editor im MandelManager (MM)
 
+Für 5a und 5b ist [E50](stufe-4-vorbereitung-4g.md#spätere-vorhaben) nach höherer Farbauflösung und Höhenstaffelung zu prüfen.
+
 **Ziel:** Richard stellt Farben im MM ein und sieht das Bild dabei dynamisch umgefärbt.
 
 **Umfang**
@@ -246,6 +253,8 @@ Die Abweichung bei `M11` kommt vermutlich von den gerundeten Koordinaten in der 
 - [ ] Relief und Höhenlinien lassen sich einzeln ein- und ausschalten.
 
 ## Stufe 6: Videos
+
+[E52](stufe-4-vorbereitung-4g.md#spätere-vorhaben) ist in oder vor Stufe 6 zu konzipieren. Logische Videopfade können unter Wahrung der Rasterintegrität gemeinsame vorhandene Schlüsselbilder verwenden. Datenrepräsentation und Bedienung bleiben offen. Die spätere Projektidee PI01 für einen CPU-/GPU-Benchmark ist eigenständig und liegt außerhalb von Stufe 4.
 
 **Ziel:** Aus einem im MM gezeichneten Pfad oder Zielpunkt entsteht eine Zoomfahrt als MP4, wahlweise hinein (Descend) oder heraus (Ascend).
 

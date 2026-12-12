@@ -55,6 +55,11 @@ def test_schwelle_auto_in_jeder_schreibweise(werte):
         ({"breite": None}, "fehlt: breite"),
         ({"mitte_x": -0.75}, "Anführungszeichen"),
         ({"breite": 3}, "Anführungszeichen"),
+        ({"mitte_x": "0" * 261}, "260 Zeichen"),
+        ({"mitte_x": "1e401"}, "400"),
+        ({"mitte_y": "1e-401"}, "400"),
+        ({"mitte_x": "1e400"}, "Rechenbereichs"),
+        ({"mitte_y": "1_000"}, "keine Zahl"),
         ({"mitte_y": "oben"}, "keine Zahl"),
         ({"breite": "0"}, "größer als 0"),
         ({"farbe": "rot"}, "Unbekannte Angabe im Job: farbe"),
@@ -94,6 +99,15 @@ def test_unerlaubter_jobname(werte, name):
 
 
 # ------------------------------------------------------------------- R19
+
+
+def test_historische_bildlage_ist_kein_r10_elternbild(werte):
+    lauf = lege_ergebnis(werte, "eltern", raster=(48, 32)) / "lauf.json"
+    daten = json.loads(lauf.read_bytes())
+    daten["lage"] = "wie 1991"
+    lauf.write_text(json.dumps(daten), encoding="utf-8")
+    with pytest.raises(Eingabefehler, match="Geometrie des Elternbildes"):
+        jobs.pruefe({**KLEIN, "elternbild": "eltern"}, "kind", werte)
 
 
 def test_r19_angegebene_groesse_gilt_auch_mit_elternbild(werte):
@@ -147,7 +161,10 @@ def test_freigabezeit_und_geplant_als_dateiangabe(werte):
 
 
 def test_beschaedigtes_elternraster(werte):
-    lege_ergebnis(werte, "eltern", raster=(64, 0))
+    ordner = lege_ergebnis(werte, "eltern")
+    lauf = ordner / "lauf.json"
+    daten = json.loads(lauf.read_text(encoding="utf-8"))
+    lauf.write_text(json.dumps({**daten, "raster": [64, 0]}), encoding="utf-8")
     with pytest.raises(jobs.Eingabefehler, match="Raster.*ungültig"):
         jobs.pruefe({**KLEIN, "elternbild": "eltern"}, "probe", werte)
 
@@ -155,21 +172,15 @@ def test_beschaedigtes_elternraster(werte):
     ("hd", (1280, 720)), ("ipad", (2360, 1640)), ("1920x1081", (1920, 1081)),
     (None, (1920, 1080)),
 ])
-def test_3c08_h10(werte, groesse, raster):
+def test_e47_kindbild_ohne_serie_kann_raster_frei_waehlen(werte, groesse, raster):
     lege_ergebnis(werte, "eltern-fullhd", raster=(1920, 1080))
     angaben = dict(KLEIN, elternbild="eltern-fullhd")
     if groesse is None:
         angaben.pop("groesse")
     else:
         angaben["groesse"] = groesse
-    if groesse in ("ipad", "1920x1081"):
-        with pytest.raises(Eingabefehler) as fehler:
-            jobs.pruefe(angaben, "kind", werte)
-        assert f"{raster[0]}x{raster[1]}" in str(fehler.value)
-        assert "1920x1080" in str(fehler.value)
-    else:
-        bild = jobs.pruefe(angaben, "kind", werte).bild
-        assert (bild.pixel_b, bild.pixel_h) == raster
+    bild = jobs.pruefe(angaben, "kind", werte).bild
+    assert (bild.pixel_b, bild.pixel_h) == raster
 
 
 def test_3c08_freie_groesse_ohne_eltern(werte):

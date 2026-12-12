@@ -1,0 +1,384 @@
+import './stil.css';
+import { filtere, Galerie, gruppiere, id, schwellentext } from './galerie.ts';
+import type { Ergebnis } from './galerie.ts';
+import { Bildansicht } from './bildansicht.ts';
+import { ladeArbeitszustand, sichereArbeitszustand } from './arbeitszustand.ts';
+import type { Bildzustand } from './arbeitszustand.ts';
+import { Jobkonsole } from './jobkonsole.ts';
+import { Doppeltap, verwandte } from './jobmodell.ts';
+import { element, setzeKonsolenwurzel } from './dom.ts';
+import { fensterverwaltung, starteKonsolenfenster } from './fenster.ts';
+
+function starteBild(): void {
+const modell = new Galerie();
+const konsolenwurzel = document.querySelector<HTMLElement>('.konsole')!;
+setzeKonsolenwurzel(konsolenwurzel);
+const filter = element<HTMLSelectElement>('serie');
+const gruppenwahl = element<HTMLInputElement>('gruppieren');
+const status = element('status');
+const liste = element('eintraege');
+const auswahlname = element('auswahlname');
+const bildansicht = new Bildansicht();
+const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+const karten = new Map<string, { karte: HTMLElement; wert: string }>();
+const taps = new Doppeltap();
+let letzterTouch = -Infinity;
+let gespeichert = ladeArbeitszustand();
+const konsole = new Jobkonsole(name => void oeffneNamen(name), () => void abfragen());
+konsole.stelleWiederHer(gespeichert?.entwurf);
+const serieZiel = element<HTMLInputElement>('serie-ziel');
+const jobSerie = element<HTMLFormElement>('job-form').elements.namedItem('serie') as HTMLInputElement;
+const jobGroesse = element<HTMLFormElement>('job-form').elements.namedItem('groesse') as HTMLInputElement;
+const format = element<HTMLInputElement>('format');
+let festeGroesse = '';
+let serienanfrage: AbortController | undefined;
+
+async function setzeSerie(serie: string): Promise<void> {
+  serieZiel.value = jobSerie.value = serie;
+  serienanfrage?.abort();
+  const anfrage = serienanfrage = new AbortController();
+  festeGroesse = '';
+  bildansicht.setzeZielraster(format.value, false);
+  konsole.setzeRaster(jobGroesse.value, false);
+  const meldung = element('serienraster-meldung');
+  meldung.textContent = '';
+  if (!serie.trim()) return;
+  try {
+    const r = await fetch('/api/serienraster?' + new URLSearchParams({ serie }),
+      { cache: 'no-store', signal: anfrage.signal });
+    const daten = await r.json();
+    if (anfrage.signal.aborted) return;
+    if (!r.ok) throw new Error(daten.fehler ?? 'Serienraster nicht verfügbar.');
+    if (Array.isArray(daten.raster)) {
+      festeGroesse = daten.raster.join('x');
+      bildansicht.setzeZielraster(festeGroesse, true);
+      konsole.setzeRaster(festeGroesse, true);
+      meldung.textContent = `Verbindliches Serienraster ${festeGroesse}.`;
+    }
+  } catch (fehler) {
+    if (!anfrage.signal.aborted) meldung.textContent = fehler instanceof Error ? fehler.message : 'Serienraster nicht verfügbar.';
+  }
+}
+serieZiel.addEventListener('change', () => void setzeSerie(serieZiel.value));
+jobSerie.addEventListener('change', () => void setzeSerie(jobSerie.value));
+format.addEventListener('input', () => konsole.setzeRaster(festeGroesse || format.value, Boolean(festeGroesse)));
+format.addEventListener('change', () => konsole.setzeRaster(festeGroesse || format.value, Boolean(festeGroesse)));
+jobGroesse.addEventListener('input', () => bildansicht.setzeZielraster(festeGroesse || jobGroesse.value, Boolean(festeGroesse)));
+
+const kopf = document.querySelector<HTMLElement>('.kopf');
+if (kopf) new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--kopfhoehe', kopf.offsetHeight + 'px');
+}).observe(kopf);
+
+function sichereZustand(ziel?: Storage): void {
+  // Bei frühem Neuladen bis zur ersten Bestandssicht den bisherigen Zustand behalten.
+  if (gespeichert) return;
+  sichereArbeitszustand({
+    version: 1, geoeffnet: modell.geoeffnet ? id(modell.geoeffnet) : undefined,
+    auswahl: modell.auswahl ?? undefined, filter: filter.value, gruppiert: gruppenwahl.checked,
+    bild: { ...bildansicht.zustand(), serie: serieZiel.value }, entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
+  }, ziel);
+}
+fensterverwaltung(konsolenwurzel, sichereZustand);
+window.addEventListener('pagehide', () => sichereZustand());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') sichereZustand();
+});
+
+element('entwurf-uebernehmen').addEventListener('click', () => {
+  const entwurf = bildansicht.entwurf();
+  if (!entwurf) return;
+  void konsole.uebernehme({ ...entwurf, elternbild: entwurf.kind ? modell.geoeffnet?.name : undefined }, serieZiel.value);
+});
+
+function text(tag: 'p' | 'h3' | 'span' | 'strong' | 'time', inhalt: string) {
+  const knoten = document.createElement(tag);
+  knoten.textContent = inhalt;
+  return knoten;
+}
+
+function bildadresse(bild: Ergebnis, datei: 'bild.png' | 'vorschau.png'): string {
+  return `/api/ergebnisse/${encodeURIComponent(bild.name)}/${datei}`;
+}
+
+function zeigeAuswahl(): void {
+  const bild = modell.gewaehlt;
+  auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
+  bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär' && bild.name !== modell.geoeffnet?.name
+    ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
+  for (const { karte } of karten.values()) {
+    karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
+    karte.classList.toggle('angezeigt', Boolean(modell.geoeffnet && karte.dataset.id === id(modell.geoeffnet)));
+  }
+}
+
+function produziereKarte(bild: Ergebnis): HTMLElement {
+  const karte = document.createElement('article');
+  karte.dataset.id = id(bild);
+  const knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = 'bildwahl';
+  knopf.addEventListener('click', () => {
+    modell.auswahl = id(bild);
+    zeigeAuswahl();
+  });
+  knopf.addEventListener('dblclick', (event) => {
+    event.preventDefault();
+    if (performance.now() - letzterTouch < 400) return;
+    modell.auswahl = id(bild);
+    zeigeAuswahl();
+    oeffneBild();
+  });
+  knopf.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    modell.auswahl = id(bild);
+    oeffneBild();
+  });
+  let beruehrung: { id: number; x: number; y: number } | undefined;
+  knopf.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      beruehrung = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    } else if (event.pointerType === 'touch') {
+      beruehrung = undefined;
+      taps.verwerfe();
+    }
+  });
+  knopf.addEventListener('pointercancel', () => {
+    beruehrung = undefined;
+    taps.verwerfe();
+  });
+  knopf.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'touch') return;
+    letzterTouch = performance.now();
+    const b = beruehrung;
+    beruehrung = undefined;
+    if (!b || b.id !== event.pointerId || Math.hypot(event.clientX-b.x, event.clientY-b.y) > 10) {
+      taps.verwerfe();
+      return;
+    }
+    if (taps.tippe(id(bild), event.clientX, event.clientY, letzterTouch)) {
+      modell.auswahl = id(bild);
+      oeffneBild();
+    }
+  });
+  const vorschau = document.createElement('div');
+  vorschau.className = 'vorschau';
+  if (bild.metadatenstatus === 'regulär') {
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    const quelle = bildadresse(bild, 'vorschau.png');
+    let versuch = 0;
+    img.addEventListener('error', () => {
+      if (versuch >= 2) {
+        vorschau.replaceChildren(text('span', 'Vorschau nicht verf\u00fcgbar'));
+        return;
+      }
+      const wiederholung = ++versuch;
+      window.setTimeout(() => {
+        if (!img.isConnected) return;
+        const url = new URL(quelle, window.location.href);
+        url.searchParams.set('wiederholung', String(wiederholung));
+        img.src = url.href;
+      }, wiederholung * 750);
+    });
+    img.src = quelle;
+    vorschau.append(img);
+  } else {
+    vorschau.append(text('span', 'Ergebnis gestört'));
+  }
+  knopf.append(vorschau, text('strong', bild.name));
+  karte.append(knopf);
+  const metadaten = document.createElement('div');
+  metadaten.className = 'metadaten';
+  const zeit = bild.zeitpunkt ? Date.parse(bild.zeitpunkt) : NaN;
+  const quelle = bild.zeitquelle === 'datei' ? ' · Dateizeit' :
+    bild.zeitquelle === 'erzeugt' ? ' · Erzeugungszeit' : '';
+  const raster = Array.isArray(bild.raster) && bild.raster.length === 2
+    && bild.raster.every((wert) => Number.isInteger(wert) && wert > 0) ? bild.raster.join(' × ') : 'Raster unbekannt';
+  metadaten.append(
+    text('p', bild.serie ?? 'Einzelbild'),
+    text('p', raster),
+    text('p', Number.isFinite(zeit) ? datum.format(zeit) + quelle : 'Zeit unbekannt'),
+    text('p', 'Schwelle ' + schwellentext(bild)),
+  );
+  if (bild.relativer_zoomfaktor) metadaten.append(text('p', 'Zoom × ' + bild.relativer_zoomfaktor));
+  if (bild.fehler) metadaten.append(text('p', bild.fehler));
+  karte.append(metadaten);
+  return karte;
+}
+
+function zeigeGalerie(aktuelleAuswahl = filter.value): void {
+  const serien = gruppiere(modell.bilder);
+  const optionen = [new Option('Alle Bilder', '')];
+  if (serien.has(null)) optionen.push(new Option('Einzelbilder', 'null'));
+  for (const name of [...serien.keys()].sort()) {
+    if (name !== null) optionen.push(new Option(name, JSON.stringify(name)));
+  }
+  if (!optionen.some((option) => option.value === aktuelleAuswahl)) {
+    if (aktuelleAuswahl) optionen.push(new Option('Ausgewählte Serie derzeit nicht verfügbar', aktuelleAuswahl));
+  }
+  filter.replaceChildren(...optionen);
+  filter.value = aktuelleAuswahl;
+  const treffer = filtere(modell.bilder, filter.value);
+  const derzeit = new Set<string>();
+  const anzahl = new Map<string, number>();
+  const abschnitte = document.createDocumentFragment();
+  const gruppen = gruppenwahl.checked ? gruppiere(treffer) : new Map([[null, treffer]]);
+  for (const [serie, bilder] of gruppen) {
+    if (gruppenwahl.checked && bilder.length > 0) abschnitte.append(text('h3', serie ?? 'Einzelbilder'));
+    const raster = document.createElement('div');
+    raster.className = 'karten';
+    for (const bild of bilder) {
+      const basis = id(bild);
+      const index = (anzahl.get(basis) ?? 0) + 1;
+      anzahl.set(basis, index);
+      const schluessel = basis + ':' + index;
+      const wert = JSON.stringify(bild);
+      const alt = karten.get(schluessel);
+      const karte = alt?.wert === wert ? alt.karte : produziereKarte(bild);
+      derzeit.add(schluessel);
+      karten.set(schluessel, { karte, wert });
+      raster.append(karte);
+    }
+    abschnitte.append(raster);
+  }
+  for (const key of karten.keys()) if (!derzeit.has(key)) karten.delete(key);
+  if (treffer.length === 0) abschnitte.append(text('p', 'Keine Bilder in dieser Ansicht.'));
+  liste.replaceChildren(abschnitte);
+  zeigeAuswahl();
+}
+
+function oeffneBild(): void {
+  const bild = modell.oeffneAuswahl();
+  if (!bild) return;
+  zeigeBild(bild);
+}
+
+function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
+  bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen);
+  if (wiederherstellen) void setzeSerie(wiederherstellen.serie ?? jobSerie.value);
+  else if (!jobSerie.value) void setzeSerie(bild.serie ?? '');
+  zeigeAuswahl();
+  zeigeGenealogie();
+}
+
+async function oeffneNamen(name: string): Promise<void> {
+  const finde = () => modell.bilder.find(b => b.name === name && b.metadatenstatus === 'regulär');
+  if (!finde()) await abfragen();
+  const bild = finde();
+  if (bild) {
+    modell.geoeffnet = bild;
+    zeigeBild(bild);
+  } else {
+    element('job-meldung').dataset.meldung = 'fehler';
+    element('job-meldung').textContent = 'Das Ergebnis ist derzeit nicht in der Galerie verfügbar.';
+  }
+}
+
+function zeigeGenealogie(): void {
+  const liste = element('genealogie');
+  const bild = modell.geoeffnet;
+  if (!bild) return;
+  const { eltern, kinder } = verwandte(bild, modell.bilder);
+  const knopf = (titel: string, bezug: Ergebnis) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.funktion = 'referenz';
+    if (bezug !== eltern) b.dataset.kind = '';
+    b.textContent = `${titel}: ${bezug.name}${bezug.serie ? ' · ' + bezug.serie : ''}`;
+    b.addEventListener('click', () => void oeffneNamen(bezug.name));
+    return b;
+  };
+  liste.replaceChildren(eltern ? knopf('Elternbild', eltern) :
+    text('p', bild.elternbild ? 'Elternbild nicht verfügbar: ' + bild.elternbild : 'Kein Elternbild dokumentiert.'));
+  if (!kinder.length) liste.append(text('p', 'Keine verfügbaren Kindbilder.'));
+  for (const kind of kinder) {
+    liste.append(knopf('Kindbild' + (kind.relativer_zoomfaktor ? ' × ' + kind.relativer_zoomfaktor : ''), kind));
+  }
+}
+
+let stand: string | undefined;
+async function aktualisiere(): Promise<void> {
+  const abbrechen = new AbortController();
+  const frist = window.setTimeout(() => abbrechen.abort(), 10000);
+  try {
+    const antwort = await fetch('/api/ergebnisse', { cache: 'no-store', signal: abbrechen.signal });
+    if (!antwort.ok) throw new Error();
+    const teilsicht = antwort.headers.get('X-Ergebnis-Teilsicht') === 'ja';
+    const neuerStand = await antwort.text();
+    if (neuerStand !== stand || (gespeichert && !teilsicht)) {
+      const bilder: Ergebnis[] = JSON.parse(neuerStand);
+      if (!Array.isArray(bilder)) throw new Error();
+      modell.aktualisiere(bilder);
+      konsole.setzeBilder(modell.bilder.filter(b => b.metadatenstatus === 'regulär').map(b => b.name));
+      if (gespeichert && !teilsicht) {
+        const s = gespeichert;
+        gespeichert = undefined;
+        const bild = modell.bilder.find(b => id(b) === s.geoeffnet && b.metadatenstatus === 'regulär');
+        modell.auswahl = s.auswahl && modell.bilder.some(b => id(b) === s.auswahl) ? s.auswahl : null;
+        gruppenwahl.checked = s.gruppiert;
+        zeigeGalerie(s.filter);
+        if (bild) {
+          modell.geoeffnet = bild;
+          zeigeBild(bild, s.bild);
+        } else if (s.geoeffnet) {
+          element('bildmeldung').textContent = 'Das zuvor geöffnete Bild ist nicht mehr verfügbar.';
+        }
+        requestAnimationFrame(() => window.scrollTo(0, s.scroll));
+      } else {
+        zeigeGalerie();
+        zeigeGenealogie();
+      }
+      stand = neuerStand;
+    }
+    const meldung = teilsicht
+      ? 'Teilsicht · Der Ergebnisbestand ist nicht vollständig lesbar.'
+      : `${modell.bilder.length} ${modell.bilder.length === 1 ? 'Ergebnis' : 'Ergebnisse'}`;
+    if (status.textContent !== meldung) status.textContent = meldung;
+  } catch {
+    status.textContent = 'Galerie konnte nicht aktualisiert werden. Der letzte Stand bleibt sichtbar.';
+  } finally {
+    window.clearTimeout(frist);
+  }
+}
+
+filter.addEventListener('change', () => zeigeGalerie());
+gruppenwahl.addEventListener('change', () => zeigeGalerie());
+element('tastatur-hilfe').onclick = () => element<HTMLDialogElement>('tastatur').showModal();
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey
+      || (event.target as HTMLElement)?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
+  const taste = event.key.toLowerCase();
+  if (taste === 'd') element('fenster-schalter').click();
+  if (taste === 'b' && !element('fenster-zeigen').hidden) element('fenster-zeigen').click();
+  if (taste === '?') element('tastatur-hilfe').click();
+  if (taste === 'enter' && !(event.target as HTMLElement)?.closest?.('button, a')) oeffneBild();
+  if (taste === 'p' && modell.geoeffnet) {
+    const eltern = verwandte(modell.geoeffnet, modell.bilder).eltern;
+    if (eltern) void oeffneNamen(eltern.name);
+  }
+  if (taste === 'k' && modell.geoeffnet) {
+    const kinder = verwandte(modell.geoeffnet, modell.bilder).kinder;
+    if (kinder.length === 1) void oeffneNamen(kinder[0].name);
+    else if (kinder.length > 1) element('genealogie').querySelector<HTMLButtonElement>('[data-kind]')?.focus();
+  }
+  if (taste === 'pageup' || taste === 'pagedown') {
+    const bilder = filtere(modell.bilder, filter.value).filter(b => b.metadatenstatus === 'regulär');
+    const aktuell = bilder.findIndex(b => id(b) === modell.auswahl);
+    const neu = bilder[aktuell < 0 ? 0 : aktuell + (taste === 'pageup' ? -1 : 1)];
+    if (neu) { event.preventDefault(); modell.auswahl = id(neu); oeffneBild(); }
+  }
+});
+let ladung: Promise<void> | undefined;
+function abfragen(): Promise<void> {
+  if (!ladung) ladung = aktualisiere().finally(() => { ladung = undefined; });
+  return ladung;
+}
+void abfragen();
+window.setInterval(() => void abfragen(), 5000);
+}
+
+if (!starteKonsolenfenster()) starteBild();

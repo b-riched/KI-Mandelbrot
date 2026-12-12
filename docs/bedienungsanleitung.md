@@ -224,7 +224,7 @@ Beispiel:
 .venv\Scripts\python -m mandelbrot berechne --mitte-x=-0.75 --mitte-y=0 --breite=3.5 --groesse hd --schwelle 20 --max-bereiche 255 --palette 2 --name gesamt-palette2
 ```
 
-Die Optionen der neuen Form und die historische Form dürfen nicht gemischt werden. Die historische Form benötigt alle vier Angaben `--xmin`, `--xmax`, `--ymin` und `--ymax`; sie erzeugt weiterhin ein Raster von 480 × 480 Bildpunkten und behält die Bildlage von 1991 bei. Auch in dieser Form kann `--abbruchgrenze` verwendet werden.
+`berechne` verwendet R10 mit Mittelpunkt, Breite und Raster. Die früheren vier Grenzoptionen werden abgelehnt. Historische Originale können weiterhin mit `original` betrachtet und mit `vergleiche` gezielt gegen den historischen Referenzrechenweg geprüft werden. Für neue Bilder den aktuellen Rechenweg verwenden.
 
 ### 4.4 Grenze der Rechengenauigkeit
 
@@ -295,7 +295,8 @@ Der Dateiname ohne `.json` ist der eindeutige Jobname. Die konfigurierten
 Jobordner enthalten `geplant`, `neu`, `laeuft`, `fertig` und `fehler`.
 Server und Arbeiter legen fehlende Ordner an. Nur freigegebene Jobs warten
 in `neu` auf den Arbeiter. Das vollständige Ergebnis liegt unter
-`_ERGEBNISSE/<Jobname>/`, der Fehlergrund unter
+`_ERGEBNISSE/<Jobname>/` für Einzelbilder oder
+`_ERGEBNISSE/<Serie>/<Jobname>/` für neue Serienbilder, der Fehlergrund unter
 `_JOBS/fehler/<Jobname>.fehler.txt`.
 
 ### 8.1 Job über die Testseite oder API planen
@@ -313,6 +314,218 @@ und **Execute** mit einem JSON-Objekt wie diesem.
 Erwartet sind HTTP 201 und `stand: geplant`. Die Namen `geplant`,
 `angelegt` und `freigegeben` sind als Anfragedaten unzulässig. Erst
 `POST /api/jobs/gesamt/freigeben` liefert HTTP 200 mit `stand: neu`.
+Bei **Try it out** im Freigabeformular ist `{}` die Vorgabe für einen
+kompatiblen Aufruf ohne ausgewählte Revision. Wer die Änderung seit der
+Ansicht ausdrücklich prüfen möchte, trägt den unveränderten Wert
+`revision` aus `GET /api/jobs/{name}` ein. HTTP 409 bedeutet in diesem
+Fall, dass die gesendete Revision nicht zu den aktuellen Jobdateibytes
+passt.
+
+Der Befehl `server` startet ausschließlich den Server. Ist die Demo
+damit gestartet, den Arbeiter in einem zweiten Terminal aus demselben
+isolierten Projektordner mit `python -m mandelbrot arbeiter` starten.
+Das Kommando muss denselben Python-Interpreter und dieselbe
+`mandelbrot.toml` verwenden. Bei einer belegten maschinenweiten Sperre
+läuft bereits ein Worker oder die Sperre ist nicht erreichbar. Geplante
+Jobs über die API freigeben. Sobald der Arbeiter sie verarbeitet, wechselt
+der Status von `neu` über `laeuft` nach `fertig` oder `fehler`.
+
+### MandelManager 4-D aufbauen und starten
+
+Im freigegebenen isolierten Checkout zuerst die Python-Umgebung wie oben
+einrichten. Für den Frontend-Build Node.js in der durch `frontend/.nvmrc`
+festgelegten Version verwenden. Aus der Projektwurzel unter PowerShell:
+
+```powershell
+Push-Location frontend
+try {
+    npm ci
+    npm test
+    npm run build
+} finally {
+    Pop-Location
+}
+.\.venv\Scripts\python.exe -m mandelbrot server
+```
+
+Die Konsole zeigt die Adresse des MandelManagers und den Zugang zu `/docs`.
+Im vertrauenswürdigen Heimnetz den vom Server ausgegebenen HTTP-Zugang über
+seine IP-Adresse verwenden. Auf demselben Rechner ist auch `localhost`
+zulässig. Der Browser lädt die Oberfläche vom Job-Server. Nach dem Build
+benötigt der Betrieb weder Node.js noch Internetzugang. Wenn der Build
+fehlt, zeigt die Startseite einen Hinweis. `/docs` bietet dann die
+OpenAPI-Beschreibung, nach dem Build auch Swagger UI aus lokalen Dateien.
+
+Die Galerie zeigt Einzel- und Serienbilder. Die Auswahl **Serie** filtert
+den Bestand. **Nach Serie gruppieren** ordnet die Treffer in Abschnitte.
+Ein Klick oder eine Tastaturauswahl auf einer Karte ändert die
+Galerieauswahl. **Bild öffnen** lädt ausdrücklich das Original in die
+Bildansicht. Die automatische Aktualisierung im Fünf-Sekunden-Takt erhält
+beide Zustände. Defekte Ergebnisse und unvollständige Sicht sind
+gekennzeichnet. Bildgeometrie, Ausschnittwahl und Job-Konsole folgen in
+späteren Arbeitspaketen.
+
+Ein heller Rahmen um die gesamte Karte kennzeichnet das im Betrachter
+geöffnete Bild. Die Auswahlmarkierung um Vorschaubild und Titel bleibt
+eigenständig. Beide können gleichzeitig auf einer Karte stehen.
+
+`thumbnail.png` liegt im jeweiligen Ergebnisordner. Der Arbeiter verwendet
+das bereits erzeugte Farbraster. Der Server erzeugt fehlende, beschädigte
+oder gegenüber `bild.png` ältere Vorschaudateien erst bei Abruf. Pro
+Serverprozess laufen höchstens zwei Erzeugungen gleichzeitig. Originale
+bleiben lesbar und die Galerie zeigt bei einem Fehler einen Platzhalter.
+
+Vorschauen behalten Orientierung und Seitenverhältnis, einschließlich
+Rasterrundung. Ihre längste Kante misst höchstens 320 Pixel. Für die
+Neuerzeugung aus vorhandenen PNGs gelten 64 MiB und 24 Millionen Pixel.
+Ein bereits gültiges Thumbnail kann unabhängig von diesen Grenzen
+ausgeliefert werden. Eine externe Ersetzung mit beibehaltenem oder älterem
+Zeitstempel kann eine ausdrückliche Erneuerung erfordern.
+
+Im Projektordner verarbeitet `python -m mandelbrot thumbnails` den
+konfigurierten Ergebnisbestand. `--verzeichnis "<Pfad>"` verwendet einen
+ausdrücklich freigegebenen Ergebnisbestand oder einen einzelnen
+Ergebnisordner. `--serie "<Name>"` und `--ergebnis "<Name>"` schränken den
+Lauf ein. `--pruefen` bleibt lesend und `--erneuern` erzeugt auch gültige
+Vorschauen erneut. Standardmäßig werden nur fehlende, veraltete oder
+defekte Dateien erzeugt. Strg+C bricht einen Sammellauf ab.
+
+Der Server prüft Host und Ursprung schreibender API-Aufrufe. Aufrufe mit
+Inhalt benötigen `application/json`. CLI-Aufrufe ohne Origin und die
+bodylosen Freigabe- und Verwerfen-Aufrufe funktionieren weiterhin. Der
+Server ist für das vertrauenswürdige Heimnetz vorgesehen. Die
+Sicherheitsprüfung ersetzt keine Anmeldung.
+
+Für die Prüfung `npm test` im Ordner `frontend` und nach NB02
+`python -m pytest tests/test_stufe4_mandelmanager.py` aus der isolierten
+Installation ausführen. Die vollständige Backend-Regression einschließlich
+K08 benötigt die freigegebenen lokalen NB02-Parameter. Der
+[4-D-Nachweis](stufe-4/implementierungsnachweis-4d.md) beschreibt den
+D20-Aufruf und die offenen Plattformprüfungen.
+
+### Bildansicht und Ausschnittwahl ab 4-E
+
+- Einfach anklicken oder antippen, um ein Galeriebild auszuwählen. Mit
+  **Bild öffnen** oben im Fenster oder per Doppelklick das Original
+  anzeigen. Eine andere Galerieauswahl und die Aktualisierung ändern das
+  geöffnete Bild nicht. **API-Dokumentation** und **Zum MandelManager**
+  wechseln direkt zwischen den Ansichten.
+- **Einpassen** zeigt das vollständige Bild. **Originalgröße** verwendet
+  einen CSS-Pixel pro Originalpixel. Plus/Minus zoomt um die Ansichtsmitte,
+  das Mausrad um den Zeiger und eine Zweifingergeste um die Berührungsmitte.
+  Mit **Bild verschieben** und Ziehen lässt sich die Ansicht verschieben.
+- **Rahmen bearbeiten** wählen. Auf freier Fläche ziehen, um einen
+  Ausschnitt aufzuziehen. Im Rahmen ziehen verschiebt ihn. Ziehen an
+  einer Ecke ändert seine Größe bei festem Seitenverhältnis. Der
+  Kindbildmodus übernimmt das Bildformat. Im unabhängigen Modus kann
+  das Zielraster geändert werden. Zwei Finger steuern auch in diesem
+  Modus die Ansichtsvergrößerung.
+- Mittelpunkt X/Y und Breite können auch direkt als Dezimaltext
+  eingegeben werden. Punkt, Komma und Exponentialnotation sind erlaubt.
+  Texte bleiben bei Ansichtsänderungen erhalten. Bei einem vollständig
+  außen liegenden Kindbildausschnitt schlägt die Oberfläche den
+  unabhängigen Modus vor. Die Genauigkeitsanzeige zeigt den vom Server
+  ermittelten wirksamen Punktabstand und die Schrittweiten.
+- Der gestrichelte Referenzrahmen zeigt den Bereich des ausgewählten
+  Galeriebildes. Bei teilweiser Überlappung erscheinen die sichtbaren
+  Referenzkanten. **R**
+  außerhalb von Eingabefeldern oder der Schalter **Referenzrahmen**
+  blendet ihn ein oder aus. Der durchgezogene Auswahlrahmen ist unabhängig.
+
+Der Titel des geöffneten Bildes zeigt seine festen mathematischen X- und Y-Grenzen,
+sofern die R10-Geometrie belegt ist. Die Kopfzeile zeigt die Version des Job-Servers.
+
+Die browserseitige Geometrie funktioniert über die lokale HTTP-Adresse.
+Originale sowie Job- und Ergebnisdaten bleiben bei diesen Bedienhandlungen
+unverändert. Die [4-E-Prüfungen](stufe-4/implementierungsnachweis-4e.md)
+beschreiben Großbild- und Gestenprüfung sowie die offenen Geräteprüfungen.
+
+### Zwei Fenster, Zielraster und letzter Job (4-G-Prüfstand)
+
+Der MandelManager startet integriert. **Konsole abdocken** öffnet die
+zweispaltige Bedienkonsole. Links stehen Ausschnitt und Jobbedienung,
+rechts die Galerie. Beide Spalten lassen sich getrennt scrollen.
+**Konsole andocken** oder das Schließen der Konsole stellt die integrierte
+Ansicht wieder her. Bei blockierten Popups bleibt sie verfügbar. Wenn das
+Bildfenster geschlossen wird, sind Jobaktionen gesperrt. Über
+**Bildfenster öffnen** stellt die Konsole die Verbindung ausdrücklich
+wieder her.
+
+Ein Bild in der Galerie per Doppelklick, Doppeltap oder Enter öffnen.
+**Bildvollbild** und F öffnen das bildschirmfüllende Bildvollbild direkt. Esc oder die Vollbildfunktion des Browsers stellt die vorherige Bildansicht wieder her. Eine abgelehnte Vollbildanfrage wird im Bildfenster gemeldet. A und R schalten im Bildvollbild die Rahmen ein und aus. F11 steuert das Browser-Vollbild mit den Bedienelementen der Anwendung. Das Fragezeichen öffnet die Tastaturhilfe.
+Mausrad, Touch- und Trackpad-Bedienung entsprechen der Bildansicht.
+
+Das Zielraster kann aus den Vorgaben gewählt oder als Breite × Höhe in
+Pixeln eingegeben werden. Ein geändertes Seitenverhältnis ändert die
+Rahmenhöhe, während mathematischer Mittelpunkt und Breite erhalten
+bleiben. Bei einer bestehenden Serie bleibt ihr verbindliches Raster
+gesperrt. Ein angezeigter Serienkonflikt muss vor der Jobanlage geklärt
+werden. Bild- oder Jobdateien werden dadurch nicht angepasst.
+
+Unter **Arbeiter und Warteschlange** erscheint das zuletzt fertiggestellte
+Ergebnis mit der gemessenen Rechenkernzeit, sofern diese vorliegt. Für
+ältere Ergebnisse mit einem anders abgegrenzten Zeitwert erscheint
+„Rechenzeit unbekannt“. Die Genauigkeitsmeldung kennzeichnet, ob eine
+Berechnung mit eingeschränkter Genauigkeit zulässig ist oder abgelehnt
+wird.
+
+Für Windows-Startverknüpfungen kann `tools/erstelle-mandelmanager-links.ps1`
+mit dem freigegebenen Projektordner, der zugehörigen `python.exe`, der
+installierten `mandelmanager.ico`, einem vorhandenen Zielordner und einer
+eindeutigen Umgebungsbezeichnung ausgeführt werden. Die drei
+Verknüpfungen starten gemeinsam oder getrennt über die vorhandene CLI.
+Strg+C beendet den jeweiligen Start aus seinem Konsolenfenster.
+
+### Ergebnisablage und Jobrevision ab Stufe 4
+
+Für eine isolierte Installation den Entwicklungsbranch auschecken, Python ab
+3.12 verwenden und in der Projektwurzel `python -m venv .venv` ausführen.
+Die Abhängigkeiten mit
+`.\.venv\Scripts\python.exe -m pip install -r requirements.txt -e .`
+installieren. Nur die für die isolierte Installation vorgesehenen Betriebsordner
+verwenden. Vor einer Aktualisierung Server und Arbeiter beenden.
+
+Mit `python -m mandelbrot pruefe` bei gestoppten Prozessen den Bestand lesen.
+Der Befehl meldet relevante Konflikte, defekte Ergebnisse und temporäre Reste.
+Irrelevante Dateien und Unterordner werden ignoriert. Umleitungen werden nicht
+verfolgt. Ein leerer Serienordner belegt seinen Namen. Der Jobname löst Bilder
+in beiden Ablagetiefen auf. Flache historische Serienbilder werden nach ihren
+Metadaten gruppiert. Ein Konflikt sperrt das betroffene Bild oder die betroffene
+Operation, soweit andere Ergebnisse noch sicher aufgelöst werden können.
+Bei einer unzulässigen Umleitung in der benötigten Ergebnis-Pfadkette nennt
+die lokale Diagnose das betroffene Glied. Vor der späteren Produktivfreigabe
+ist der korrigierte lesende Prüfbefehl gegen die tatsächliche
+Produktivinstallation auszuführen. Befunde sind vor der Freigabe zu klären
+und nach NB07 zu dokumentieren.
+Vor der Freigabe auch die längsten vorgesehenen Betriebs- und Ergebnis-
+pfade in einer freigegebenen isolierten Umgebung prüfen. Die Unterstützung
+langer Pfade hängt von der Windows-Konfiguration und dem verwendeten
+Pfadformat ab. Die gemessenen Arbeitsgrenzen stehen im
+[Implementierungsnachweis](stufe-4/implementierungsnachweis-4a-4c.md).
+
+`GET /api/jobs/{name}` liefert in `revision` den SHA-256-Wert der Jobdatei.
+Bei `POST /api/jobs/{name}/freigeben` und
+`POST /api/jobs/{name}/verwerfen` kann der JSON-Körper
+`{"revision":"<Wert aus GET>"}` mitgesendet werden. Bei HTTP 409 den aktuellen
+Bestand erneut lesen. Verwerfen archiviert geplante Jobs bytegleich im
+Verzeichnis `_JOBS/geloescht/`. Bei einer unklaren Antwort den Jobbestand
+abfragen, bevor eine weitere Aktion ausgelöst wird.
+
+Die automatisierte Prüfung der Ablage aus der isolierten Umgebung mit
+`python -m pytest tests/test_stufe4_ablage.py` ausführen. Für lokale
+Dateisystemtests `--basetemp` auf einen neuen Unterordner der freigegebenen
+Testwurzel setzen. Die Tests erwarten unter anderem eine bytegleiche
+Archivdatei, unveränderte Kollisionsziele und einen sicheren Wiederanlauf
+ohne Neuberechnung eines vollständigen temporären Ergebnisses. Die getrennten
+K08- und SMB-Abläufe setzen die lesende NB02-Vorprüfung voraus. Den Stand der
+SMB- und Geräteprüfungen enthält der
+[Implementierungsnachweis](stufe-4/implementierungsnachweis-4a-4c.md).
+Die Windows-Worker-Sperre gilt maschinenweit und umfasst auch isolierte
+Installationen. Ein bereits laufender Worker kann Tests mit Arbeiterstart
+abweisen, auch bei getrennten Job- und Ergebniswurzeln. Solche Tests in
+einem freigegebenen Zeitfenster ohne laufenden Worker oder auf einem
+anderen geeigneten Windows-Rechner ausführen. Produktive Prozesse werden
+durch den Testlauf nicht beendet.
 Ein ungültiger geplanter Job bleibt bei HTTP 400 geplant. HTTP 404
 meldet einen unbekannten Namen, HTTP 409 einen anderen Stand
 oder einen Namenskonflikt. Bei einer unklaren Antwort zuerst
@@ -401,7 +614,12 @@ einstellbar. Beim iPad-Test die Windows-Firewall für private Netze prüfen. Die
 
 `arbeiter` rechnet dauerhaft, `arbeiter --einmal` arbeitet die
 Warteschlange ab und `server` startet nur die API. `start` betreibt den
-Server und startet den Arbeiter als Kindprozess. Bei einem belegten
+Server und startet den Arbeiter als Kindprozess. Wenn der eigene Arbeiter
+beim Aufruf nicht gestartet werden kann oder später endet, meldet `start`
+den Ausfall mit einer Konsolendiagnose und der MandelManager zeigt ihn im
+Arbeiterstatus. Der laufende Server bleibt für Bildbetrachtung, Diagnose
+und Planung erreichbar. Ein Neustart des Arbeiters ist eine bewusste
+Bedienaktion. Bei einem belegten
 Serverport endet der Serverstart mit Rückgabewert 1. Beim Ende von
 `start` wartet das Programm bis zu fünf Sekunden auf den Arbeiter
 und beendet ihn nötigenfalls.
@@ -474,7 +692,14 @@ Eine Kopie etwa als `geplant\ausschnitt-neu.json` mit einem zulässigen neuen Jo
 
 Vorübergehende Aufnahme- und Warteschlangenfehler führen nach drei erfolglosen Versuchen zum Arbeiterhalt mit Exitcode 1. Kollisionen bei der Aufnahme oder blockierte Zustandswechsel können sofort zum Halt führen. Dazu gehört ein erforderlicher Wechsel auf einem bereits als unsicher erkannten Pfad. Bei einem reservierten Jobnamen bleibt die Jobdatei am erreichten Ort erhalten. Der Arbeiter meldet den Grund in der Konsole und soweit möglich im Ereignisprotokoll. Die Konsolendiagnose und der Exitcode bleiben auch bei nachgelagerten Protokollierungsfehlern erhalten.
 
-Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben; dann Konsole bzw. Prozessstatus zur Diagnose heranziehen. Den Konflikt vor Wiederanlauf klären und den Bestand sichern. Anschließend den Arbeiter bewusst neu starten. Die vorhandene Rückstellung bringt unterbrochene reguläre Jobs aus `laeuft` nach `neu`; beim nächsten Durchlauf werden sie erneut geprüft.
+Unter `start` oder Autostart kann der Server weiterlaufen. Weitere Jobs bleiben in `neu`. Über `GET /api/zustand` den Wert `arbeiter_aktiv` prüfen. Bei erfolgreichem Schreiben des Abschluss-Lebenszeichens wechselt er auf `false`. Ist auch das Lebenszeichen nicht schreibbar, können alte Statusdaten verbleiben. Dann Konsole und Prozessstatus zur Diagnose heranziehen. Bei einem vorübergehenden Dateisystemfehler versucht der Arbeiter die Veröffentlichung insgesamt höchstens dreimal. Er wartet eine Sekunde vor dem zweiten und drei Sekunden vor dem dritten Versuch und prüft den Bestand vor jeder Wiederholung. Kann er nicht sicher veröffentlichen, hält er an und erhält das vollständige temporäre Ergebnis.
+
+Vor dem Neustart die Ursache klären und unklare Bestände sichern. Der Arbeiter
+holt für ein eindeutig eigenes Endergebnis den Abschluss nach. Ein eindeutig
+zuordenbares vollständiges temporäres Ergebnis veröffentlicht er bei sicherem
+Ziel ohne Neuberechnung. Einen eindeutig zuordenbaren unvollständigen Rest
+kann er unter der exklusiven Worker-Sperre bereinigen und den Auftrag nach
+`neu` zurückstellen. Unklare Bestände bleiben erhalten.
 
 ### Lokale und SMB-Prüfung für K08
 
@@ -550,7 +775,79 @@ Das aktuelle Verfahren ist im [NB02-Plan](stufe-3/implementierungsplan-nb02.md) 
 
 `--ueberschreiben` ersetzt bei den direkten Bildbefehlen den bestehenden Laufordner vollständig. Nur bewusst verwenden. Ein neuer Name erhält den bisherigen Lauf. Für Job-Zustandswechsel gilt dagegen kein Überschreiben; Konflikte sind vor einem Wiederanlauf zu klären. Originaldaten und Originalquellen bleiben unangetastet.
 
-## 13. Weiterführende Dokumente
+## 13. Job-Konsole und Bildgenealogie im MandelManager
+
+1. Ein Bild in der Galerie auswählen und mit **Bild öffnen**, Doppelklick
+   oder Doppeltap öffnen.
+2. Unter **Ausschnitt** einen mittigen Rahmen erzeugen oder den Ausschnitt
+   numerisch eingeben. Die Eckgriffe skalieren von der Gegenecke aus. Die
+   Schaltflächen **Mitte vergrößern** und **Mitte verkleinern** lassen den
+   Mittelpunkt unverändert. Im unabhängigen Modus zuerst das Zielraster
+   angeben.
+   Mit **Auswahlrahmen (A)** über dem Bild oder mit **A** bei Fokus
+   außerhalb der Eingabefelder den Rahmen aus- oder einblenden.
+   Bildnavigation und **Ausschnitt übernehmen** bleiben verfügbar.
+   **Neuer mittiger Rahmen** zeigt den neu erzeugten Ausschnitt sofort.
+   Kleine Referenzausschnitte erscheinen als Positionspfeil mit der Spitze
+   am mathematischen Mittelpunkt.
+3. **Ausschnitt übernehmen** wählen. Übernommene Parameter und Standardwerte
+   prüfen und bei Bedarf anpassen. **Job planen** legt einen geplanten Job an.
+4. Mit **Starten** den geplanten Job freigeben. **Verwerfen** archiviert ihn
+   nach Bestätigung. Bei einem Revisionskonflikt den neu geladenen Stand
+   prüfen und erneut bewusst entscheiden.
+5. Unter **Jobzustände** die Warteschlange und das Arbeiter-Lebenszeichen
+   prüfen. **Ergebnis öffnen** wechselt nach erfolgreicher Veröffentlichung zur
+   Bildansicht. Unter **Verwandte Bilder** führen die Links zu vorhandenen
+   Eltern- und Kindbildern.
+
+Mit **Historie ausblenden** die bereits fertigen Jobs aus der aktuellen
+Übersicht nehmen. Wartende, geplante, laufende und fehlerhafte Jobs sowie
+spätere Fertigstellungen bleiben sichtbar. **Vollständige Historie anzeigen**
+stellt die Liste wieder her. Der Filter gilt bis zur Wiederherstellung oder
+bis zum Neuladen und ändert den Bestand nicht. Die Funktionsfarben
+ergänzen die Beschriftung der Schaltflächen.
+
+Der Browser stellt Bildansicht, Galerie, Ausschnitt und Jobentwurf beim
+Neuladen und bei der Rückkehr aus der API-Dokumentation im selben Tab wieder
+her. Die Konsole sendet dabei keine schreibenden Anfragen.
+
+### Korrekturen nach der V&V bis 4-F begutachten
+
+- Bei einem Kindbild führt `Namen vorschlagen` die Nummer des Elternbilds fort. Der Vorschlag darf vor dem Planen bearbeitet werden.
+- Beim Öffnen eines anderen Bildes verschwindet der bisherige Auswahlrahmen. Die Checkbox ist entsprechend ausgeschaltet. Einen alten, bewusst in die Job-Konsole übernommenen Entwurf erkennt man weiter an seinem Elternbildbezug.
+- Eltern- und Kindbilder lassen sich unter der Bildfläche öffnen. Bei wenig Platz kann bis zur Genealogie gescrollt werden. Der Bildbetrachter passt die Bildfläche an den verfügbaren Raum an.
+- Eine unzulässige Koordinate oder Joboperation erzeugt eine hellrote Fehlermeldung. Dezimalangaben dürfen je 260 Zeichen und einen Exponenten von −400 bis +400 enthalten. Die vorhandene numerische Auflösungsprüfung gilt weiterhin. Die Jobnotiz unterstützt bis zu 4.000 Zeichen.
+- Mehrere Fenster können dieselbe Galerie abfragen und behalten ihren jeweiligen Auswahl- und Entwurfszustand. Neue Ergebnisse erscheinen nach der nächsten Aktualisierung. Bei einem vorübergehend nicht verfügbaren Vorschaubild versucht die Oberfläche den Abruf bis zu zweimal erneut.
+- Historische Bildlagen bleiben als PNG betrachtbar. Ausschnitt, Referenzrahmen und Elternbezug für neue Jobs setzen aktuelle R10-Metadaten voraus. In neuen `lauf.json` bezeichnet `rechenverfahren.zahlentyp` den Zahlentyp der Berechnung. Die dort gespeicherten Sollkoordinaten sind mathematische Eingaben.
+
+Der HTTP-Server setzt ein vertrauenswürdiges Heimnetz voraus. Clients rufen ihn über seine IP-Adresse mit Port oder lokal über `localhost` auf. Der bestehende API-Zugang ist für die Rechner in diesem Netz vorgesehen und hat keine Benutzeranmeldung.
+
+### Isolierte Begutachtung starten und beenden
+
+In einer PowerShell-Konsole in den bereitgestellten isolierten Demo-Ordner
+wechseln. Mit dem Python der isolierten Installation den Server starten.
+Für die Berechnung eigener Demo-Jobs in einer zweiten Konsole aus demselben
+Ordner den Arbeiter starten.
+
+```powershell
+Set-Location -LiteralPath '<Demo-Ordner>'
+& '<Isolierte-Installation>\.venv\Scripts\python.exe' -m mandelbrot server
+```
+
+```powershell
+Set-Location -LiteralPath '<Demo-Ordner>'
+& '<Isolierte-Installation>\.venv\Scripts\python.exe' -m mandelbrot arbeiter
+```
+
+Die vorhandene Demo-Konfiguration bestimmt Host und Port. Für den Zugriff im
+Heimnetz die Adresse des Demo-Rechners mit diesem Port verwenden. Der
+Arbeiter verarbeitet beim Start auch bereits freigegebene Jobs im
+Demo-Ordner. Vor dem Start die Warteschlange prüfen. Hält ein anderer
+Arbeiter die maschinenweite Sperre, bleibt die Konsole verfügbar und
+freigegebene Jobs warten. Zum Beenden zuerst den eigenen Arbeiter und dann
+den eigenen Server in ihren Konsolen mit **Strg+C** beenden.
+
+## 14. Weiterführende Dokumente
 
 - [Dokumentationsübersicht](README.md)
 - [Projektstatus](projektstatus.md)

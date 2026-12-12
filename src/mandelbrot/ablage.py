@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -27,12 +26,22 @@ DATEI_VERGLEICH = "vergleich.png"
 
 
 def pruefe_name(name: str) -> str:
-    if not name or name in (".", "..") or any(z in name for z in '/\\:*?"<>|'):
+    if (not name or name.endswith((".", " "))
+            or any(ord(z) < 32 or 0xD800 <= ord(z) <= 0xDFFF or z in '/\\:*?"<>|' for z in name)
+            or len(name.encode("utf-16-le")) // 2 > 255):
         raise Eingabefehler(
-            f"Der Name '{name}' ist als Ordnername nicht erlaubt. "
-            'Nicht erlaubt sind die Zeichen / \\ : * ? " < > |'
+            f"Der Name {name!r} ist als Windows-Ordnername nicht erlaubt."
         )
+    if ist_windows_geraetename(name):
+        raise Eingabefehler(f"{name!r} ist ein reservierter Windows-Gerätename.")
     return name
+
+
+def ist_windows_geraetename(name: str) -> bool:
+    basis = name.partition(".")[0].rstrip(" ").upper()
+    return basis in {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} or (
+        len(basis) == 4 and basis[:3] in {"COM", "LPT"} and basis[3] in "123456789¹²³"
+    )
 
 
 def beschreibung(
@@ -52,6 +61,8 @@ def beschreibung(
         "erzeugt": datetime.now().astimezone().isoformat(timespec="seconds"),
         "herkunft": herkunft,
     }
+    if herkunft == "berechnet":
+        angaben["rechenverfahren"] = {"zahlentyp": "Float64"}
     if isinstance(ausschnitt, Bildausschnitt):
         angaben["bild"] = ausschnitt.als_text()
         angaben["raster"] = [ausschnitt.pixel_b, ausschnitt.pixel_h]
@@ -106,14 +117,7 @@ def schreibe_lauf(
 
 
 def _als_json(inhalt: dict) -> str:
-    """JSON mit zwei Leerzeichen Einzug. Zahlenlisten stehen in einer Zeile."""
-    text = json.dumps(inhalt, indent=2, ensure_ascii=False)
-
-    def einzeilig(treffer: re.Match) -> str:
-        return "[" + ", ".join(treffer.group(1).split()).replace(",,", ",") + "]"
-
-    text = re.sub(r"\[\s*((?:-?\d+(?:\.\d+)?,?\s*)+)\]", einzeilig, text)
-    return text + "\n"
+    return json.dumps(inhalt, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def lies_lauf(ordner: str | Path) -> Lauf:
@@ -146,6 +150,12 @@ def lies_lauf(ordner: str | Path) -> Lauf:
 
 def bild_aus(beschreibung: dict) -> Bildausschnitt:
     b = beschreibung["bild"]
+    if not isinstance(b, dict) or b.get("lage", "aufrecht") != "aufrecht" or (
+        beschreibung.get("lage", "aufrecht") != "aufrecht"
+    ):
+        raise Eingabefehler("Die gespeicherte Bildlage entspricht nicht R10.")
+    if beschreibung.get("herkunft") == "synthetische Demonstration" and "lage" not in b:
+        raise Eingabefehler("Die Geometrie dieser historischen Demonstration ist nicht als R10 belegt.")
     breite, hoehe = beschreibung["raster"]
     return Bildausschnitt.aus_text(b["mitte_x"], b["mitte_y"], b["breite"], f"{breite}x{hoehe}")
 

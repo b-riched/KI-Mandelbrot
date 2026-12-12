@@ -6,21 +6,32 @@ _JOBS/neu frei und schreibt ins Protokoll. Nur dieses Modul braucht fastapi.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import math
+import re
+import secrets
+import tempfile
 import threading
+from collections.abc import Callable
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
+from decimal import Decimal, DecimalException
 from pathlib import Path
+from time import monotonic
 from typing import Any
 from urllib.parse import quote
 
 from fastapi import Body, FastAPI, Request
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
+from starlette.staticfiles import StaticFiles
 
-from . import __version__, ablage, arbeiter, jobs, protokoll, warteschlange
+from . import __version__, ablage, arbeiter, ergebnisse, jobs, protokoll, vorschauen, warteschlange, webschutz
+from . import praezision
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 from .typen import Eingabefehler
 
@@ -32,12 +43,18 @@ _BEISPIEL = {
     "groesse": "fullhd",
 }
 _BESCHREIBUNG = (
-    "Testseite des Job-Servers. Sie ersetzt bis Stufe 4 die Bedienoberfläche.\n\n"
+    "Schnittstellen des KI-Mandelbrot-Job-Servers.\n\n"
     "Einen Aufruf aufklappen, auf **Try it out** und dann auf **Execute** tippen. "
     "Mit `POST /api/jobs` planen und separat mit "
     "`POST /api/jobs/{name}/freigeben` freigeben. "
     "Ein fertiges Bild zeigt der Aufruf `/api/ergebnisse/{name}/bild.png`."
 )
+_WEBAPP = Path(__file__).with_name("mandelmanager")
+_OHNE_BUILD = """<!doctype html><html lang="de"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MandelManager</title><main><h1>MandelManager</h1>
+<p>Die Weboberfläche wurde noch nicht gebaut. Die API ist verfügbar.</p>
+<p><a href="/docs">API-Dokumentation öffnen</a></p></main></html>"""
 
 
 class _Antwortfehler(Exception):
@@ -64,35 +81,52 @@ def _adresse_ergebnis(name: str) -> str:
 # --------------------------------------------------------------------- Jobs
 
 
-def _job(einstellungen: Einstellungen, stand: str, datei: Path) -> dict | None:
+def _job(einstellungen: Einstellungen, stand: str, datei: Path,
+         bestand: ergebnisse.Bestand | None = None) -> dict | None:
     """Ein Job, wie ihn der Job-Server zeigt. None, wenn die Datei gerade weitergewandert ist."""
     name = datei.stem
     try:
         angelegt = warteschlange.angelegt_am(datei)
         try:
-            angaben = jobs.lies(datei)
+            roh = datei.read_bytes()
+            angaben = jobs.lies_inhalt(roh)
+            freigabe = warteschlange.freigegeben_am(datei)
+            if freigabe is not None:
+                angaben["freigegeben"] = freigabe.isoformat(timespec="microseconds")
         except Eingabefehler:
             angaben = None  # von Hand abgelegt und nicht lesbar, den Grund nennt der Arbeiter
     except OSError:
         return None
-    job = {"name": name, "stand": stand, "angelegt": _zeittext(angelegt), "angaben": angaben}
+    job = {"name": name, "stand": stand, "angelegt": _zeittext(angelegt), "angaben": angaben,
+           "revision": hashlib.sha256(roh).hexdigest()}
     if stand == "fehler":
         try:
             text = warteschlange.fehlertext_datei(einstellungen, name).read_text(encoding="utf-8")
             job["fehler"] = text.split("\n\n")[0].strip()  # ohne die Fehlerspur
         except OSError:
             job["fehler"] = "Der Grund ist nicht festgehalten."
-    if stand == "fertig" and (einstellungen.ergebnisse / name / ablage.DATEI_BESCHREIBUNG).is_file():
-        job["ergebnis"] = _adresse_ergebnis(name)
+    if stand in {"fertig", "fehler"}:
+        try:
+            (bestand if bestand is not None else ergebnisse.erfasse(
+                einstellungen.ergebnisse
+            )).aufloesen(name)
+        except ergebnisse.Aufloesungsfehler:
+            pass
+        else:
+            job["ergebnis"] = _adresse_ergebnis(name)
     return job
 
 
-def _alle_jobs(einstellungen: Einstellungen, staende=STAENDE) -> list[dict]:
+def _alle_jobs(
+    einstellungen: Einstellungen, staende=STAENDE, *, bestand: ergebnisse.Bestand | None = None,
+) -> list[dict]:
     """Alle Jobs, neueste zuerst."""
     gefunden: dict[str, dict] = {}
+    if bestand is None and {"fertig", "fehler"}.intersection(staende):
+        bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
     for stand in staende:
         for datei in warteschlange.jobs_im_stand(einstellungen, stand):
-            job = _job(einstellungen, stand, datei)
+            job = _job(einstellungen, stand, datei, bestand)
             if job is not None:
                 gefunden[job["name"]] = job  # wandert ein Job gerade, gilt der spätere Stand
     return sorted(
@@ -106,59 +140,178 @@ def _zeitname(einstellungen: Einstellungen) -> str:
     """job-JJJJMMTT-HHMMSS, bei Gleichstand mit angehängter Zahl."""
     grund = protokoll.jetzt().strftime("job-%Y%m%d-%H%M%S")
     name, nummer = jobs.pruefe_name(grund), 1
-    while warteschlange.name_vergeben(einstellungen, name):
+    belegt = warteschlange.belegte_namen(einstellungen)
+    while name.casefold() in belegt:
         nummer += 1
         name = jobs.pruefe_name(f"{grund}-{nummer}")
     return name
 
 
+def _fortlaufender_name(einstellungen: Einstellungen, elternbild: str | None, serie: str | None) -> str:
+    if serie is not None:
+        if not isinstance(serie, str):
+            raise Eingabefehler("'serie' muss ein Text in Anführungszeichen sein.")
+        jobs.pruefe_name(serie)
+    grund = elternbild or serie
+    if not isinstance(grund, str):
+        raise Eingabefehler("'elternbild' muss ein Text in Anführungszeichen sein.")
+    nummer, stellen = 1, 3
+    if elternbild:
+        ablage.pruefe_name(grund)
+        treffer = re.fullmatch(r"(.+)-([0-9]+)", grund)
+        if treffer:
+            grund, suffix = treffer.groups()
+            nummer, stellen = int(suffix) + 1, max(stellen, len(suffix))
+    belegt = warteschlange.belegte_namen(einstellungen, serie)
+    while True:
+        name = jobs.pruefe_name(f"{grund}-{nummer:0{stellen}d}")
+        if name.casefold() not in belegt:
+            return name
+        nummer += 1
+
+
 # --------------------------------------------------------------- Ergebnisse
 
 
-def _lies_beschreibung(einstellungen: Einstellungen, name: str) -> dict:
+def _loese_ergebnis(einstellungen: Einstellungen, name: str,
+                    bestand: ergebnisse.Bestand | None = None) -> ergebnisse.Ergebnis:
     ablage.pruefe_name(name)
-    datei = einstellungen.ergebnisse / name / ablage.DATEI_BESCHREIBUNG
-    if name.endswith(warteschlange.TEIL) or not datei.is_file():
-        raise _Antwortfehler(404, f"Das Ergebnis '{name}' gibt es nicht.")
-    return json.loads(datei.read_text(encoding="utf-8"))
-
-
-def _ergebnisordner(einstellungen: Einstellungen) -> list[Path]:
-    if not einstellungen.ergebnisse.is_dir():
-        return []
-    return [
-        ordner
-        for ordner in einstellungen.ergebnisse.iterdir()
-        if not ordner.name.endswith(warteschlange.TEIL)
-        and (ordner / ablage.DATEI_BESCHREIBUNG).is_file()
-    ]
-
-
-def _ergebnis(ordner: Path) -> dict | None:
     try:
-        beschreibung = json.loads((ordner / ablage.DATEI_BESCHREIBUNG).read_text(encoding="utf-8"))
+        if bestand is None:
+            bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        return bestand.aufloesen(name)
+    except ergebnisse.Aufloesungsfehler as fehler:
+        raise _Antwortfehler(fehler.status, f"Ergebnis '{name}': {fehler}") from fehler
+
+
+def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str | None) -> str | None:
+    if not elternbild:
+        return None
+
+    try:
+        eltern = bestand.aufloesen(elternbild).beschreibung
+        elternbreite = ablage.bild_aus(eltern).breite
+        kindbreite = ablage.bild_aus(beschreibung).breite
+        if elternbreite > 0 and kindbreite > 0:
+            return str(elternbreite / kindbreite)
+    except (ergebnisse.Aufloesungsfehler, DecimalException, TypeError, KeyError, ValueError):
+        pass
+    return None
+
+
+def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
+    zuletzt = None
+    for name, bilder in bestand.bilder.items():
+        if len(bilder) != 1 or name in bestand.konflikte or bilder[0].fehler:
+            continue
+        beschreibung = bilder[0].beschreibung or {}
+        job = beschreibung.get("job") or {}
+        nummer = ergebnisse.veroeffentlichungsnummer(beschreibung)
+        if nummer:
+            schluessel = (1, nummer, name)
+        else:
+            try:
+                fertig = datetime.fromisoformat(job.get("fertig_praezise") or job["fertig"])
+                fertig = fertig.astimezone(timezone.utc)
+            except (KeyError, ValueError, TypeError, OSError, OverflowError):
+                continue
+            schluessel = (0, fertig, name)
+        if zuletzt is None or schluessel > zuletzt[0]:
+            sekunden = job.get("rechenkern_sekunden")
+            zuletzt = schluessel, {
+                "name": bilder[0].ordner.name,
+                "reihenfolge_bekannt": bool(nummer),
+                "sekunden": sekunden if type(sekunden) in (float, int)
+                and 0 <= sekunden <= 1e12 and math.isfinite(sekunden) else None,
+            }
+    return zuletzt[1] if zuletzt else None
+
+
+def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: str | None) -> dict:
+    ordner = bild.ordner
+    if fehler:
+        return {"name": ordner.name, "serie": bild.serie, "metadatenstatus": "defekt",
+                "fehler": fehler, "zeitpunkt": None}
+    try:
+        beschreibung = bild.beschreibung
         job = beschreibung.get("job") or {}
         zeitpunkt = job.get("fertig") or beschreibung.get("erzeugt")
+        zeitquelle = "fertig" if job.get("fertig") else "erzeugt"
         if not zeitpunkt:
             zeitpunkt = _zeittext((ordner / ablage.DATEI_BESCHREIBUNG).stat().st_mtime)
+            zeitquelle = "datei"
         datetime.fromisoformat(zeitpunkt)
-        return {
+        eintrag = {
             "name": ordner.name,
             "raster": beschreibung.get("raster"),
             "elternbild": job.get("elternbild"),
-            "serie": job.get("serie"),
+            "serie": bild.serie,
             "zeitpunkt": zeitpunkt,
+            "zeitquelle": zeitquelle,
+            "metadatenstatus": "regulär",
             "bild": f"{_adresse_ergebnis(ordner.name)}/{ablage.DATEI_BILD}",
+            "vorschau": f"{_adresse_ergebnis(ordner.name)}/vorschau.png",
+            "relativer_zoomfaktor": _zoomfaktor(bestand, beschreibung, job.get("elternbild")),
         }
+        statistik = beschreibung.get("statistik")
+        if isinstance(statistik, dict):
+            schwelle = statistik.get("schwelle")
+            automatisch = statistik.get("schwelle_automatisch")
+            if type(schwelle) is int and schwelle >= 0:
+                eintrag["schwelle"] = schwelle
+            if type(automatisch) is bool:
+                eintrag["schwelle_automatisch"] = automatisch
+        return eintrag
     except (OSError, ValueError, TypeError, AttributeError):
-        return None  # kein lesbares Ergebnis, zum Beispiel von Hand verändert
+        return _ergebnis(bestand, bild, "Ungültige Zeitangaben.")
+
+
+def _geplanter_job(einstellungen: Einstellungen, name: str) -> Path:
+    stand = warteschlange.stand_von(einstellungen, name)
+    if stand is None:
+        raise _Antwortfehler(404, f"Den Job '{name}' gibt es nicht.")
+    if stand != "geplant":
+        raise _Antwortfehler(409, f"Der Job '{name}' liegt in '{stand}'.")
+    return warteschlange.datei(einstellungen, stand, name)
+
+
+def _pruefe_revision(inhalt: bytes, revision: str | None) -> None:
+    if revision is not None and hashlib.sha256(inhalt).hexdigest() != revision:
+        raise _Antwortfehler(409, "Die Jobdatei wurde seit der Anzeige geändert.")
 
 
 # ----------------------------------------------------------- die Anwendung
 
 
-def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
+def _pruefe_webbuild(wurzel: Path) -> str | None:
+    assets = wurzel / "assets"
+    version = assets / "programmversion.txt"
+    manifest = assets / "build-integritaet.json"
+    if not version.exists() and not manifest.exists():
+        return None  # lokale, unversionierte Entwicklungsoberfläche
+    try:
+        if version.read_text(encoding="ascii").strip() != __version__:
+            return "MandelManager-Build und Server haben unterschiedliche Versionen."
+        hashes = json.loads(manifest.read_bytes())
+        erwartet = {"index.html", *(
+            f"assets/{pfad.name}" for pfad in assets.iterdir() if pfad.is_file() and pfad != manifest
+        )}
+        if isinstance(hashes, dict) and hashes.keys() == erwartet and all(
+            hashlib.sha256((wurzel / pfad).read_bytes()).hexdigest() == hashes[pfad]
+            for pfad in erwartet
+        ):
+            return None
+    except (OSError, ValueError):
+        pass
+    return "MandelManager-Build ist unvollständig oder enthält Dateien aus unterschiedlichen Builds."
+
+
+def erzeuge_app(
+    einstellungen: Einstellungen, *,
+    arbeiterstatus: Callable[[], dict[str, int | bool | None]] | None = None,
+) -> FastAPI:
     """Die Anwendung des Job-Servers für diese Einstellungen."""
+    ergebnisse.verzeichnis(einstellungen.ergebnisse)
     lege_ordner_an(einstellungen)
     anlegen = threading.Lock()  # zwei Anfragen zugleich bekommen nie denselben Namen
 
@@ -177,8 +330,50 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
         description=_BESCHREIBUNG,
         version=__version__,
         lifespan=lebenslauf,
+        docs_url=None,
         redoc_url=None,
     )
+    index = _WEBAPP / "index.html"
+    assets = _WEBAPP / "assets"
+    webbuild_fehler = _pruefe_webbuild(_WEBAPP)
+    if index.is_file() and assets.is_dir() and webbuild_fehler is None:
+        app.mount("/_mm/assets", StaticFiles(directory=assets), name="mandelmanager-assets")
+    app.middleware("http")(webschutz.pruefe)
+    cache = vorschauen.Vorschauen()
+    lesesicht: tuple[float, ergebnisse.Bestand] | None = None
+    leselauf: threading.Event | None = None
+    lesesperre = threading.Lock()
+
+    def erfasse_bestand(fertig: threading.Event) -> None:
+        nonlocal lesesicht, leselauf
+        try:
+            bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        except Exception:
+            logging.getLogger(__name__).exception("Lesende Bestandserfassung fehlgeschlagen.")
+            bestand = ergebnisse.Bestand(teilsicht=True)
+        with lesesperre:
+            lesesicht = monotonic(), bestand
+            leselauf = None
+            fertig.set()
+
+    def bestandssicht() -> ergebnisse.Bestand:
+        nonlocal leselauf
+        with lesesperre:
+            aktuell = lesesicht
+            if aktuell and monotonic() - aktuell[0] < 1:
+                return aktuell[1]
+            begonnen = leselauf is None
+            if begonnen:
+                leselauf = threading.Event()
+                threading.Thread(target=erfasse_bestand, args=(leselauf,), daemon=True).start()
+            fertig = leselauf
+
+        # Nur die erneuernde Abfrage wartet kurz auf den frischen Stand.
+        # Bei einer kalten Sicht erhalten parallel eintreffende Abfragen dieselbe Frist.
+        if begonnen or aktuell is None:
+            fertig.wait(0.25)
+        with lesesperre:
+            return lesesicht[1] if lesesicht else ergebnisse.Bestand(teilsicht=True)
 
     @app.exception_handler(Eingabefehler)
     async def bei_eingabefehler(request: Request, fehler: Eingabefehler):
@@ -207,20 +402,93 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def startseite():
-        return RedirectResponse("/docs")
+        header = {**webschutz.UI_HEADER, "Cache-Control": "no-store"}
+        if webbuild_fehler:
+            return HTMLResponse(webbuild_fehler, status_code=503, headers=header)
+        if index.is_file() and assets.is_dir():
+            return FileResponse(index, media_type="text/html", headers=header)
+        return HTMLResponse(_OHNE_BUILD, headers=header)
+
+    @app.get("/docs", include_in_schema=False)
+    def api_dokumentation():
+        if webbuild_fehler is None and index.is_file() and (assets / "swagger-ui-bundle.js").is_file():
+            swagger = get_swagger_ui_html(
+                openapi_url="/openapi.json", title="KI-Mandelbrot – API",
+                swagger_js_url="/_mm/assets/swagger-ui-bundle.js",
+                swagger_css_url="/_mm/assets/swagger-ui.css",
+                swagger_favicon_url="data:,",
+                swagger_ui_parameters={"validatorUrl": None},
+            )
+            nonce = secrets.token_urlsafe(24)
+            inhalt = swagger.body.replace(
+                b"<body>", b'<body><nav><a href="/">Zum MandelManager</a></nav>', 1,
+            ).replace(b"<script>", f'<script nonce="{nonce}">'.encode("ascii"), 1)
+            csp = (
+                f"default-src 'none'; script-src 'self' 'nonce-{nonce}'; "
+                "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
+                "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+            )
+            return HTMLResponse(inhalt, headers={"Content-Security-Policy": csp, "Cache-Control": "no-store"})
+        return HTMLResponse("""<!doctype html><html lang="de"><meta charset="utf-8">
+<title>KI-Mandelbrot – API</title><h1>API-Dokumentation</h1>
+<p><a href="/">Zum MandelManager</a></p>
+<p><a href="/openapi.json">OpenAPI-Beschreibung mit allen Aufrufen</a></p>
+<p>Die interaktive Dokumentation ist nach dem Frontend-Build verfügbar.</p></html>""",
+                            headers=webschutz.UI_HEADER)
+
+    @app.post("/api/validiere-ausschnitt", summary="Schreibfreie Genauigkeitsprüfung eines Ausschnitts")
+    def validiere_ausschnitt(angaben: dict[str, Any] = Body(...)):
+        return praezision.validiere(angaben)
 
     @app.get("/api/zustand", summary="Zustand: Jobs je Stand, Ergebnisse, Arbeiter")
-    def zustand():
-        zeichen = arbeiter.lies_lebenszeichen(einstellungen)
-        return {
+    def zustand(details: bool = False):
+        zeichen = arbeiter.lies_lebenszeichen(einstellungen, details=True) if details else (
+            arbeiter.lies_lebenszeichen(einstellungen)
+        )
+        bestand = bestandssicht()
+        antwort = {
             "programm": f"ki-mandelbrot {__version__}",
             "jobs": {
                 stand: len(warteschlange.jobs_im_stand(einstellungen, stand)) for stand in STAENDE
             },
-            "ergebnisse": len(_ergebnisordner(einstellungen)),
+            "ergebnisse": sum(
+                len(bilder) == 1 and not bilder[0].fehler and name not in bestand.konflikte
+                for name, bilder in bestand.bilder.items()
+            ),
             "arbeiter_aktiv": zeichen["aktiv"],
             "laufender_job": zeichen["job"] if zeichen["aktiv"] else None,
         }
+        prozess = arbeiterstatus() if arbeiterstatus is not None else None
+        if prozess and (prozess.get("startfehler") or prozess.get("exitcode") is not None):
+            antwort["arbeiter_aktiv"] = False
+            antwort["laufender_job"] = None
+        if details:
+            if not bestand.teilsicht:
+                antwort["letztes_ergebnis"] = _letztes_ergebnis(bestand)
+            antwort["arbeiter"] = {
+                "zeit": zeichen["zeit"], "alter_sekunden": zeichen.get("alter_sekunden"),
+                "frisch": zeichen.get("frisch", False), "beendet": zeichen.get("beendet", False),
+                "zuletzt_gemeldeter_job": zeichen["job"],
+                "ereignis": protokoll.letztes_arbeiterereignis(einstellungen),
+                **({"prozess": prozess} if prozess is not None else {}),
+            }
+        return antwort
+
+    @app.get("/api/jobnamensvorschlag", summary="Unverbindlichen Jobnamen vorschlagen")
+    def schlage_namen_vor(serie: str | None = None, elternbild: str | None = None):
+        try:
+            name = (_fortlaufender_name(einstellungen, elternbild, serie or None)
+                    if elternbild or serie else _zeitname(einstellungen))
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
+        return {"name": name}
+
+    @app.get("/api/serienraster", summary="Verbindliches Serienraster lesen")
+    def lese_serienraster(serie: str):
+        try:
+            return {"raster": warteschlange.serienraster(einstellungen, serie)}
+        except warteschlange.NamensbestandNichtLesbar as fehler:
+            raise _Antwortfehler(503, str(fehler)) from fehler
 
     @app.post("/api/jobs", status_code=201, summary="Job anlegen")
     def lege_job_an(
@@ -237,82 +505,176 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
                 raise Eingabefehler(f"'{feld}' trägt der Job-Server selbst ein.")
         name = angaben.pop("name", None)
         if name is not None and (not isinstance(name, str) or not name.strip()):
-            raise Eingabefehler(f"'name' muss ein Text in Anführungszeichen sein, angegeben: {name!r}")
+            raise Eingabefehler("'name' muss ein Text in Anführungszeichen sein.")
         with anlegen:
             if name is None:
-                name = _zeitname(einstellungen)
+                try:
+                    serie, elternbild = angaben.get("serie"), angaben.get("elternbild")
+                    name = (_fortlaufender_name(einstellungen, elternbild, serie or None)
+                            if elternbild or serie else _zeitname(einstellungen))
+                except OSError as fehler:
+                    raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
             else:
-                name = jobs.pruefe_name(name.strip())
-                if name.endswith(warteschlange.TEIL):
-                    raise Eingabefehler(
-                        f"Ein Jobname darf nicht auf '{warteschlange.TEIL}' enden, angegeben: '{name}'"
-                    )
-                if warteschlange.name_vergeben(einstellungen, name):
-                    raise _Antwortfehler(
-                        409, f"Den Jobnamen '{name}' gibt es schon. Bitte einen anderen wählen."
-                    )
-            jobs.pruefe(angaben, name, einstellungen)
+                name = jobs.pruefe_name(name)
+            job = jobs.pruefe(angaben, name, einstellungen)
+            try:
+                warteschlange.pruefe_serienraster(einstellungen, job)
+                if warteschlange.name_vergeben(einstellungen, name, job.serie):
+                    raise _Antwortfehler(409, f"Namenskonflikt für Job '{name}' oder seine Serie (Job, Ergebnis oder temporärer Bestand).")
+            except OSError as fehler:
+                raise _Antwortfehler(503, "Bestand nicht vollständig lesbar.") from fehler
             zeitpunkt = protokoll.jetzt()
             angaben["angelegt"] = protokoll.zeittext(zeitpunkt)
             datei = warteschlange.datei(einstellungen, "geplant", name)
+            inhalt = jobs.als_bytes(angaben)
+            warnungen = []
             try:
-                jobs.schreibe(datei, angaben)
+                with tempfile.NamedTemporaryFile(dir=datei.parent, suffix=".teil", delete=False) as f:
+                    teil = Path(f.name)
+                try:
+                    teil.write_bytes(inhalt)
+                    warteschlange.ohne_ueberschreiben(teil, datei)
+                finally:
+                    teil.unlink(missing_ok=True)
+            except FileExistsError as fehler:
+                raise _Antwortfehler(409, f"Job '{name}' ist bereits vorhanden.") from fehler
             except OSError as fehler:
-                raise _Antwortfehler(500, f"Job '{name}' konnte nicht gespeichert werden: {fehler}") from fehler
-            protokoll.schreibe(
-                einstellungen, name, "angelegt", "über den Job-Server, geplant", zeitpunkt=zeitpunkt
-            )
-        return {"name": name, "stand": "geplant", "angelegt": angaben["angelegt"], "angaben": angaben}
+                try:
+                    gespeichert = datei.read_bytes()
+                except FileNotFoundError:
+                    raise _Antwortfehler(500, f"Job '{name}' konnte nicht gespeichert werden.") from fehler
+                except OSError as lesefehler:
+                    raise _Antwortfehler(503, f"Ausgang der Anlage für '{name}' unklar. Jobbestand prüfen.") from lesefehler
+                if gespeichert != inhalt:
+                    raise _Antwortfehler(503, f"Ausgang der Anlage für '{name}' unklar. Jobbestand prüfen.") from fehler
+                warnungen.append("Der Job wurde nach einem Dateisystemfehler im Bestand bestätigt.")
+            try:
+                protokoll.schreibe(
+                    einstellungen, name, "angelegt", "über den Job-Server, geplant", zeitpunkt=zeitpunkt
+                )
+            except OSError:
+                logging.getLogger(__name__).exception("Anlage für %s nicht protokolliert", name)
+                warnungen.append("Die Anlage konnte nicht protokolliert werden.")
+        antwort = {"name": name, "stand": "geplant", "angelegt": angaben["angelegt"], "angaben": angaben}
+        if warnungen:
+            antwort["warnung"] = " ".join(warnungen)
+        return antwort
 
     @app.post(
         "/api/jobs/{name}/freigeben",
         summary="Geplanten Job explizit freigeben",
+        description=(
+            "Der bisherige Aufruf ohne Body bleibt möglich. In Swagger UI ist "
+            "`{}` ein kompatibler Beispielaufruf. Für Revisionsschutz den "
+            "unveränderten Wert `revision` aus GET /api/jobs/{name} mitsenden."
+        ),
+        openapi_extra={"requestBody": {"content": {"application/json": {"example": {}}}}},
         responses={400: {"description": "Ungültiger Job"}, 404: {"description": "Job fehlt"},
                    409: {"description": "Anderer Stand oder Zielkonflikt"},
                    500: {"description": "Dateisystemfehler"}},
     )
-    def gib_job_frei(name: str):
+    def gib_job_frei(name: str, revision: str | None = Body(default=None, embed=True)):
         jobs.pruefe_name(name)
         with anlegen:
-            stand = warteschlange.stand_von(einstellungen, name)
-            if stand is None:
-                raise _Antwortfehler(404, f"Den Job '{name}' gibt es nicht.")
-            if stand != "geplant":
-                raise _Antwortfehler(409, f"Der Job '{name}' liegt in '{stand}'.")
-            datei = warteschlange.datei(einstellungen, "geplant", name)
+            datei = _geplanter_job(einstellungen, name)
+            stand = "neu"
+            warnungen = []
             try:
-                angaben = jobs.lies(datei)
+                inhalt = datei.read_bytes()
+                _pruefe_revision(inhalt, revision)
+                angaben = jobs.lies_inhalt(inhalt)
                 angaben.pop("freigegeben", None)
-                jobs.pruefe(angaben, name, einstellungen)
+                job = jobs.pruefe(angaben, name, einstellungen)
+                warteschlange.pruefe_serienraster(einstellungen, job, eigener_job=datei)
                 for anderer_stand in STAENDE[1:]:
                     if warteschlange.datei(einstellungen, anderer_stand, name).exists():
                         raise FileExistsError(f"Job liegt bereits in '{anderer_stand}'.")
-                if (einstellungen.ergebnisse / name).exists():
-                    raise FileExistsError("Ein gleichnamiges Ergebnis ist vorhanden.")
+                warteschlange.pruefe_namensraum(einstellungen, name, job.serie, eigener_job=datei)
                 zeit = protokoll.jetzt()
-                angaben["freigegeben"] = jobs.freigabezeit(zeit.timestamp())
+                angaben["freigegeben"] = zeit.astimezone(timezone.utc).isoformat(timespec="microseconds")
                 angelegt = angaben.get("angelegt") or _zeittext(datei.stat().st_mtime)
-                jobs.schreibe(datei, angaben)
-                warteschlange.verschiebe(einstellungen, name, "geplant", "neu")
+                try:
+                    warteschlange.verschiebe(einstellungen, name, "geplant", "neu", zeit)
+                except OSError as fehler:
+                    try:
+                        try:
+                            unveraendert = datei.read_bytes() == inhalt
+                        except FileNotFoundError:
+                            unveraendert = False
+                        if unveraendert:
+                            if isinstance(fehler, FileExistsError):
+                                raise _Antwortfehler(409, f"Namenskonflikt für '{name}'.") from fehler
+                            raise _Antwortfehler(500, f"Freigabe für '{name}' gescheitert.") from fehler
+                        stand = warteschlange.stand_von(einstellungen, name)
+                        if stand is None or stand == "geplant":
+                            raise OSError("Freigegebene Datei nicht gefunden.")
+                        ziel = warteschlange.datei(einstellungen, stand, name)
+                        if warteschlange.freigegeben_am(ziel) != zeit or ziel.read_bytes() != inhalt:
+                            raise OSError("Freigegebene Datei nicht eindeutig.")
+                    except OSError:
+                        raise _Antwortfehler(503, f"Ausgang der Freigabe für '{name}' unklar. Jobbestand prüfen.") from fehler
+                    warnungen.append("Die Freigabe wurde nach einem Dateisystemfehler im Bestand bestätigt.")
             except FileExistsError as fehler:
                 raise _Antwortfehler(409, f"Namenskonflikt für '{name}': {fehler}") from fehler
+            except warteschlange.NamensbestandNichtLesbar as fehler:
+                raise _Antwortfehler(503, str(fehler)) from fehler
             except OSError as fehler:
                 raise _Antwortfehler(500, f"Freigabe für '{name}' gescheitert: {fehler}") from fehler
             try:
                 protokoll.schreibe(einstellungen, name, "freigegeben", zeitpunkt=zeit)
             except OSError:
                 logging.getLogger(__name__).exception("Freigabe für %s nicht protokolliert", name)
-        return {"name": name, "stand": "neu", "angelegt": angelegt, "angaben": angaben}
+                warnungen.append("Die Freigabe konnte nicht protokolliert werden.")
+        antwort = {"name": name, "stand": stand, "angelegt": angelegt, "angaben": angaben}
+        if warnungen:
+            antwort["warnung"] = " ".join(warnungen)
+        return antwort
+
+    @app.post("/api/jobs/{name}/verwerfen", summary="Geplanten Job archivieren")
+    def verwirf_job(name: str, revision: str | None = Body(default=None, embed=True)):
+        jobs.pruefe_name(name)
+        with anlegen:
+            quelle = _geplanter_job(einstellungen, name)
+            try:
+                inhalt = quelle.read_bytes()
+                _pruefe_revision(inhalt, revision)
+                archiv = quelle.parent.parent / "geloescht"
+                archiv.mkdir(exist_ok=True)
+                if archiv.is_symlink() or archiv.is_junction():
+                    raise OSError("Umleitung am Archivordner.")
+                grund = f"{name}-{protokoll.jetzt():%Y%m%d-%H%M%S}"
+                nummer = 0
+                while True:
+                    suffix = f"-{nummer}" if nummer else ""
+                    ziel = archiv / f"{grund}{suffix}.json"
+                    try:
+                        warteschlange.ohne_ueberschreiben(quelle, ziel)
+                        break
+                    except FileExistsError:
+                        nummer += 1
+                    except OSError:
+                        if quelle.exists() or ziel.read_bytes() != inhalt:
+                            raise
+                        break
+            except OSError as fehler:
+                raise _Antwortfehler(500, f"Verwerfen für '{name}' gescheitert: {fehler}") from fehler
+            antwort = {"name": name, "stand": "geloescht", "archiv": ziel.name}
+            try:
+                protokoll.schreibe(einstellungen, name, "verworfen", ziel.name)
+            except OSError:
+                antwort["warnung"] = "Die Archivierung konnte nicht protokolliert werden."
+            return antwort
 
     @app.get("/api/jobs", summary="Alle Jobs, neueste zuerst")
     def liste_jobs(stand: str | None = None):
         if stand is None:
-            return _alle_jobs(einstellungen)
+            return _alle_jobs(einstellungen, bestand=bestandssicht())
         if stand not in STAENDE:
             raise Eingabefehler(
                 f"Den Stand '{stand}' gibt es nicht. Möglich sind " + ", ".join(STAENDE)
             )
-        return _alle_jobs(einstellungen, (stand,))
+        return _alle_jobs(einstellungen, (stand,),
+                          bestand=bestandssicht() if stand in {"fertig", "fehler"} else None)
 
     @app.get("/api/jobs/{name}", summary="Ein Job mit Stand, Angaben und bei Fehlern dem Grund")
     def zeige_job(name: str):
@@ -328,16 +690,27 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
 
     @app.get("/api/ergebnisse", summary="Alle Ergebnisse, neueste zuerst")
     def liste_ergebnisse():
-        ergebnisse = [e for e in map(_ergebnis, _ergebnisordner(einstellungen)) if e is not None]
-        return sorted(
-            sorted(ergebnisse, key=lambda e: e["name"]),
-            key=lambda e: datetime.fromisoformat(e["zeitpunkt"]),
+        bestand = bestandssicht()
+        eintraege = [
+            _ergebnis(bestand, bild, "Mehrdeutiger Ergebnisname."
+                      if len(bilder) > 1 or name in bestand.konflikte else bild.fehler)
+            for name, bilder in bestand.bilder.items() for bild in bilder
+        ]
+        geordnet = sorted(
+            sorted(eintraege, key=lambda e: e["name"]),
+            key=lambda e: datetime.fromisoformat(e["zeitpunkt"]).timestamp()
+            if e["zeitpunkt"] else float("-inf"),
             reverse=True,
         )
+        header = {"Cache-Control": "no-store"}
+        if bestand.teilsicht:
+            header["X-Ergebnis-Teilsicht"] = "ja"
+        return JSONResponse(geordnet, headers=header)
 
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):
-        return _lies_beschreibung(einstellungen, name)
+        return JSONResponse(_loese_ergebnis(einstellungen, name).beschreibung,
+                            headers={"Cache-Control": "no-store"})
 
     @app.get(
         "/api/ergebnisse/{name}/bild.png",
@@ -346,10 +719,21 @@ def erzeuge_app(einstellungen: Einstellungen) -> FastAPI:
         responses={200: {"content": {"image/png": {}}}},
     )
     def zeige_bild(name: str):
-        _lies_beschreibung(einstellungen, name)
-        bild = einstellungen.ergebnisse / name / ablage.DATEI_BILD
-        if not bild.is_file():
-            raise _Antwortfehler(404, f"Zum Ergebnis '{name}' gibt es kein Bild.")
-        return FileResponse(bild, media_type="image/png")
+        bild = _loese_ergebnis(einstellungen, name).ordner / ablage.DATEI_BILD
+        return FileResponse(bild, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/ergebnisse/{name}/vorschau.png", summary="Ergebnisvorschau")
+    def zeige_vorschau(name: str, request: Request):
+        ergebnis = _loese_ergebnis(einstellungen, name, bestandssicht())
+        try:
+            daten = cache.lies(ergebnis.ordner / ablage.DATEI_BILD, ergebnis.beschreibung.get("raster"))
+        except vorschauen.Vorschaufehler as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        etag = vorschauen.validator(daten)
+        header = {"Cache-Control": "private, no-cache", "ETag": etag}
+        angeboten = request.headers.get("if-none-match", "")
+        if any(wert.strip().removeprefix("W/") in {"*", etag} for wert in angeboten.split(",")):
+            return Response(status_code=304, headers=header)
+        return Response(daten, media_type="image/png", headers=header)
 
     return app

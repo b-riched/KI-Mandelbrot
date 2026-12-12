@@ -87,6 +87,8 @@ Tippfehler auf.
 
 ### R19 Bildgröße eines Jobs
 
+Für den Zielstand 4-G ersetzt [E47](stufe-4-vorbereitung-4g.md#e47--serienbezogene-rasterintegrität) die hier und in H10 festgelegte Bindung des Kindbildrasters an das Seitenverhältnis des Elternbildes durch eine serienbezogene Rasterprüfung. Die nachfolgenden Regeln bleiben als Referenz für Stufe 3 und den implementierten Stand bis 0.3.6 erhalten.
+
 Das ist Richards Entscheidung aus dem Stufenkonzept:
 
 - Ist eine Bildgröße angegeben, gilt sie.

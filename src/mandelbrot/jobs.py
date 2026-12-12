@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from decimal import Decimal, localcontext
 from pathlib import Path
 
-from . import ablage, berechnen
+from PIL import Image
+
+from . import ablage, berechnen, ergebnisse
 from .einstellungen import Einstellungen
 from .paletten import ANZAHL_PALETTEN
+from .praezision import pruefe_dezimaltext
 from .statistik import MAX_BEREICHE_STANDARD, pruefe_einstellungen
 from .typen import ABBRUCHGRENZE, Bildausschnitt, Eingabefehler, pruefe_abbruchgrenze
 
@@ -49,8 +53,12 @@ class Job:
 
 def lies(datei: Path) -> dict:
     """Liest eine Job-Datei. Der Inhalt ist danach noch ungeprüft."""
+    return lies_inhalt(Path(datei).read_bytes())
+
+
+def lies_inhalt(inhalt: bytes) -> dict:
     try:
-        angaben = json.loads(Path(datei).read_text(encoding="utf-8-sig"))
+        angaben = json.loads(inhalt.decode("utf-8-sig"))
     except (json.JSONDecodeError, UnicodeDecodeError) as fehler:
         raise Eingabefehler(f"Die Job-Datei ist kein gültiges JSON: {fehler}") from None
     if not isinstance(angaben, dict):
@@ -67,6 +75,10 @@ def schreibe(datei: Path, angaben: dict, *, zeiten: os.stat_result | None = None
     if zeiten is not None:
         os.utime(teil, ns=(zeiten.st_atime_ns, zeiten.st_mtime_ns))
     os.replace(teil, datei)
+
+
+def als_bytes(angaben: dict) -> bytes:
+    return (json.dumps(angaben, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def zeitpunkt(wert: str) -> datetime:
@@ -93,30 +105,65 @@ def _text(angaben: dict, feld: str) -> str | None:
     return wert
 
 
-def _groesse_des_elternbildes(elternbild: str, einstellungen: Einstellungen) -> tuple[int, int]:
+def _elternbild(elternbild: str, einstellungen: Einstellungen) -> ergebnisse.Ergebnis:
     ablage.pruefe_name(elternbild)
-    ordner = einstellungen.ergebnisse / elternbild
-    if not (ordner / ablage.DATEI_BESCHREIBUNG).is_file():
-        raise Eingabefehler(f"Das Elternbild '{elternbild}' gibt es nicht unter den Ergebnissen.")
     try:
-        beschreibung = json.loads((ordner / ablage.DATEI_BESCHREIBUNG).read_text(encoding="utf-8"))
-        breite, hoehe = beschreibung["raster"]
+        ergebnis = ergebnisse.erfasse(einstellungen.ergebnisse).aufloesen(elternbild)
+    except ergebnisse.Aufloesungsfehler as fehler:
+        raise Eingabefehler(f"Elternbild '{elternbild}': {fehler}") from fehler
+    return ergebnis
+
+
+def _groesse_des_elternbildes(elternbild: str, ergebnis: ergebnisse.Ergebnis) -> tuple[int, int]:
+    try:
+        breite, hoehe = ergebnis.beschreibung["raster"]
         if any(type(wert) is not int or wert <= 0 for wert in (breite, hoehe)):
             raise ValueError
     except (OSError, KeyError, TypeError, ValueError):
         raise Eingabefehler(f"Das Raster des Elternbildes '{elternbild}' ist ungültig.") from None
+    try:
+        with Image.open(ergebnis.ordner / ablage.DATEI_BILD) as bild:
+            if bild.format != "PNG":
+                raise ValueError("Keine PNG-Datei.")
+            raster = bild.size
+    except (OSError, ValueError, Image.DecompressionBombError) as fehler:
+        raise Eingabefehler(f"Das PNG des Elternbildes '{elternbild}' ist ungültig.") from fehler
+    if raster != (breite, hoehe):
+        raise Eingabefehler(
+            f"Das Raster des Elternbildes '{elternbild}' ({breite}x{hoehe}) stimmt "
+            f"nicht mit dem PNG ({raster[0]}x{raster[1]}) überein."
+        )
     return breite, hoehe
 
 
+def _grenzen(bild: Bildausschnitt) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    halb = bild.breite / 2
+    halb_hoch = halb * bild.pixel_h / bild.pixel_b
+    return (bild.mitte_x - halb, bild.mitte_x + halb,
+            bild.mitte_y - halb_hoch, bild.mitte_y + halb_hoch)
+
+
+def _pruefe_ueberschneidung(kind: Bildausschnitt, daten: dict) -> None:
+    try:
+        eltern = ablage.bild_aus(daten)
+        with localcontext() as kontext:
+            kontext.prec = 100
+            kx, kxx, ky, kyy = _grenzen(kind)
+            ex, exx, ey, eyy = _grenzen(eltern)
+    except (KeyError, TypeError, ValueError, Eingabefehler) as fehler:
+        raise Eingabefehler("Die Geometrie des Elternbildes ist ungültig.") from fehler
+    if max(kx, ex) >= min(kxx, exx) or max(ky, ey) >= min(kyy, eyy):
+        raise Eingabefehler("Der Ausschnitt überschneidet das Elternbild nicht.")
+
+
 def ist_windows_geraetename(name: str) -> bool:
-    basis = name.partition(".")[0].upper()
-    return basis in {"CON", "PRN", "AUX", "NUL"} or (
-        len(basis) == 4 and basis[:3] in {"COM", "LPT"} and basis[3] in "123456789"
-    )
+    return ablage.ist_windows_geraetename(name)
 
 
 def pruefe_name(name: str) -> str:
     name = ablage.pruefe_name(name)
+    if name.casefold().endswith(".teil") or len((name + ".fehler.txt").encode("utf-16-le")) // 2 > 255:
+        raise Eingabefehler(f"'{name}' ist ein unzulässiger Job- oder Serienname.")
     if ist_windows_geraetename(name):
         raise Eingabefehler(f"'{name}' ist ein reservierter Windows-Gerätename.")
     return name
@@ -135,17 +182,13 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     if fehlend:
         raise Eingabefehler("Im Job fehlt: " + ", ".join(fehlend))
     for feld in PFLICHT:
-        if not isinstance(angaben[feld], str):
-            raise Eingabefehler(
-                f"'{feld}' muss als Text in Anführungszeichen stehen, zum Beispiel "
-                f'"{feld}": "-0.75". Sonst gehen Nachkommastellen verloren. '
-                f"Angegeben: {angaben[feld]!r}"
-            )
+        pruefe_dezimaltext(feld, angaben[feld])
 
     elternbild = _text(angaben, "elternbild") or None
     groesse = _text(angaben, "groesse")
     if elternbild is not None:
-        eltern_b, eltern_h = _groesse_des_elternbildes(elternbild, einstellungen)
+        elternergebnis = _elternbild(elternbild, einstellungen)
+        eltern_b, eltern_h = _groesse_des_elternbildes(elternbild, elternergebnis)
         groesse = groesse or f"{eltern_b}x{eltern_h}"
     if not groesse:
         raise Eingabefehler(
@@ -155,17 +198,14 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     bild = Bildausschnitt.aus_text(
         angaben["mitte_x"], angaben["mitte_y"], angaben["breite"], groesse
     )
-    if elternbild is not None and bild.pixel_b * eltern_h != eltern_b * bild.pixel_h:
-        raise Eingabefehler(
-            f"Die Bildgröße {bild.pixel_b}x{bild.pixel_h} hat ein anderes "
-            f"Seitenverhältnis als das Elternbild '{elternbild}' ({eltern_b}x{eltern_h})."
-        )
     if "freigegeben" in angaben:
         try:
             zeitpunkt(angaben["freigegeben"])
         except (TypeError, ValueError, OverflowError, OSError):
             raise Eingabefehler("'freigegeben' muss ein gültiger ISO-Zeitpunkt sein.") from None
     berechnen.pruefe_genauigkeit(bild)
+    if elternbild is not None:
+        _pruefe_ueberschneidung(bild, elternergebnis.beschreibung)
 
     abbruchgrenze = pruefe_abbruchgrenze(_ganze_zahl(angaben, "abbruchgrenze", ABBRUCHGRENZE))
     palette = _ganze_zahl(angaben, "palette", PALETTE_STANDARD)
@@ -183,6 +223,12 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
     else:
         pruefe_einstellungen(schwelle, max_bereiche)
 
+    serie = _text(angaben, "serie") or None
+    if serie:
+        pruefe_name(serie)
+    notiz = _text(angaben, "notiz") or ""
+    if len(notiz) > 4000:
+        raise Eingabefehler("Die Notiz darf höchstens 4000 Zeichen enthalten.")
     return Job(
         name=name,
         bild=bild,
@@ -191,7 +237,7 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
         schwelle=schwelle,
         max_bereiche=max_bereiche,
         elternbild=elternbild,
-        serie=_text(angaben, "serie") or None,
-        notiz=_text(angaben, "notiz") or "",
+        serie=serie,
+        notiz=notiz,
         angelegt=_text(angaben, "angelegt"),
     )

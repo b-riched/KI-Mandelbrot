@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+from threading import Event
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -232,7 +233,9 @@ def test_unbekannter_job(seite):
 # ------------------------------------------------------------- Ergebnisse
 
 
-def test_ergebnisse_neueste_zuerst(werte, seite):
+def test_ergebnisse_neueste_zuerst(werte, seite, monkeypatch):
+    zeit = [100.0]
+    monkeypatch.setattr(server, "monotonic", lambda: zeit[0])
     assert seite.get("/api/ergebnisse").json() == []
     lege_job(werte, "gesamt", {**KLEIN, "serie": "probe"})
     arbeiter.arbeite(werte, einmal=True)
@@ -244,11 +247,13 @@ def test_ergebnisse_neueste_zuerst(werte, seite):
     (werte.ergebnisse / "halb.teil" / "lauf.json").write_text("{}", encoding="utf-8")
     (werte.ergebnisse / "leer").mkdir()
     # Der Zeitpunkt zählt auf die Sekunde. Die Reihenfolge soll hier eindeutig sein.
-    datei = werte.ergebnisse / "gesamt" / "lauf.json"
+    datei = werte.ergebnisse / "probe" / "gesamt" / "lauf.json"
     lauf = json.loads(datei.read_text(encoding="utf-8"))
     lauf["job"]["fertig"] = "2026-11-16T10:00:00+01:00"
     datei.write_text(json.dumps(lauf), encoding="utf-8")
 
+    assert seite.get("/api/ergebnisse").json() == []
+    zeit[0] += 1
     ergebnisse = seite.get("/api/ergebnisse").json()
     assert [e["name"] for e in ergebnisse] == ["kind", "gesamt"]
     kind, gesamt = ergebnisse
@@ -259,6 +264,12 @@ def test_ergebnisse_neueste_zuerst(werte, seite):
         "serie": "probe",
         "zeitpunkt": "2026-11-16T10:00:00+01:00",
         "bild": "/api/ergebnisse/gesamt/bild.png",
+        "vorschau": "/api/ergebnisse/gesamt/vorschau.png",
+        "metadatenstatus": "regulär",
+        "zeitquelle": "fertig",
+        "relativer_zoomfaktor": None,
+        "schwelle": lauf["statistik"]["schwelle"],
+        "schwelle_automatisch": True,
     }
     assert kind["elternbild"] == "gesamt" and kind["raster"] == [48, 32]
     assert seite.get(kind["bild"]).status_code == 200
@@ -280,6 +291,8 @@ def test_bild_eines_ergebnisses(werte, seite):
     assert antwort.status_code == 200
     assert antwort.headers["content-type"] == "image/png"
     assert antwort.content == (werte.ergebnisse / "gesamt" / "bild.png").read_bytes()
+    assert antwort.headers["cache-control"] == "no-store"
+    assert seite.get("/api/ergebnisse/gesamt").headers["cache-control"] == "no-store"
 
 
 def test_unbekanntes_ergebnis(werte, seite):
@@ -297,9 +310,11 @@ def test_halbes_ergebnis_ist_nicht_sichtbar(werte, seite):
 
 
 def test_ergebnis_ohne_bild(werte, seite):
-    lege_ergebnis(werte, "ohne-bild")
-    assert seite.get("/api/ergebnisse/ohne-bild").status_code == 200
-    assert seite.get("/api/ergebnisse/ohne-bild/bild.png").status_code == 404
+    ordner = lege_ergebnis(werte, "ohne-bild")
+    (ordner / "bild.png").unlink()
+    assert seite.get("/api/ergebnisse/ohne-bild").status_code == 409
+    assert seite.get("/api/ergebnisse/ohne-bild/bild.png").status_code == 409
+    assert seite.get("/api/ergebnisse").json()[0]["metadatenstatus"] == "defekt"
 
 
 # ------------------------------------------------- Namen mit Pfadzeichen
@@ -384,10 +399,92 @@ def test_zustand_mit_altem_lebenszeichen(werte, seite):
 # -------------------------------------------------- Testseite und Rahmen
 
 
-def test_startseite_leitet_auf_die_testseite(seite):
+def test_startseite_ohne_build_verweist_auf_die_testseite(werte, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "_WEBAPP", tmp_path / "Frontend-fehlt")
+    seite = TestClient(server.erzeuge_app(werte))
     antwort = seite.get("/")
-    assert antwort.status_code in (302, 307) and antwort.headers["location"] == "/docs"
+    assert antwort.status_code == 200 and 'href="/docs"' in antwort.text
+    assert "noch nicht gebaut" in antwort.text
     assert seite.get("/docs").status_code == 200
+
+
+def test_lange_bestandserfassung_blockiert_weitere_clients_nicht(werte, seite, monkeypatch):
+    freigabe = Event()
+    eingetreten = Event()
+    aufrufe = []
+    erfasse = server.ergebnisse.erfasse
+
+    def langsam(pfad):
+        aufrufe.append(pfad)
+        eingetreten.set()
+        freigabe.wait(5)
+        return erfasse(pfad)
+
+    monkeypatch.setattr(server.ergebnisse, "erfasse", langsam)
+    try:
+        assert seite.get("/api/ergebnisse").headers["X-Ergebnis-Teilsicht"] == "ja"
+        assert eingetreten.is_set()
+        assert seite.get("/api/zustand").status_code == 200
+        assert seite.get("/api/jobs").status_code == 200
+        assert aufrufe == [werte.ergebnisse]
+    finally:
+        freigabe.set()
+
+
+def test_fortlaufender_namensvorschlag_liest_bestand_einmal(werte, seite, monkeypatch):
+    lege_ergebnis(werte, "DEMOZOOM-023")
+    lege_job(werte, "DemoZoom-024", stand="geplant")
+    (werte.ergebnisse / "DemoZoom-025.TEIL").mkdir()
+    erfasse = server.ergebnisse.erfasse
+    aufrufe = []
+
+    def erfassen(pfad):
+        aufrufe.append(pfad)
+        return erfasse(pfad)
+
+    monkeypatch.setattr(server.ergebnisse, "erfasse", erfassen)
+    antwort = seite.get("/api/jobnamensvorschlag", params={"serie": "Zoom", "elternbild": "DemoZoom-022"})
+    assert antwort.json() == {"name": "DemoZoom-026"}
+    assert aufrufe == [werte.ergebnisse]
+    assert seite.get("/api/jobnamensvorschlag", params={"elternbild": "DemoZoom-099"}).json() == {
+        "name": "DemoZoom-100",
+    }
+    assert seite.post("/api/jobs", json={**KLEIN, "name": "demozoom-025"}).status_code == 409
+    assert (werte.ergebnisse / "DemoZoom-025.TEIL").is_dir()
+    lege_ergebnis(werte, "DemoZoom", raster=(48, 32))
+    antwort = seite.post("/api/jobs", json={**KLEIN, "elternbild": "DemoZoom"})
+    assert antwort.status_code == 201 and antwort.json()["name"] == "DemoZoom-001"
+
+
+@pytest.mark.parametrize("host", ["testserver:0", "testserver:", "testserver:65536",
+                                  "[::1]zusatz", "testserver:+80"])
+def test_ungueltige_host_ports_und_autoritaeten(seite, host):
+    antwort = seite.get("/api/zustand", headers={"Host": host})
+    assert antwort.status_code == 400
+    assert antwort.headers["X-Content-Type-Options"] == "nosniff"
+
+
+@pytest.mark.parametrize("pfad", ["/api/jobs", "/api/jobs/Bild/freigeben", "/api/jobs/Bild/verwerfen"])
+def test_schreiboperationen_akzeptieren_nur_same_origin_json(seite, pfad):
+    assert seite.post(pfad, json={}, headers={"Origin": "http://127.0.0.1"}).status_code == 403
+    assert seite.post(pfad, content="{}", headers={"Content-Type": "text/plain"}).status_code == 415
+
+
+def test_ipv4_gemappter_lokaler_socket(werte):
+    app = server.erzeuge_app(werte)
+    with TestClient(app, base_url="http://[::ffff:127.0.0.1]:8000") as client:
+        assert client.get("/api/zustand", headers={"Host": "127.0.0.1:8000"}).status_code == 200
+        assert client.get("/api/zustand", headers={"Host": "192.0.2.1:8000"}).status_code == 400
+        assert client.post("/api/jobs", json={}, headers={
+            "Host": "127.0.0.1:8000", "Origin": "http://[::ffff:127.0.0.1]:8000"
+        }).status_code == 403
+
+
+def test_api_begrenzt_anfrage_und_notiz(seite):
+    assert seite.post("/api/jobs", content=b" " * (64 * 1024 + 1),
+                      headers={"Content-Type": "application/json"}).status_code == 413
+    antwort = seite.post("/api/jobs", json={**KLEIN, "name": "notiz", "notiz": "x" * 4001})
+    assert antwort.status_code == 400 and "4000" in antwort.json()["fehler"]
 
 
 def test_testseite_nennt_alle_aufrufe(seite):
@@ -396,12 +493,19 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/ergebnisse",
         "/api/ergebnisse/{name}",
         "/api/ergebnisse/{name}/bild.png",
+        "/api/ergebnisse/{name}/vorschau.png",
+        "/api/jobnamensvorschlag",
         "/api/jobs",
         "/api/jobs/{name}",
         "/api/jobs/{name}/freigeben",
+        "/api/jobs/{name}/verwerfen",
+        "/api/serienraster",
+        "/api/validiere-ausschnitt",
         "/api/zustand",
     ]
     assert sorted(wege["/api/jobs"]) == ["get", "post"]
+    assert list(wege["/api/ergebnisse/{name}/vorschau.png"]) == ["get"]
+    assert list(wege["/api/jobs/{name}/verwerfen"]) == ["post"]
 
 
 def test_unbekannte_adresse_und_falscher_aufruf(seite):
@@ -409,6 +513,33 @@ def test_unbekannte_adresse_und_falscher_aufruf(seite):
     assert antwort.status_code == 404 and "gibtsnicht" in antwort.json()["fehler"]
     antwort = seite.delete("/api/jobs/gesamt")  # Löschen gibt es in Stufe 3 nicht
     assert antwort.status_code == 405 and list(antwort.json()) == ["fehler"]
+
+
+def test_e47_konkurrierende_serienstarts_reservieren_nur_ein_raster(werte, seite):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    start = Barrier(2)
+    def plane(name, groesse):
+        start.wait(timeout=5)
+        return seite.post("/api/jobs", json={**KLEIN, "name": name, "serie": "Zoom", "groesse": groesse})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        anfragen = [pool.submit(plane, name, groesse) for name, groesse in (("Eins", "48x32"), ("Zwei", "64x48"))]
+        antworten = [a.result(timeout=10) for a in anfragen]
+    assert sorted(a.status_code for a in antworten) == [201, 400]
+    assert len(warteschlange.jobs_im_stand(werte, "geplant")) == 1
+    raster = seite.get("/api/serienraster", params={"serie": "zoom"}).json()["raster"]
+    assert raster in ([48, 32], [64, 48])
+
+
+def test_e49_letztes_veroeffentlichtes_ergebnis_nach_serverneustart(werte, seite):
+    lege_job(werte, "Probe")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    antwort = TestClient(server.erzeuge_app(werte)).get("/api/zustand?details=true").json()
+    assert antwort["letztes_ergebnis"]["name"] == "Probe"
+    dauer = antwort["letztes_ergebnis"]["sekunden"]
+    assert isinstance(dauer, (float, int)) and dauer >= 0
 
 
 def test_server_schreibt_nur_in_geplant_neu_und_ins_protokoll(werte, seite):
@@ -428,7 +559,9 @@ def test_server_schreibt_nur_in_geplant_neu_und_ins_protokoll(werte, seite):
     assert {p.replace("\\", "/") for p in neu} == {"_JOBS/geplant/dazu.json"}
     assert seite.post("/api/jobs/dazu/freigeben").status_code == 200
     neu = set(_inhalt(werte)) - set(vorher)
-    assert {p.replace(chr(92), "/") for p in neu} == {"_JOBS/neu/dazu.json"}
+    datei = warteschlange.datei(werte, "neu", "dazu")
+    assert datei.stem == "dazu" and warteschlange.freigegeben_am(datei) is not None
+    assert {p.replace(chr(92), "/") for p in neu} == {f"_JOBS/neu/{datei.name}"}
 
 
 def test_start_und_ende_stehen_im_protokoll(werte):
@@ -624,6 +757,32 @@ def test_befehl_start_haengender_arbeiter_wird_beendet(tmp_path, monkeypatch, pr
     assert prozesse[0].signale[-1] == "terminate" and prozesse[0].beendet
 
 
+@pytest.mark.parametrize("startfehler", [True, False])
+def test_gemeinsamer_start_mit_arbeiterausfall(tmp_path, monkeypatch, capsys, startfehler):
+    monkeypatch.chdir(tmp_path)
+
+    def popen(*args):
+        if startfehler:
+            raise OSError("simulierter Startfehler")
+        prozess = _Arbeiterprozess(args[0])
+        prozess.poll = lambda: 23
+        return prozess
+
+    def serve(werte, arbeiterstatus):
+        with TestClient(server.erzeuge_app(werte, arbeiterstatus=arbeiterstatus)) as client:
+            stand = client.get("/api/zustand?details=true").json()
+            assert stand["arbeiter"]["prozess"] == ({"startfehler": True} if startfehler else {"exitcode": 23})
+            assert not stand["arbeiter_aktiv"]
+            assert client.post("/api/jobs", json={**KLEIN, "name": "geplant"}).status_code == 201
+        return 0
+
+    monkeypatch.setattr(kommandozeile.subprocess, "Popen", popen)
+    monkeypatch.setattr(kommandozeile, "_starte_server", serve)
+    assert main(["start"]) == 1
+    if startfehler:
+        assert "simulierter Startfehler" in capsys.readouterr().err
+
+
 def test_befehl_start_mit_fehlerhaften_einstellungen(tmp_path, monkeypatch, prozesse, capsys):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "mandelbrot.toml").write_text("[server]\nport = 0\n", encoding="utf-8")
@@ -645,14 +804,20 @@ def test_nur_geplante_jobs_freigeben(werte, seite, stand):
 
 
 def test_freigabe_prueft_erneut(werte, seite):
-    lege_ergebnis(werte, "eltern", raster=(48, 32))
-    assert seite.post("/api/jobs", json={**KLEIN, "name": "kind", "elternbild": "eltern"}).status_code == 201
-    lauf = werte.ergebnisse / "eltern" / "lauf.json"
+    eltern = lege_ergebnis(werte, "eltern", raster=(48, 32))
+    assert seite.post("/api/jobs", json={**KLEIN, "name": "kind", "elternbild": "eltern", "serie": "Zoom"}).status_code == 201
+    lauf = eltern / "lauf.json"
     beschreibung = json.loads(lauf.read_text(encoding="utf-8"))
     lauf.write_text(json.dumps({**beschreibung, "raster": [64, 48]}), encoding="utf-8")
     antwort = seite.post("/api/jobs/kind/freigeben")
+    assert antwort.status_code == 400 and "stimmt nicht mit dem PNG" in antwort.json()["fehler"]
+    assert warteschlange.stand_von(werte, "kind") == "geplant"
+    eltern.rename(werte.projektordner / "vorheriges-elternbild")
+    lege_ergebnis(werte, "eltern", raster=(64, 48))
+    lege_job(werte, "anderes-raster", {**KLEIN, "groesse": "64x48", "serie": "Zoom"}, stand="geplant")
+    antwort = seite.post("/api/jobs/kind/freigeben")
     assert antwort.status_code == 400
-    assert "48x32" in antwort.json()["fehler"] and "64x48" in antwort.json()["fehler"]
+    assert "Zoom" in antwort.json()["fehler"] and "64x48" in antwort.json()["fehler"]
     assert warteschlange.stand_von(werte, "kind") == "geplant"
 
 
@@ -717,21 +882,25 @@ def test_freigabezeit_mit_mikrosekunden_und_offset(werte, seite, monkeypatch):
         assert datetime.fromisoformat(zeittext).microsecond in (100, 101)
 
 
-def test_freigabe_nach_schreibfehler_wiederholbar(werte, seite, monkeypatch):
-    from mandelbrot import jobs
-
+def test_freigabe_nach_umbenennungsfehler_wiederholbar(werte, seite, monkeypatch):
     seite.post("/api/jobs", json={**KLEIN, "name": "probe"})
     datei = warteschlange.datei(werte, "geplant", "probe")
     vorher = datei.read_bytes()
+    geaendert = datei.stat().st_mtime_ns
+    revision = seite.get("/api/jobs/probe").json()["revision"]
 
     def ausfall(*args, **kwargs):
         raise PermissionError("Datei gesperrt")
 
     with monkeypatch.context() as m:
-        m.setattr(jobs, "schreibe", ausfall)
-        assert seite.post("/api/jobs/probe/freigeben").status_code == 500
+        m.setattr(warteschlange, "ohne_ueberschreiben", ausfall)
+        assert seite.post("/api/jobs/probe/freigeben", json={"revision": revision}).status_code == 500
     assert datei.read_bytes() == vorher
-    assert seite.post("/api/jobs/probe/freigeben").status_code == 200
+    assert datei.stat().st_mtime_ns == geaendert
+    assert seite.get("/api/jobs/probe").json()["revision"] == revision
+    assert warteschlange.jobs_im_stand(werte, "neu") == []
+    assert seite.post("/api/jobs/probe/freigeben", json={"revision": revision}).status_code == 200
+    assert warteschlange.datei(werte, "neu", "probe").read_bytes() == vorher
     assert ereignisse(werte, "probe") == ["angelegt", "freigegeben"]
 
 @pytest.mark.parametrize("freigabe", [False, True])

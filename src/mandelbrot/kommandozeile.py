@@ -8,6 +8,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from . import __version__, ablage, arbeiter, autostart, berechnen, einstellungen
 from .einfaerben import bild
 from .original import LESETABELLE, lies_dat
 from .paletten import ANZAHL_PALETTEN, palette
+from .praezision import pruefe_dezimaltext
 from .statistik import (
     MAX_BEREICHE_1991,
     MAX_BEREICHE_STANDARD,
@@ -27,7 +29,6 @@ from .statistik import (
 )
 from .typen import (
     ABBRUCHGRENZE,
-    Ausschnitt,
     Bildausschnitt,
     Eingabefehler,
     pruefe_abbruchgrenze,
@@ -127,8 +128,7 @@ def _befehl_original(args) -> int:
     return 0
 
 
-_FORM_1991 = ("xmin", "xmax", "ymin", "ymax")
-_FORM_NEU = ("mitte_x", "mitte_y", "breite", "groesse")
+_R10_FELDER = ("mitte_x", "mitte_y", "breite", "groesse")
 
 
 def _optionen(namen) -> str:
@@ -136,34 +136,18 @@ def _optionen(namen) -> str:
 
 
 def _befehl_berechne(args) -> int:
-    wie_1991 = [n for n in _FORM_1991 if getattr(args, n) is not None]
-    neu = [n for n in _FORM_NEU if getattr(args, n) is not None]
-    if wie_1991 and neu:
-        raise Eingabefehler(
-            "Bitte nur eine Form benutzen: entweder "
-            f"{_optionen(_FORM_1991)} oder {_optionen(_FORM_NEU)}. "
-            f"Angegeben sind {_optionen(wie_1991 + neu)}"
-        )
-    if not wie_1991 and not neu:
-        raise Eingabefehler(
-            f"Es fehlt der Ausschnitt: entweder {_optionen(_FORM_1991)} "
-            f"oder {_optionen(_FORM_NEU)}"
-        )
-    form, vorhanden = (_FORM_NEU, neu) if neu else (_FORM_1991, wie_1991)
-    fehlend = [n for n in form if n not in vorhanden]
+    fehlend = [feld for feld in _R10_FELDER if getattr(args, feld) is None]
+    if len(fehlend) == len(_R10_FELDER):
+        raise Eingabefehler("Es fehlt der Ausschnitt: " + _optionen(fehlend))
     if fehlend:
         raise Eingabefehler("Es fehlt: " + _optionen(fehlend))
+    for feld in ("mitte_x", "mitte_y", "breite"):
+        pruefe_dezimaltext(feld, getattr(args, feld))
 
     grenze = ABBRUCHGRENZE
     if args.abbruchgrenze is not None:
         grenze = pruefe_abbruchgrenze(_ganze_zahl(args.abbruchgrenze, "Die Abbruchgrenze"))
-    if neu:
-        gegenstand = Bildausschnitt.aus_text(
-            args.mitte_x, args.mitte_y, args.breite, args.groesse
-        )
-        berechnen.pruefe_genauigkeit(gegenstand)  # Fehler nach R15 vor der Rechnung
-    else:
-        gegenstand = Ausschnitt.aus_text(args.xmin, args.xmax, args.ymin, args.ymax)
+    gegenstand = Bildausschnitt.aus_text(args.mitte_x, args.mitte_y, args.breite, args.groesse)
     nummer = _palette(args.palette, PALETTE_STANDARD)
     schwelle = _schwelle(args.schwelle or "auto")
     max_bereiche = (
@@ -175,15 +159,12 @@ def _befehl_berechne(args) -> int:
     ordner = _lauf_ordner(args.name or _zeitname())
     _pruefe_frei(ordner, args.ueberschreiben)
 
-    if neu:
-        roh, glatt, warnungen = berechnen.berechne_bild(gegenstand, grenze)
-        for warnung in warnungen:
-            print(f"Warnung: {warnung}", file=sys.stderr)
-    else:
-        # Die Form wie 1991 bleibt wie in Stufe 1, ohne gebrochene Abbruchwerte.
-        roh, glatt = berechnen.abbruchwerte(gegenstand, grenze=grenze), None
+    roh, glatt, warnungen = berechnen.berechne_bild(gegenstand, grenze)
+    for warnung in warnungen:
+        print(f"Warnung: {warnung}", file=sys.stderr)
     stufen, statistik = _statistik(roh, schwelle, max_bereiche, grenze)
     angaben = ablage.beschreibung("berechnet", gegenstand, nummer, grenze)
+    angaben["rechenverfahren"]["warnungen"] = warnungen
     angaben["statistik"] = statistik
     ablage.schreibe_lauf(
         ordner,
@@ -358,12 +339,119 @@ def _befehl_migration(args) -> int:
         raise Eingabefehler(f"Migration konnte nicht abgeschlossen werden: {fehler}") from fehler
 
 
+def _befehl_thumbnails(args) -> int:
+    from . import ergebnisse, jobs, vorschauen
+
+    wurzel = args.verzeichnis.absolute() if args.verzeichnis else einstellungen.lade().ergebnisse
+    try:
+        if (".." in wurzel.parts or any(p.casefold() in {"org_daten", "org_sourcen"} for p in wurzel.parts)
+                or not ergebnisse.verzeichnis(wurzel) or wurzel.name.casefold().endswith(".teil")):
+            raise Eingabefehler("Kein zulässiges Ergebnisverzeichnis.")
+    except OSError as fehler:
+        raise Eingabefehler(f"Ergebnisverzeichnis nicht sicher zugänglich: {fehler}") from fehler
+
+    serie = jobs.pruefe_name(args.serie).casefold() if args.serie else None
+    name = jobs.pruefe_name(args.ergebnis).casefold() if args.ergebnis else None
+    bestand = (ergebnisse.erfasse(wurzel.parent) if ergebnisse.modus(wurzel / ablage.DATEI_BESCHREIBUNG)
+               else ergebnisse.erfasse(wurzel))
+    cache = vorschauen.Vorschauen()
+    zaehler = {"gültig": 0, "fehlt oder veraltet/defekt": 0, "erstellt": 0, "Fehler": 0}
+    gefunden = False
+    try:
+        for schluessel, bilder in sorted(bestand.bilder.items()):
+            kandidaten = [b for b in bilder if b.ordner.is_relative_to(wurzel)
+                          and (serie is None or (b.serie or "").casefold() == serie)]
+            if not kandidaten or (name is not None and schluessel != name):
+                continue
+            gefunden = True
+            for bild in kandidaten:
+                try:
+                    if bestand.teilsicht or schluessel in bestand.konflikte or len(bilder) != 1 or bild.fehler:
+                        raise Eingabefehler(bild.fehler or "Bestand unvollständig oder Name mehrdeutig.")
+                    pfad = bild.ordner / ablage.DATEI_BILD
+                    raster = bild.beschreibung.get("raster")
+                    if not args.erneuern and cache.status(pfad, raster):
+                        status = "gültig"
+                    elif args.pruefen:
+                        status = "fehlt oder veraltet/defekt"
+                    else:
+                        cache.lies(pfad, raster, erneuern=args.erneuern)
+                        status = "erstellt"
+                    zaehler[status] += 1
+                    print(f"{bild.ordner.name}: {status}")
+                except (Eingabefehler, vorschauen.Vorschaufehler, OSError) as fehler:
+                    zaehler["Fehler"] += 1
+                    print(f"{bild.ordner.name}: {fehler}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("Thumbnail-Lauf abgebrochen.", file=sys.stderr)
+        return 130
+    print(", ".join(f"{k}: {v}" for k, v in zaehler.items()))
+    if bestand.teilsicht or (not gefunden and (serie or name)):
+        print("Ergebnisbestand unvollständig oder Auswahl fehlt.", file=sys.stderr)
+        return 1
+    return int(zaehler["Fehler"] > 0)
+
+
+def _befehl_pruefe(args) -> int:
+    from . import ergebnisse, jobs, warteschlange
+
+    werte = einstellungen.lade()
+    bestand = ergebnisse.erfasse(werte.ergebnisse)
+    meldungen = []
+    if bestand.pfadumleitung:
+        meldungen.append(str(bestand.pfadumleitung))
+    elif bestand.teilsicht:
+        meldungen.append("Ergebnisbestand ist nicht vollständig lesbar.")
+    for name in sorted(bestand.konflikte):
+        meldungen.append(f"Ergebnis-Namenskonflikt: {name}")
+    for name, bilder in sorted(bestand.bilder.items()):
+        if len(bilder) > 1:
+            meldungen.append(f"Mehrere Ergebnisse namens {name}.")
+        for bild in bilder:
+            if bild.fehler:
+                meldungen.append(f"{bild.ordner.name}: {bild.fehler}")
+    for name in sorted(bestand.leere_serien):
+        print(f"Leerer Serienordner: {name}")
+    for serie in sorted(bestand.serien - bestand.leere_serien):
+        try:
+            warteschlange.serienraster(werte, serie)
+        except (Eingabefehler, OSError) as fehler:
+            meldungen.append(f"Serie {serie}: {fehler}")
+    for name in sorted(bestand.teilreste):
+        meldungen.append(f"Temporäres Ergebnis vorhanden: {name}")
+    for stand in einstellungen.STAENDE:
+        try:
+            dateien = warteschlange.jobs_im_stand(werte, stand)
+            for datei in dateien:
+                if datei.is_symlink() or datei.is_junction():
+                    meldungen.append(f"Umleitung in {stand}: {datei.name}")
+                    continue
+                if stand == "laeuft":
+                    meldungen.append(f"Wiederanlauf zu prüfen: {datei.stem}")
+                try:
+                    angaben = jobs.lies(datei)
+                    job = jobs.pruefe(angaben, datei.stem, werte)
+                    warteschlange.pruefe_serienraster(werte, job, eigener_job=datei)
+                    warteschlange.pruefe_namensraum(
+                        werte, job.name, job.serie, eigener_job=datei,
+                        eigenes_ergebnis=stand == "fertig",
+                    )
+                except (Eingabefehler, OSError) as fehler:
+                    meldungen.append(f"{stand}/{datei.name}: {fehler}")
+        except OSError as fehler:
+            meldungen.append(f"Jobbestand in {stand} nicht lesbar: {fehler}")
+    for meldung in meldungen:
+        print(meldung)
+    if not meldungen:
+        print("Keine Konflikte im Bestand gefunden.")
+    return int(bool(meldungen))
+
+
 def _befehl_arbeiter(args) -> int:
     werte = einstellungen.lade()
-    einstellungen.lege_ordner_an(werte)
     print(f"Arbeiter läuft. Warteschlange: {werte.ordner_fuer('neu')}")
     if not args.einmal:
-        print("Beenden mit Strg+C. Ein laufender Job wird beim nächsten Start neu gerechnet.")
+        print("Beenden mit Strg+C. Beim Neustart prüft der Arbeiter unterbrochene Jobs.")
     try:
         anzahl = arbeiter.arbeite(werte, einmal=args.einmal)
     except arbeiter.JobAblagefehler as fehler:
@@ -392,7 +480,7 @@ def _netzadressen() -> list[str]:
     return list(dict.fromkeys(a for a in adressen if not a.startswith(("127.", "0."))))
 
 
-def _starte_server(werte) -> int:
+def _starte_server(werte, arbeiterstatus=None) -> int:
     """Lässt den Job-Server laufen, bis Strg+C gedrückt wird."""
     try:
         import uvicorn
@@ -403,18 +491,20 @@ def _starte_server(werte) -> int:
             f"Für den Job-Server fehlt ein Paket ({fehler.name}). Bitte einmal "
             "'python -m pip install -r requirements.txt' aufrufen."
         ) from None
-    einstellungen.lege_ordner_an(werte)
     print(f"Job-Server startet auf Port {werte.port}. Beenden mit Strg+C.")
+    print(f"MandelManager an diesem PC: http://localhost:{werte.port}/")
     print(f"Testseite an diesem PC:  http://localhost:{werte.port}/docs")
     if werte.adresse in ("0.0.0.0", "::"):
         for adresse in _netzadressen():
             print(f"Testseite im Heimnetz:   http://{adresse}:{werte.port}/docs")
+            print(f"MandelManager im Heimnetz: http://{adresse}:{werte.port}/")
     else:
         print(f"Der Job-Server hört nur auf die Adresse {werte.adresse}.")
     sys.stdout.flush()
     try:
         uvicorn.run(
-            server.erzeuge_app(werte), host=werte.adresse, port=werte.port, log_level="warning"
+            server.erzeuge_app(werte, arbeiterstatus=arbeiterstatus), host=werte.adresse, port=werte.port, log_level="warning",
+            proxy_headers=False,
         )
     except KeyboardInterrupt:
         pass
@@ -447,10 +537,39 @@ def _beende_arbeiter(prozess) -> None:
 def _befehl_start(args) -> int:
     werte = einstellungen.lade()
     einstellungen.lege_ordner_an(werte)
-    prozess = subprocess.Popen([sys.executable, "-m", "mandelbrot", "arbeiter"])
     try:
-        return _starte_server(werte)
+        prozess = subprocess.Popen([sys.executable, "-m", "mandelbrot", "arbeiter"])
+    except OSError as fehler:
+        print(f"Arbeiter konnte nicht gestartet werden: {fehler}. Der Server bleibt für Diagnose und Planung verfügbar.",
+              file=sys.stderr, flush=True)
+        _starte_server(werte, lambda: {"startfehler": True})
+        return 1
+
+    beendet = threading.Event()
+    unerwartet = threading.Event()
+
+    def arbeiterstatus():
+        code = prozess.poll()
+        return {"exitcode": code}
+
+    def beobachten():
+        while not beendet.wait(0.25):
+            code = prozess.poll()
+            if code is not None:
+                unerwartet.set()
+                print(f"Der gemeinsam gestartete Arbeiter wurde beendet (Exitcode {code}). "
+                      "Der Server bleibt für Diagnose und Planung verfügbar.",
+                      file=sys.stderr, flush=True)
+                return
+
+    waechter = threading.Thread(target=beobachten, daemon=True)
+    waechter.start()
+    try:
+        servercode = _starte_server(werte, arbeiterstatus)
+        return servercode or int(unerwartet.is_set() or prozess.poll() not in (0, None))
     finally:
+        beendet.set()
+        waechter.join()
         _beende_arbeiter(prozess)
 
 
@@ -521,8 +640,6 @@ def _parser() -> argparse.ArgumentParser:
     p.set_defaults(funktion=_befehl_original)
 
     p = befehle.add_parser("berechne", help="einen Ausschnitt neu rechnen")
-    for seite in ("xmin", "xmax", "ymin", "ymax"):
-        p.add_argument(f"--{seite}", help="Form wie 1991: Dezimalzahl, zum Beispiel --xmin=-2.1")
     p.add_argument("--mitte-x", help="neue Form: Mittelpunkt, zum Beispiel --mitte-x=-0.75")
     p.add_argument("--mitte-y", help="neue Form: Mittelpunkt, zum Beispiel --mitte-y=0")
     p.add_argument("--breite", help="neue Form: Bildbreite in der Zahlenebene")
@@ -552,6 +669,18 @@ def _parser() -> argparse.ArgumentParser:
     modus.add_argument("--pruefen", action="store_true", help="Bestand schreibgeschützt vorprüfen")
     modus.add_argument("--sicherung", type=Path, help="umstellen und in neuem Ordner sichern")
     p.set_defaults(funktion=_befehl_migration)
+
+    p = befehle.add_parser("pruefe", help="Job- und Ergebnisbestand lesend prüfen")
+    p.set_defaults(funktion=_befehl_pruefe)
+
+    p = befehle.add_parser("thumbnails", help="persistente Galerievorschauen prüfen oder erzeugen")
+    p.add_argument("--verzeichnis", type=Path, help="Ergebnisbestand oder einzelner Ergebnisordner")
+    p.add_argument("--serie", help="nur diese Serie berücksichtigen")
+    p.add_argument("--ergebnis", help="nur dieses Ergebnis berücksichtigen")
+    modus = p.add_mutually_exclusive_group()
+    modus.add_argument("--pruefen", action="store_true", help="keine Dateien schreiben")
+    modus.add_argument("--erneuern", action="store_true", help="auch gültige Thumbnails neu erzeugen")
+    p.set_defaults(funktion=_befehl_thumbnails)
 
     p = befehle.add_parser("arbeiter", help="die Warteschlange in _JOBS abarbeiten")
     p.add_argument(

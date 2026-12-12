@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>MandelManager</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png">
+    <link rel="manifest" href="/assets/manifest.webmanifest">
+  </head>
+  <body>
+    <header class="kopf">
+      <a class="marke" href="/">MandelManager <small id="programmversion"></small></a>
+      <button id="fenster-schalter" type="button">Konsole abdocken</button>
+      <button id="fenster-zeigen" type="button" hidden>Konsole zeigen</button>
+      <button type="button" id="tastatur-hilfe" title="Tastaturhilfe">?</button>
+      <p id="fensterstatus" role="status"></p>
+      <a class="api" href="/docs">API-Dokumentation</a>
+    </header>
+    <main>
+      <section class="ansicht" aria-labelledby="anzeigetitel">
+        <h1 id="anzeigetitel"><span id="bildname">Bildansicht</span> <small id="bildgrenzen"></small></h1>
+        <fieldset id="ansicht-bedienung" disabled class="werkzeuge" data-funktion="bild">
+          <legend>Ansicht</legend>
+          <button type="button" id="fit">Einpassen</button>
+          <button type="button" id="original">Originalgröße</button>
+          <button type="button" id="zoom-plus" aria-label="Vergrößern">+</button>
+          <button type="button" id="zoom-minus" aria-label="Verkleinern">−</button>
+          <button type="button" id="bild-vollbild" title="F · Esc">Bildvollbild</button>
+          <label class="schalter" data-funktion="referenz"><input id="referenz" type="checkbox" checked> Referenzrahmen (R)</label>
+          <label class="schalter" data-funktion="ausschnitt"><input id="rahmen-sichtbar" type="checkbox" disabled> Auswahlrahmen (A)</label>
+        </fieldset>
+        <div id="bildflaeche" class="bildflaeche">
+          <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
+          <p id="bildmeldung" role="status">Wähle ein Galeriebild aus und öffne es hier.</p>
+        </div>
+        <section class="genealogie" aria-labelledby="genealogietitel">
+          <h2 id="genealogietitel">Verwandte Bilder</h2>
+          <div id="genealogie"><p>Öffne ein Galeriebild, um seine Beziehungen zu sehen.</p></div>
+        </section>
+      </section>
+      <aside class="konsole" aria-label="Bedienkonsole">
+        <div class="konsolenspalte">
+        <p class="konsolen-api"><a href="/docs" target="_blank" rel="noopener">API-Dokumentation</a></p>
+        <section class="auswahl" aria-labelledby="auswahltitel">
+          <h2 id="auswahltitel">Galerieauswahl</h2>
+          <p id="auswahlname">Kein Bild ausgewählt</p>
+        </section>
+        <section class="entwurf" aria-labelledby="entwurftitel">
+          <h2 id="entwurftitel">Ausschnitt</h2>
+          <fieldset id="auswahl-bedienung" disabled>
+            <legend>Rahmen bearbeiten</legend>
+            <label>Geste
+              <select id="geste"><option value="pan">Bild verschieben</option><option value="rahmen">Rahmen bearbeiten</option></select>
+            </label>
+            <label>Berechnung
+              <select id="modus"><option value="kind">Kindbild</option><option value="frei">Unabhängig</option></select>
+            </label>
+            <label>Serie für Zielraster <input id="serie-ziel" maxlength="244" autocomplete="off"></label>
+            <label id="formatwahl">Zielraster
+              <input id="format" type="text" placeholder="z. B. 1920x1080" maxlength="24" autocomplete="off">
+              <button id="bildraster-verwenden" type="button" data-funktion="ausschnitt">Bildraster verwenden</button>
+            </label>
+            <p id="serienraster-meldung" role="status"></p>
+            <label>Mittelpunkt X <input id="mitte-x" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
+            <label>Mittelpunkt Y <input id="mitte-y" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
+            <label>Mathematische Breite <input id="breite" type="text" inputmode="decimal" maxlength="260" autocomplete="off"></label>
+          </fieldset>
+          <div class="aktionen" data-funktion="ausschnitt">
+            <button type="button" id="neuer-rahmen" disabled>Neuer mittiger Rahmen</button>
+            <button type="button" id="rahmen-plus" disabled>Mitte vergrößern</button>
+            <button type="button" id="rahmen-minus" disabled>Mitte verkleinern</button>
+            <button type="button" id="entwurf-uebernehmen" disabled>Ausschnitt übernehmen</button>
+          </div>
+          <p id="rahmenmeldung" role="status"></p>
+          <p id="genauigkeit" role="status"></p>
+        </section>
+        <section class="entwurf" aria-labelledby="jobtitel">
+          <h2 id="jobtitel">Job-Konsole</h2>
+          <p id="job-ausschnitt">Noch kein Ausschnitt übernommen.</p>
+          <form id="job-form">
+            <fieldset id="job-parameter" disabled>
+              <legend>Berechnungsparameter</legend>
+              <label>Jobname <input name="name" maxlength="244" autocomplete="off" placeholder="Automatisch"></label>
+              <button type="button" id="job-vorschlag" data-funktion="verwaltung">Namen vorschlagen</button>
+              <label>Bildgröße <input name="groesse" maxlength="24" placeholder="z. B. 1920x1080"></label>
+              <label>Abbruchgrenze <input name="abbruchgrenze" type="number" min="10" max="1000000" step="1"></label>
+              <label>Palette <select name="palette">
+                <option value="">Standard (1)</option><option>0</option><option>1</option><option>2</option><option>3</option>
+              </select></label>
+              <label>Schwelle <input name="schwelle" maxlength="18" placeholder="auto"></label>
+              <label>Max. Farbbereiche <input name="max_bereiche" type="number" min="1" max="256" step="1"></label>
+              <label>Serie <input name="serie" maxlength="244" autocomplete="off"></label>
+              <label>Notiz <input name="notiz" maxlength="4000"></label>
+              <button type="submit" id="job-planen" data-funktion="job">Job planen</button>
+            </fieldset>
+          </form>
+          <p id="job-herkunft"></p>
+          <p id="job-meldung" role="status"></p>
+          <h3>Arbeiter und Warteschlange</h3>
+          <p id="arbeiterstatus" role="status"></p>
+          <p id="letztes-ergebnis" role="status"></p>
+          <div class="aktionen" data-funktion="verwaltung">
+            <button type="button" id="jobs-aktualisieren">Jobs aktualisieren</button>
+            <button type="button" id="jobhistorie" disabled>Historie ausblenden</button>
+          </div>
+          <ul id="jobliste"></ul>
+        </section>
+        </div>
+        <section class="galerie" aria-labelledby="galerietitel">
+          <div class="galeriekopf">
+            <h2 id="galerietitel">Galerie</h2>
+            <label for="serie">Serie</label>
+            <select id="serie"><option value="">Alle Bilder</option></select>
+            <label class="gruppierung"><input id="gruppieren" type="checkbox"> Nach Serie gruppieren</label>
+          </div>
+          <p id="status" role="status">Ergebnisse werden geladen …</p>
+          <div id="eintraege"></div>
+        </section>
+      </aside>
+    </main>
+    <dialog id="tastatur">
+      <h2>Tastaturhilfe</h2>
+      <p>Bildvollbild F · zurück Esc · Fenstervollbild F11</p>
+      <p>Einpassen E · Originalgröße O · Zoom +/− · Verschieben mit Pfeiltasten</p>
+      <p>Auswahlrahmen A · Referenzrahmen R · Rahmen verschieben mit Umschalt+Pfeiltasten</p>
+      <p>Auswahlrahmen verkleinern/vergrößern , / .</p>
+      <p>Galeriebild öffnen Enter · Vorheriges/Nächstes Bild Bild↑/Bild↓</p>
+      <p>Elternbild P · Kindbilder K · Konsole ab-/andocken D · Konsole zeigen B</p>
+      <form method="dialog"><button>Schließen</button></form>
+    </dialog>
+    <noscript>Für die Galerie wird JavaScript benötigt.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -8,6 +8,8 @@ Abbruchgrenze, gebrochene Abbruchwerte, Grenze der Rechengenauigkeit
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 
 from .typen import (
@@ -33,16 +35,24 @@ def _gebrochen(zx, zy, px, py, r2, schritt):
         klein = r2 < _BETRAG_QUADRAT_GROSS
         if not klein.any():
             break
-        hx = zx * zx - zy * zy + px
-        hy = 2 * zx * zy + py
-        zx = np.where(klein, hx, zx)
-        zy = np.where(klein, hy, zy)
+        x, y = zx[klein], zy[klein]
+        zx[klein] = x * x - y * y + px[klein]
+        zy[klein] = 2 * x * y + py[klein]
         schritte += klein
-        r2 = zx * zx + zy * zy
-    return schritte + 1 - np.log2(0.5 * np.log(r2))
+        r2[klein] = zx[klein] ** 2 + zy[klein] ** 2
+    log_betrag = 0.5 * np.log(r2)
+    ueberlauf = np.isposinf(r2)
+    if ueberlauf.any():
+        x, y = zx[ueberlauf], zy[ueberlauf]
+        skala = np.maximum(np.abs(x), np.abs(y))
+        log_betrag[ueberlauf] = np.log(skala) + np.log(np.hypot(x / skala, y / skala))
+    return schritte + 1 - np.log2(log_betrag)
 
 
-def rechne(cx: np.ndarray, cy: np.ndarray, grenze: int, block: int = BLOCK):
+def rechne(
+    cx: np.ndarray, cy: np.ndarray, grenze: int, block: int = BLOCK, *,
+    fortschritt: Callable[[], None] | None = None,
+):
     """Rechenkern. Liefert Abbruchwerte und gebrochene Abbruchwerte.
 
     cx: Koordinate jeder Spalte, cy: Koordinate jeder Zeile. Beide Ergebnisse
@@ -65,7 +75,10 @@ def rechne(cx: np.ndarray, cy: np.ndarray, grenze: int, block: int = BLOCK):
             hx = zx * zx - zy * zy + px
             hy = 2 * zx * zy + py
             zx, zy = hx, hy
-            r2 = zx * zx + zy * zy
+            # Überlauf im Betragsquadrat bedeutet sicherer Abbruch. R13
+            # berechnet den Logarithmus dann aus den skalierten Komponenten.
+            with np.errstate(over="ignore"):
+                r2 = zx * zx + zy * zy
             raus = r2 >= 4
             if raus.any():
                 if schritt <= grenze:
@@ -78,6 +91,10 @@ def rechne(cx: np.ndarray, cy: np.ndarray, grenze: int, block: int = BLOCK):
                 zx, zy = zx[bleibt], zy[bleibt]
                 if idx.size == 0:
                     break
+            if fortschritt is not None and schritt % 32 == 0:
+                fortschritt()
+        if fortschritt is not None:
+            fortschritt()
     return roh, glatt
 
 
@@ -119,7 +136,10 @@ def pruefe_genauigkeit(bild: Bildausschnitt) -> list[str]:
     Löst einen Eingabefehler aus, wenn benachbarte Spalten oder Zeilen
     dieselbe Koordinate bekämen.
     """
-    cx, cy, a = koordinaten(bild)
+    with np.errstate(over="ignore", invalid="ignore"):
+        cx, cy, a = koordinaten(bild)
+    if not np.isfinite(cx).all() or not np.isfinite(cy).all():
+        raise Eingabefehler("Die Ausschnittkoordinaten liegen außerhalb des Rechenbereichs.")
     if not (np.diff(cx) > 0).all() or not (np.diff(cy) < 0).all():
         raise Eingabefehler(
             f"Die Bildbreite {dezimaltext(bild.breite)} ist für {bild.pixel_b} x {bild.pixel_h} "
@@ -141,9 +161,12 @@ def pruefe_genauigkeit(bild: Bildausschnitt) -> list[str]:
     return warnungen
 
 
-def berechne_bild(bild: Bildausschnitt, grenze: int = ABBRUCHGRENZE):
+def berechne_bild(
+    bild: Bildausschnitt, grenze: int = ABBRUCHGRENZE,
+    fortschritt: Callable[[], None] | None = None,
+):
     """Rechnet ein Bild nach R10. Liefert Abbruchwerte, gebrochene Werte, Warnungen."""
     warnungen = pruefe_genauigkeit(bild)
     cx, cy, _ = koordinaten(bild)
-    roh, glatt = rechne(cx, cy, grenze)
+    roh, glatt = rechne(cx, cy, grenze, fortschritt=fortschritt)
     return roh, glatt, warnungen

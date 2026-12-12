@@ -3,7 +3,7 @@
 import os
 import pytest
 
-from mandelbrot import warteschlange
+from mandelbrot import arbeiter, warteschlange
 from stufe3 import KLEIN, ereignisse, lege_ergebnis, lege_job, projekt
 
 
@@ -83,20 +83,25 @@ def test_name_ist_vergeben_durch_ein_ergebnis(werte):
 
 
 def test_aufraeumen_nach_neustart(werte):
-    lege_job(werte, "unterbrochen", stand="laeuft")
+    lege_job(werte, "unterbrochen")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    warteschlange.verschiebe(werte, "unterbrochen", "fertig", "laeuft")
+    halb = warteschlange.teilordner(werte, "unterbrochen")
+    (werte.ergebnisse / "unterbrochen").rename(halb)
     lege_job(werte, "wartet")
     lege_job(werte, "erledigt", stand="fertig")
-    halb = warteschlange.teilordner(werte, "unterbrochen")
-    halb.mkdir()
-    (halb / "roh.npy").write_bytes(b"halb")
     ganz = lege_ergebnis(werte, "erledigt")
+    unbekannt = warteschlange.teilordner(werte, "unbekannt")
+    unbekannt.mkdir()
 
-    assert warteschlange.raeume_auf(werte) == ["unterbrochen"]
-    assert warteschlange.stand_von(werte, "unterbrochen") == "neu"
+    assert arbeiter.arbeite(werte, soll_enden=lambda: True) == 0
+    assert warteschlange.stand_von(werte, "unterbrochen") == "fertig"
     assert warteschlange.stand_von(werte, "wartet") == "neu"
     assert warteschlange.stand_von(werte, "erledigt") == "fertig"
     assert not halb.exists() and ganz.is_dir()
-    assert ereignisse(werte, "unterbrochen") == ["zurueckgestellt"]
+    assert (werte.ergebnisse / "unterbrochen" / "bild.png").is_file()
+    assert unbekannt.is_dir()
+    assert ereignisse(werte, "unterbrochen") == ["entdeckt", "gestartet", "fertig", "fertig"]
     assert warteschlange.raeume_auf(werte) == []
 
 

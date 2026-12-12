@@ -1,6 +1,6 @@
 # Projektstatus
 
-Stand: 04.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
+Stand: 08.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen Abnahmeberichte; er ersetzt sie nicht.
 
 | Stufe | Status | Nachweis |
 |---|---|---|
@@ -9,7 +9,7 @@ Stand: 04.12.2026. Dieser fortlaufend gepflegte Status ergänzt die historischen
 | 2a | Vollständig abgenommen am 03.12.2026 | [Abnahmenachtrag](stufe-3/abnahme-stufe-2a-und-3.md) |
 | 2b | Bewusst zurückgestellt | GPU-Einsatz erst bei geklärtem Bedarf und Zweck; GPU bleibt optional, CPU-Nutzung und andere Hardware dürfen nicht ausgeschlossen werden. |
 | 3 | Vollständig abgenommen am 03.12.2026; produktive Inbetriebnahme freigegeben | [Abschlussbericht](stufe-3/abschlussbericht-stufe-3.md), [3C-09](stufe-3/abschlussnachweis-3c-09.md) |
-| 4 | Noch nicht begonnen | [Stufenkonzept](../specs/stufenkonzept.md) |
+| 4 | Konsolidierte V&V-Korrekturen bis 4-F geprüft und isoliert bereitgestellt | [Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md) |
 
 ## Abnahmemarken Stufe 3
 
@@ -40,4 +40,40 @@ Die Entwicklungsbranches wurden nach Übernahme bereinigt. Der lokale Hauptstand
 
 ## Verbleibende Arbeiten
 
+### Stufe 4 – unabhängige V&V
+
+Die unabhängige Erstprüfung bis einschließlich 4-F bezog sich auf den Programm- und Teststand `5758157` und die Übergabedokumentation `b31eba5`. Für die gezielte Nachprüfung der konsolidierten Korrekturen bleibt `4a70df8` als historische Referenz verfügbar. Der aktuelle, persönlich begutachtete Stand ist `0.3.6` mit E18, E45 und E46. Die [V&V-Übergabe vor 4-G](stufe-4/vv-uebergabe-vor-4g.md) führt die zusätzlichen Änderungen und die offenen Prüfungen. Die formelle Abnahme und die Produktivfreigabe stehen aus.
+
+#### Fahrplan bis zur Freigabe
+
+1. Implementierung 4-A bis 4-F abgeschlossen.
+2. Unabhängige Erstprüfung durchgeführt.
+3. Konsolidierte V&V-Korrekturen implementiert und geprüft.
+4. Korrekturauftrag 001 implementiert und geprüft.
+5. Persönliche Begutachtung im dokumentierten Umfang abgeschlossen.
+6. Konsolidierung und Bereitstellung im bestehenden PR #19.
+7. Gezielte unabhängige Nachprüfung durch Claude.
+8. E18 (persistente Thumbnails) spezifiziert.
+9. E18, E45 und E46 umgesetzt, automatisiert geprüft und im dokumentierten Umfang persönlich begutachtet. Konsolidierung und unabhängige V&V dieses Stands vor 4-G.
+10. [Fenster- und Plattformkonzept 4-G](../specs/stufe-4-vorbereitung-4g.md) konkretisiert und [Design-Studie persönlich begutachtet](stufe-4/designstudie-4g-begutachtung.md). Fensterbetrieb, Plattformintegration, E47, E48, E49 und E51 sind im [isolierten 4-G-Prüfstand](stufe-4/umsetzung-4g.md) umgesetzt. Persönliche Begutachtung und Auswertung der unabhängigen V&V stehen vor der abschließenden Integration an. E53/E54 bleiben separat vorgemerkt.
+11. SMB untersuchen und offene Performance- und Gerätenachweise erbringen.
+12. 4-H umsetzen (Gesamtintegration und Abnahmevorbereitung).
+13. Abschließende unabhängige V&V durchführen.
+14. Abnahme und Freigabe durch die Projektleitung.
+15. Nach ausdrücklicher Freigabe mergen und die Produktivinstallation kontrolliert aktualisieren.
+
+#### Fortlaufende Performance-Begutachtung
+
+Bei künftigen persönlichen Begutachtungen an die Prüfung des Antwortzeitverhaltens erinnern, sobald der reguläre Ergebnisbestand die nächste geeignete Größe erreicht. Rund 50 Bilder bilden die bisherige positive praktische Referenz. Weitere Stufen sind 100, 250, 500 und 1.000 Bilder, bei Bedarf auch größere Bestände. Beobachtungen mit Gerät, Client, Bestandsgröße und Thumbnail-Zustand festhalten. Der formelle reproduzierbare D20-Nachweis bleibt eigenständig. [Stand der Thumbnail-Performance-Nachweise](stufe-4/thumbnail-nachweis.md#abdeckung-des-performance-auftrags)
+
+### Stufe 3
+
 C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückgestellt. NB02 (Testpfade) ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Implementierungs- und Abnahmenachweis](stufe-3/implementierungsnachweis-nb02.md). NB07 (Datenschutz) ist umgesetzt und nachgeprüft; Git-Historie bleibt laut Entscheidung der Projektleitung unverändert, die Selbstprüfung durch Codex wird ausnahmsweise akzeptiert. NB07 ist am 04.12.2026 vollständig abgenommen und zur Übernahme nach main freigegeben; siehe [Abschlussnachweis NB07](stufe-3/abschlussnachweis-nb07.md). Die verpflichtenden Nacharbeiten vor Stufe 4 sind damit fachlich abgeschlossen. Die Dokumentationsreorganisation FA-21 ist abgeschlossen; siehe [Folgeaufgaben](folgeaufgaben.md).
+
+### 4-G – paralleler Entwicklungsbeginn (10.12.2026)
+
+Die Projektleitung hat den isolierten Beginn des [regulären Arbeitsauftrags 4-G](stufe-4/auftrag-4g-implementierung.md) parallel zur laufenden unabhängigen V&V freigegeben. Prüfstand `c912b9d6ccb97baee1b052def4b0cf762000262c` bleibt erhalten. Der Icon-Commit der Projektleitung ist übernommen und die benötigten Varianten sind im Prüfstand paketiert. Die [Umsetzungsdokumentation](stufe-4/umsetzung-4g.md) hält Nachweise und Grenzen fest. Unabhängige Befunde sind vor der abschließenden Integration auszuwerten.
+
+### 4-G – Korrekturauftrag 002
+
+Die [persönliche Begutachtung von 0.3.10](stufe-4/stufe-4-teil-g-begutachtung-4g-0310.md) und der [unabhängige Abschlussbericht](stufe-4/vv-bericht-abschluss.md) beziehen sich auf den eingefrorenen Referenzstand `41cb89c`. Der [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md) bereitet eine erneute unabhängige Prüfung vor. 4-H, formelle Abnahme und produktive Freigabe bleiben ausstehend.
