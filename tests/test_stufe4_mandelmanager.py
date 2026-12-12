@@ -20,6 +20,10 @@ def test_lokaler_build_csp_openapi_und_auslieferung(tmp_path, monkeypatch):
     (build / "index.html").write_text("<title>MandelManager</title>", encoding="utf-8")
     (assets / "app.js").write_text("export {};", encoding="utf-8")
     (assets / "swagger-ui-bundle.js").write_text("void 0;", encoding="utf-8")
+    (assets / "programmversion.txt").write_text(server.__version__, encoding="ascii")
+    hashes = {p.relative_to(build).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in build.rglob("*") if p.is_file()}
+    (assets / "build-integritaet.json").write_text(json.dumps(hashes), encoding="utf-8")
     monkeypatch.setattr(server, "_WEBAPP", build)
     app = TestClient(server.erzeuge_app(projekt(tmp_path)))
     antwort = app.get("/")
@@ -32,7 +36,7 @@ def test_lokaler_build_csp_openapi_und_auslieferung(tmp_path, monkeypatch):
     assert "/api/jobs" in app.get("/openapi.json").json()["paths"]
 
 
-@pytest.mark.parametrize("abweichung", [None, "gemischt", "veraltet"])
+@pytest.mark.parametrize("abweichung", [None, "gemischt", "veraltet", "version", "manifest", "beide", "zusatz"])
 def test_e45_webbuild_integritaet(tmp_path, monkeypatch, abweichung):
     build = tmp_path / "build"
     assets = build / "assets"
@@ -48,6 +52,13 @@ def test_e45_webbuild_integritaet(tmp_path, monkeypatch, abweichung):
     (assets / "build-integritaet.json").write_text(json.dumps(hashes), encoding="utf-8")
     if abweichung == "gemischt":
         (assets / "app.js").write_bytes(b"export const andererBuild = true;")
+    if abweichung in ("version", "beide"):
+        (assets / "programmversion.txt").unlink()
+    if abweichung in ("manifest", "beide"):
+        (assets / "build-integritaet.json").unlink()
+    if abweichung == "zusatz":
+        (assets / "unterordner").mkdir()
+        (assets / "unterordner" / "unbekannt.js").write_bytes(b"export {};")
     monkeypatch.setattr(server, "_WEBAPP", build)
     app = TestClient(server.erzeuge_app(projekt(tmp_path)))
     assert app.get("/").status_code == (200 if abweichung is None else 503)

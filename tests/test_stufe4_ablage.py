@@ -354,7 +354,7 @@ def test_e49_nachgeholte_veroeffentlichung_nach_serverneustart(werte, monkeypatc
 
 @pytest.mark.parametrize("defekt", [
     "png-abgeschnitten", "png-ende", "png-raster", "npy-abgeschnitten", "npy-form",
-    "nan", "inf", "-inf",
+    "nan", "inf", "-inf", "innerer-glattwert", "innere-farbstufe",
 ])
 def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
     name = "Bild"
@@ -373,6 +373,17 @@ def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
         glatt = np.load(datei)
         glatt[0, 0] = float(defekt)
         np.save(datei, glatt)
+    elif defekt in {"innerer-glattwert", "innere-farbstufe"}:
+        roh = np.load(teil / ablage.DATEI_ROH)
+        innen = roh == roh.max()
+        datei = teil / (ablage.DATEI_GLATT if defekt == "innerer-glattwert" else ablage.DATEI_STUFEN)
+        daten = np.load(datei)
+        daten[innen] = 1.25 if defekt == "innerer-glattwert" else 1
+        np.save(datei, daten)
+        jobdatei = warteschlange.datei(werte, "laeuft", name)
+        job = jobs.pruefe(jobs.lies(jobdatei), name, werte)
+        with pytest.raises(arbeiter.JobAblagefehler, match="Innere Punkte|inneren Punkten"):
+            arbeiter._veroeffentliche(werte, jobdatei, job)
     else:
         datei = teil / (ablage.DATEI_BILD if defekt.startswith("png") else ablage.DATEI_ROH)
         inhalt = datei.read_bytes()
@@ -382,6 +393,78 @@ def test_wiederanlauf_veroeffentlicht_keine_defekten_ergebnisse(werte, defekt):
         arbeiter.arbeite(werte, einmal=True)
     assert _sicht(teil) == vorher and not ziel.exists()
     assert warteschlange.stand_von(werte, name) == "laeuft"
+
+
+@pytest.mark.parametrize("glattwert", [None, float("inf")])
+def test_eigenes_endziel_vor_fertigmeldung_validieren(werte, monkeypatch, glattwert):
+    lege_job(werte, "Bild")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    warteschlange.verschiebe(werte, "Bild", "fertig", "laeuft")
+    ziel = werte.ergebnisse / "Bild"
+    if glattwert is not None:
+        datei = ziel / ablage.DATEI_GLATT
+        glatt = np.load(datei)
+        glatt[0, 0] = glattwert
+        np.save(datei, glatt)
+    vorher = _sicht(ziel)
+
+    def keine_neuberechnung(*args):
+        pytest.fail("Ein vorhandenes Endergebnis darf keine Neuberechnung auslösen.")
+
+    monkeypatch.setattr(berechnen, "berechne_bild", keine_neuberechnung)
+    if glattwert is None:
+        assert arbeiter.arbeite(werte, einmal=True) == 0
+        assert warteschlange.stand_von(werte, "Bild") == "fertig"
+    else:
+        with pytest.raises(arbeiter.JobAblagefehler, match="Vorhandenes Ergebnis ist ungültig"):
+            arbeiter.arbeite(werte, einmal=True)
+        assert warteschlange.stand_von(werte, "Bild") == "laeuft"
+    assert _sicht(ziel) == vorher
+
+
+def test_e49_blockiert_defekte_metadaten_und_doppelte_nummern(werte):
+    status = "/api/zustand?details=true"
+
+    def letztes():
+        return TestClient(server.erzeuge_app(werte)).get(status).json()["letztes_ergebnis"]
+
+    lege_job(werte, "Erstes")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    erstes = werte.ergebnisse / "Erstes" / ablage.DATEI_BESCHREIBUNG
+    original = erstes.read_bytes()
+    erstes.write_bytes(b"{")
+    assert letztes() is None
+    lege_job(werte, "Zweites")
+    with pytest.raises(arbeiter.JobAblagefehler, match="Veröffentlichungsreihenfolge"):
+        arbeiter.arbeite(werte, einmal=True)
+    teil = warteschlange.teilordner(werte, "Zweites")
+    assert teil.exists() and not (werte.ergebnisse / "Zweites").exists()
+    erstes.write_bytes(original)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    zweites = werte.ergebnisse / "Zweites" / ablage.DATEI_BESCHREIBUNG
+    original_zweites = zweites.read_bytes()
+    daten = json.loads(original_zweites)
+    assert daten["veroeffentlichungsnummer"] == 2
+    assert letztes()["name"] == "Zweites"
+    daten["veroeffentlichungsnummer"] = 1
+    zweites.write_text(json.dumps(daten), encoding="utf-8")
+    assert letztes() is None
+    zweites.write_bytes(original_zweites)
+    assert letztes()["reihenfolge_bekannt"] is True
+
+
+def test_e49_altbestand_behält_zeitbasierte_auswahl(werte):
+    ziel = lege_ergebnis(werte, "Historisch")
+    meta = ziel / ablage.DATEI_BESCHREIBUNG
+    daten = json.loads(meta.read_bytes())
+    daten["job"] = {"name": "Historisch", "fertig": "2001-01-01T00:00:00+00:00"}
+    np.save(ziel / ablage.DATEI_ROH, np.ones((64, 48), dtype=np.int16))
+    np.save(ziel / ablage.DATEI_GLATT, np.ones((64, 48), dtype=np.float32))
+    meta.write_text(json.dumps(daten), encoding="utf-8")
+    client = TestClient(server.erzeuge_app(werte))
+    assert client.get("/api/zustand?details=true").json()["letztes_ergebnis"] == {
+        "name": "Historisch", "sekunden": None, "reihenfolge_bekannt": False,
+    }
 
 
 def test_arbeiter_meldet_tatsaechlichen_rechenfortschritt(werte, monkeypatch):
