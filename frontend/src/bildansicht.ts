@@ -24,8 +24,8 @@ export class Bildansicht {
   private readonly referenzWahl = el<HTMLInputElement>('referenz');
   private readonly rahmenSchalter = el<HTMLInputElement>('rahmen-sichtbar');
   private rahmenSichtbar = true;
-  private readonly modus = el<HTMLSelectElement>('modus');
-  private readonly geste = el<HTMLSelectElement>('geste');
+  private get modus(): HTMLSelectElement { return el<HTMLSelectElement>('modus'); }
+  private get geste(): HTMLSelectElement { return el<HTMLSelectElement>('geste'); }
   private readonly format = el<HTMLInputElement>('format');
   private readonly rasterwahl = rasterwahl(this.format);
   private readonly x = el<HTMLInputElement>('mitte-x');
@@ -124,8 +124,8 @@ export class Bildansicht {
     for (const feld of [this.x, this.y, this.breite, this.format]) {
       feld.addEventListener('input', () => this.numerisch());
     }
-    this.modus.addEventListener('change', () => {
-      this.numerisch();
+    el('auswahl-bedienung').addEventListener('change', event => {
+      if (event.target === this.modus) this.numerisch();
     });
     this.canvas.addEventListener('wheel', (event) => {
       event.preventDefault();

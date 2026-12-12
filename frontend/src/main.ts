@@ -13,7 +13,7 @@ function starteBild(): void {
 const modell = new Galerie();
 const konsolenwurzel = document.querySelector<HTMLElement>('.konsole')!;
 setzeKonsolenwurzel(konsolenwurzel);
-const filter = element<HTMLSelectElement>('serie');
+const filter = () => element<HTMLSelectElement>('serie');
 const gruppenwahl = element<HTMLInputElement>('gruppieren');
 const status = element('status');
 const liste = element('eintraege');
@@ -75,7 +75,7 @@ function sichereZustand(ziel?: Storage): void {
   if (gespeichert) return;
   sichereArbeitszustand({
     version: 1, geoeffnet: modell.geoeffnet ? id(modell.geoeffnet) : undefined,
-    auswahl: modell.auswahl ?? undefined, filter: filter.value, gruppiert: gruppenwahl.checked,
+    auswahl: modell.auswahl ?? undefined, filter: filter().value, gruppiert: gruppenwahl.checked,
     bild: { ...bildansicht.zustand(), serie: serieZiel.value }, entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
   }, ziel);
 }
@@ -210,7 +210,8 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
   return karte;
 }
 
-function zeigeGalerie(aktuelleAuswahl = filter.value): void {
+function zeigeGalerie(aktuelleAuswahl = filter().value): void {
+  const serienfilter = filter();
   const serien = gruppiere(modell.bilder);
   const optionen = [new Option('Alle Bilder', '')];
   if (serien.has(null)) optionen.push(new Option('Einzelbilder', 'null'));
@@ -220,9 +221,9 @@ function zeigeGalerie(aktuelleAuswahl = filter.value): void {
   if (!optionen.some((option) => option.value === aktuelleAuswahl)) {
     if (aktuelleAuswahl) optionen.push(new Option('Ausgewählte Serie derzeit nicht verfügbar', aktuelleAuswahl));
   }
-  filter.replaceChildren(...optionen);
-  filter.value = aktuelleAuswahl;
-  const treffer = filtere(modell.bilder, filter.value);
+  serienfilter.replaceChildren(...optionen);
+  serienfilter.value = aktuelleAuswahl;
+  const treffer = filtere(modell.bilder, serienfilter.value);
   const derzeit = new Set<string>();
   const anzahl = new Map<string, number>();
   const abschnitte = document.createDocumentFragment();
@@ -345,7 +346,9 @@ async function aktualisiere(): Promise<void> {
   }
 }
 
-filter.addEventListener('change', () => zeigeGalerie());
+konsolenwurzel.addEventListener('change', event => {
+  if (event.target === filter()) zeigeGalerie();
+});
 gruppenwahl.addEventListener('change', () => zeigeGalerie());
 element('tastatur-hilfe').onclick = () => element<HTMLDialogElement>('tastatur').showModal();
 document.addEventListener('keydown', event => {
@@ -366,7 +369,7 @@ document.addEventListener('keydown', event => {
     else if (kinder.length > 1) element('genealogie').querySelector<HTMLButtonElement>('[data-kind]')?.focus();
   }
   if (taste === 'pageup' || taste === 'pagedown') {
-    const bilder = filtere(modell.bilder, filter.value).filter(b => b.metadatenstatus === 'regulär');
+    const bilder = filtere(modell.bilder, filter().value).filter(b => b.metadatenstatus === 'regulär');
     const aktuell = bilder.findIndex(b => id(b) === modell.auswahl);
     const neu = bilder[aktuell < 0 ? 0 : aktuell + (taste === 'pageup' ? -1 : 1)];
     if (neu) { event.preventDefault(); modell.auswahl = id(neu); oeffneBild(); }

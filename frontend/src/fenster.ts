@@ -116,10 +116,27 @@ export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage
   let abgedockt = false;
   let montiertIn: Document | undefined;
 
+  function wechsleDokument(ziel: Document, einhaengen: () => void): void {
+    // Firefox kann dokumentübergreifend verschobene native Auswahlfelder nicht bedienen.
+    const auswahlfelder = Array.from(konsole.querySelectorAll('select'), feld => {
+      const ersatz = ziel.createElement('select');
+      for (const { name, value } of Array.from(feld.attributes)) ersatz.setAttribute(name, value);
+      for (const kind of Array.from(feld.childNodes)) ersatz.append(ziel.importNode(kind, true));
+      ersatz.selectedIndex = feld.selectedIndex;
+      return { feld, ersatz };
+    });
+    einhaengen();
+    for (const { feld, ersatz } of auswahlfelder) feld.replaceWith(ersatz);
+  }
+
+  function zurueckInsBild(): void {
+    wechsleDokument(document, () => anker.before(konsole));
+    abgedockt = false;
+  }
+
   function andocken(meldung: string, schliessen = false): void {
     if (abgedockt) {
-      anker.before(konsole);
-      abgedockt = false;
+      zurueckInsBild();
     }
     if (schliessen) {
       sende(peer, 'schliessen', erwartet);
@@ -150,15 +167,15 @@ export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage
       montiertIn = partnerDokument;
       peer.addEventListener('pagehide', () => {
         if (konsole.ownerDocument === partnerDokument) {
-          // Vor dem Abbau des Popup-Dokuments zurücknehmen. Der Besitzer
-          // behält die bestehenden DOM-Knoten und Ereignisbindungen.
-          anker.before(konsole);
-          abgedockt = false;
+          // Vor dem Abbau des Popup-Dokuments zurücknehmen.
+          zurueckInsBild();
           document.body.classList.remove('abgedockt');
         }
       }, { once: true });
     }
-    if (konsole.parentNode !== haupt) haupt.replaceChildren(konsole);
+    if (konsole.parentNode !== haupt) {
+      wechsleDokument(partnerDokument, () => haupt.replaceChildren(konsole));
+    }
     const version = peer.document.getElementById('programmversion');
     if (version) version.textContent = element('programmversion').textContent;
     sichere(peer.sessionStorage);

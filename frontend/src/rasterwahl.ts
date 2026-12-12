@@ -5,16 +5,20 @@ const vorgaben = [
 ] as const;
 
 export function rasterwahl(eingabe: HTMLInputElement) {
+  const container = eingabe.parentElement!;
   const auswahl = document.createElement('select');
   auswahl.setAttribute('aria-label', 'Standardraster');
   auswahl.append(new Option('Benutzerdefiniert', ''));
   for (const [name, wert] of vorgaben) auswahl.append(new Option(`${name} · ${wert.replace('x', ' × ')}`, wert));
   eingabe.before(auswahl);
+  const aktuellesFeld = () => eingabe.previousElementSibling as HTMLSelectElement;
   const aktualisiere = () => {
     const wert = eingabe.value.trim().toLowerCase().replace(/\s/g, '').replace('×', 'x');
-    auswahl.value = vorgaben.some(([, format]) => format === wert) ? wert : '';
+    aktuellesFeld().value = vorgaben.some(([, format]) => format === wert) ? wert : '';
   };
-  auswahl.onchange = () => {
+  container.addEventListener('change', event => {
+    const auswahl = aktuellesFeld();
+    if (event.target !== auswahl) return;
     if (auswahl.value) {
       eingabe.value = auswahl.value;
       eingabe.dispatchEvent(new Event('input', { bubbles: true }));
@@ -22,12 +26,12 @@ export function rasterwahl(eingabe: HTMLInputElement) {
     } else {
       eingabe.focus();
     }
-  };
+  });
   eingabe.addEventListener('input', aktualisiere);
   return {
     aktualisiere,
     sperre: (aktiv: boolean) => {
-      auswahl.disabled = aktiv;
+      aktuellesFeld().disabled = aktiv;
       eingabe.readOnly = aktiv;
     },
   };
