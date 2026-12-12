@@ -73,3 +73,7 @@ C7/T8 (Autostart/Netzlaufwerk) und T7 (Firewall-Erstfreigabe) bleiben zurückges
 ### 4-G – paralleler Entwicklungsbeginn (10.12.2026)
 
 Die Projektleitung hat den isolierten Beginn des [regulären Arbeitsauftrags 4-G](stufe-4/auftrag-4g-implementierung.md) parallel zur laufenden unabhängigen V&V freigegeben. Prüfstand `c912b9d6ccb97baee1b052def4b0cf762000262c` bleibt erhalten. Der Icon-Commit der Projektleitung ist übernommen und die benötigten Varianten sind im Prüfstand paketiert. Die [Umsetzungsdokumentation](stufe-4/umsetzung-4g.md) hält Nachweise und Grenzen fest. Unabhängige Befunde sind vor der abschließenden Integration auszuwerten.
+
+### 4-G – Korrekturauftrag 002
+
+Die [persönliche Begutachtung von 0.3.10](stufe-4/stufe-4-teil-g-begutachtung-4g-0310.md) und der [unabhängige Abschlussbericht](stufe-4/vv-bericht-abschluss.md) beziehen sich auf den eingefrorenen Referenzstand `41cb89c`. Der [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md) bereitet eine erneute unabhängige Prüfung vor. 4-H, formelle Abnahme und produktive Freigabe bleiben ausstehend.

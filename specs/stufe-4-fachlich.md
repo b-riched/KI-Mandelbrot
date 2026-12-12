@@ -139,6 +139,8 @@ Warnung bei Breite unter 10⁻¹² und gemäß R15 bei unzureichendem Abstand be
 ### R37 – Job-Freigabe
 Nur ausdrückliches „Starten“ gibt einen geplanten Job frei. R20/R27 unverändert; kein automatischer Start, keine Änderung der Warteschlangenreihenfolge, keine eigenmächtige erneute Jobanlage. Bei Fehler tatsächlichen Zustand und Grund anzeigen.
 
+Die Freigabe und ihr Zeitstempel werden unter Windows mit einer kollisionssicheren Umbenennung gemeinsam sichtbar. Bleibt ein Job wegen eines Fehlers in `geplant`, bleiben seine Datei und die angezeigte Revision erhalten. Ein Anlage- oder Freigabeerfolg mit gestörter Ereignisprotokollierung wird zusammen mit einer Warnung angezeigt.
+
 ### R38 – Job-Verwaltung
 Automatisch aktualisierte Liste mit geplant, neu (wartet), laeuft (wird berechnet), fertig, fehler. Geplante Jobs freigeben; Fehlergrund anzeigen, fertiges Ergebnis öffnen. Fehlerstatus und gegebenenfalls gleichzeitig vorhandenes Ergebnis müssen beide sichtbar bleiben (FA-16). Ein Job in geplant kann nach ausdrücklicher Bestätigung verworfen werden: Jobdatei unverändert und kollisionssicher nach `_JOBS/geloescht/` verschieben, Namen freigeben (sofern kein anderer Bestand ihn belegt), Ereignis protokollieren. Freigabe und Verwerfen schließen sich gegenseitig aus. Der MM übermittelt bei beiden Aktionen die angezeigte Dateirevision (vollständiger SHA-256); bei abweichendem Hash keine Mutation. Andere API-Clients dürfen die Revision weglassen. Bytegleiche Neuanlagen sind anhand des Hashs allein nicht unterscheidbar. Bei unklarem Ausgang Bestand neu lesen; keine automatische Wiederholung. Der Arbeiter ignoriert geloescht; keine automatische Leerung oder UI-Wiederherstellung. Keine Bearbeitung, sonstige Löschung, Unterbrechung oder Umsortierung; Ergebnisse bleiben unangetastet.
 
@@ -150,7 +152,7 @@ Elternbild und direkte vorhandene Kindbilder öffnen; mehrstufige Ketten verfolg
 
 ### R41 – Fensterverwaltung
 
-Für 4-G gelten die konkretisierten G01–G37 aus der [Fachentscheidung](stufe-4-vorbereitung-4g.md). F/Esc steuern das Bildvollbild. F11 bleibt beim Browser. Die Konsole bleibt bei geschlossenem Bildfenster erhalten, sperrt bis zur eindeutigen Wiederanbindung Jobaktionen und bietet die explizite Wiederöffnung an.
+Für 4-G gelten die konkretisierten G01–G37 aus der [Fachentscheidung](stufe-4-vorbereitung-4g.md). F und die Schaltfläche aktivieren direkt das bildschirmfüllende Bildvollbild des Browsers. Esc oder das Verlassen über den Browser stellt die vorherige Ansicht wieder her, soweit die Plattform es erlaubt. F11 bleibt das native Fenstervollbild des Browsers mit den Bedienelementen der Anwendung. Die Konsole bleibt bei geschlossenem Bildfenster erhalten, sperrt bis zur eindeutigen Wiederanbindung Jobaktionen und bietet die explizite Wiederöffnung an.
 Gemeinsames Fenster; Bedienkonsole am PC abdockbar, auf zweiten Monitor verschiebbar und wieder andockbar. Nach Abdocken ist die Konsole auf dem Bildmonitor ausgeblendet; die Bildansicht nutzt die verfügbare Anwendungsfläche. Beide Fenster synchronisieren Anzeigebild, Galeriebild, Auswahl- und Referenzrahmen, Referenzrahmenschalter, Koordinaten, Berechnungsmodus, Parameter, Serie/relativer Zoomfaktor, Jobs und Betriebszustand. Fensterwechsel erzeugt keine Jobs oder Freigaben.
 
 ### R42 – Plattformunterstützung

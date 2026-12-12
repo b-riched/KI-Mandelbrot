@@ -63,12 +63,16 @@ Nur Serveranlage während Betrieb. Unter Serversperre mit jobs.pruefe prüfen: g
 
 ## 5. Ausführen und Wiederanlauf
 
+Bei einer Serverfreigabe bleibt der Jobname der Dateistamm. Die Endung `.f` mit neun Ziffern zur Basis 64 trägt die UTC-Freigabezeit in Mikrosekunden seit 1970. Die Endung bleibt in den Folgezuständen erhalten. Der Server stellt daraus das bisherige API-Feld `freigegeben` her. Bestehende `.json`-Jobdateien und ihre Zeitregeln bleiben lesbar. Die Dateibytes und der SHA-256-Hash bleiben beim Übergang von `geplant` nach `neu` gleich. Die Warteschlange berücksichtigt die Freigabezeit auch für die Mindestliegedauer neuer Serverjobs.
+
 Verbindliche Reihenfolge:
 1. Arbeiter prüft Auftrag, Namen, Serie, Elternbild, R19/R15/R35.5 erneut; nimmt neu nach laeuft auf.
 2. Schreibt vollständiges Ergebnis in Wurzel/Jobname.teil und schließt Dateien. Dieser temporäre Namensraum ist dem einzigen Arbeiter vorbehalten. Bereits vorhandene unklare temporäre Bestände nicht überschreiben.
 3. Legt Seriencontainer bei Bedarf an, prüft Ziel und benennt .teil in Wurzel/[Serie/]Jobname um. Veröffentlichung nur mit nachgewiesen nicht ersetzender Umbenennung; os.replace ist dafür nicht zulässig. Keine bloße Existenzprüfung als Ersatz für den Kollisionsschutz. Auch leeres vorhandenes Ziel bleibt unberührt.
 4. Verschiebt laeuft nach fertig ohne fremde Jobdatei zu ersetzen.
 5. Protokolliert Abschluss.
+
+Unmittelbar vor Schritt 3 versieht der exklusive Arbeiter die vollständige temporäre `lauf.json` atomar mit der nächsthöheren Veröffentlichungsnummer gemäß dem sichtbaren Bestand. Erst die Namensänderung des Bildordners veröffentlicht diese Nummer. Beim Wiederanlauf bestimmt der Arbeiter die Nummer anhand des dann sichtbaren Bestands. Für E49 haben nummerierte Ergebnisse Vorrang. Bei gleicher Nummer entscheidet der Name. Sind ausschließlich Altresultate vorhanden, bleibt die bisherige Auswahl nach Fertigzeit und Name mit der Kennzeichnung „Altbestand, Reihenfolge unbekannt“ sichtbar.
 
 Beim Start und nach unklarer Veröffentlichung zuerst laeuft und Endziel auflösen. Reguläres vollständiges Ergebnis gehört nur dann eindeutig zum Auftrag, wenn Ziel, job.name, vorhandene fachliche Berechnungsparameter und der auf beiden Seiten vorhandene Zeitstempel job.angelegt übereinstimmen. Fehlt ein erforderlicher Identitätsnachweis oder widersprechen Angaben einander, kein eigener Erfolg behaupten. Bestehende Laufmetadaten verwenden; keine zusätzliche Identitätsinfrastruktur. Bei alten/manuellen Jobs ohne angelegt vor Berechnung einen Zeitstempel kontrolliert ergänzen und in lauf.json übernehmen.
 
@@ -135,4 +139,4 @@ E1 Revision optional API, obligatorisch MM. E2 geloescht statt endgültigem Lös
 
 Temporäre Pfade auf der Ebene der Ergebniswurzel belegen den zugehörigen Jobnamen bereits bei der Planung, auch bei abweichender Groß- und Kleinschreibung. Der eigene Job in `laeuft` kann im exklusiven Wiederanlauf den zugehörigen Rest prüfen. Fremde oder widersprüchliche Reste bleiben erhalten.
 
-Vor Veröffentlichung eines vollständig erscheinenden temporären Ergebnisses werden Laufidentität, PNG-Format und Raster, PNG-Lesbarkeit sowie NumPy-Format, Dateilänge, Rasterform und Zahlentyp der Arrays geprüft. Der Schreiber legt Laufmetadaten als standardformatiertes UTF-8-JSON ab. Die Wiederanlaufprüfung berücksichtigt abgeschnittene Dokumente mit kompakten und mehrzeiligen Rasterlisten. Protokollierungsfehler nach abgeschlossenem Wechsel nach `fertig` werden diagnostiziert und lassen den Jobzustand und das Ergebnis bestehen.
+Vor Veröffentlichung eines vollständig erscheinenden temporären Ergebnisses werden Laufidentität, PNG-Format und Raster, PNG-Lesbarkeit sowie NumPy-Format, Dateilänge, Rasterform, Zahlentyp, Wertebereiche und Endlichkeit der gebrochenen Abbruchwerte geprüft. Der Schreiber legt Laufmetadaten als standardformatiertes UTF-8-JSON ab. Die Wiederanlaufprüfung berücksichtigt LF und CRLF bei abgeschnittenen Dokumenten mit kompakten und mehrzeiligen Rasterlisten. Protokollierungsfehler nach abgeschlossenem Wechsel nach `fertig` werden diagnostiziert und lassen den Jobzustand und das Ergebnis bestehen.

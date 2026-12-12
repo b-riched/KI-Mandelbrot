@@ -452,8 +452,7 @@ Bildfenster geschlossen wird, sind Jobaktionen gesperrt. Über
 wieder her.
 
 Ein Bild in der Galerie per Doppelklick, Doppeltap oder Enter öffnen.
-Die Bildansicht bietet **Bildvollbild** über F und die Rückkehr über Esc.
-F11 bleibt Browser-Vollbild. Das Fragezeichen öffnet die Tastaturhilfe.
+**Bildvollbild** und F öffnen das bildschirmfüllende Bildvollbild direkt. Esc oder die Vollbildfunktion des Browsers stellt die vorherige Bildansicht wieder her. Eine abgelehnte Vollbildanfrage wird im Bildfenster gemeldet. A und R schalten im Bildvollbild die Rahmen ein und aus. F11 steuert das Browser-Vollbild mit den Bedienelementen der Anwendung. Das Fragezeichen öffnet die Tastaturhilfe.
 Mausrad, Touch- und Trackpad-Bedienung entsprechen der Bildansicht.
 
 Das Zielraster kann aus den Vorgaben gewählt oder als Breite × Höhe in

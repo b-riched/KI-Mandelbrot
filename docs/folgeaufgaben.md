@@ -51,7 +51,7 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 | E46 | Markierung des Anzeigebildes umgesetzt, automatisiert geprüft und einschließlich unabhängiger Clientzustände persönlich begutachtet. Unabhängige V&V ausstehend. |
 | E47 | Serienbezogene Rasterintegrität im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
 | E48 | Zielraster und Wirkung auf den Auswahlrahmen im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
-| E49 | Gemeinsame Anzeige des letzten fertigen Ergebnisses mit Rechenkernzeit im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
+| E49 | Die Anzeige folgt der Veröffentlichungsreihenfolge und kennzeichnet Altbestände ohne Ordnungsnachweis. Die unabhängige Nachprüfung von PG46–PG50 steht aus. [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md) |
 | E50 | Numerische Artefakte bei höherer Farbauflösung in 5a/5b erneut prüfen. |
 | E51 | Hellrote Genauigkeitsmeldung mit festgelegtem Beginn im 4-G-Prüfstand umgesetzt. Persönliche Begutachtung und unabhängige V&V ausstehend. |
 | E52 | Verzweigte Pfade und Wiederverwendung von Schlüsselbildern in oder vor Stufe 6 konzipieren. |
@@ -61,7 +61,7 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 | D22 | Formelle Touch-Performance-Prüfung ausstehend. |
 | E53 | VPN-Fernzugriff perspektivisch; Sicherheitsprüfung vor Nutzung, keine zusätzliche Infrastruktur in 4-G. |
 | E54 | Serverkonsole renovieren und funktional erweitern; separate spätere Spezifikation. |
-| 4-G | [Isolierter Prüfstand](stufe-4/umsetzung-4g.md) für Fensterbetrieb und Plattformintegration. Persönliche Begutachtung, Gerätenachweise und V&V-Auswertung vor Abschluss ausstehend. |
+| 4-G | [Isolierter Referenzprüfstand](stufe-4/umsetzung-4g.md) und [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md). B-G05/B-G06 sichtbar erneut prüfen. PG58–PG60 und VV-F stehen aus. |
 | 4-H | Gesamtintegration und Abnahmevorbereitung ausstehend. |
 
 [Fachentscheidungen E47–E52 und PI01](../specs/stufe-4-vorbereitung-4g.md) · [Fortlaufende Performance-Begutachtung](projektstatus.md#fortlaufende-performance-begutachtung)
