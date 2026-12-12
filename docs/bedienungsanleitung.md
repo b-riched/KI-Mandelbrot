@@ -459,8 +459,14 @@ Das Zielraster kann aus den Vorgaben gewählt oder als Breite × Höhe in
 Pixeln eingegeben werden. Ein geändertes Seitenverhältnis ändert die
 Rahmenhöhe, während mathematischer Mittelpunkt und Breite erhalten
 bleiben. Bei einer bestehenden Serie bleibt ihr verbindliches Raster
-gesperrt. Ein angezeigter Serienkonflikt muss vor der Jobanlage geklärt
+gesperrt, auch bei unabhängiger Berechnung. Für Kindbilder ohne
+verbindliches Serienraster sind andere Maße als beim Elternbild möglich.
+Ein angezeigter Serienkonflikt muss vor der Jobanlage geklärt
 werden. Bild- oder Jobdateien werden dadurch nicht angepasst.
+
+Der MandelManager stellt Koordinaten und geometrische Werte als
+Dezimalzahlen dar. Felder mit einer Längengrenze verwenden für sehr
+lange Werte weiterhin Exponentialschreibweise.
 
 Unter **Arbeiter und Warteschlange** erscheint das zuletzt fertiggestellte
 Ergebnis mit der gemessenen Rechenkernzeit, sofern diese vorliegt. Für

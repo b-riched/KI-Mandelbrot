@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten,
-  grenzentext, liesGeometrie, matheZuBild, schneidet, sichtbareRahmenkanten, verschiebeAusschnitt, Zahl, zentriere, zoome } from '../src/geometrie.ts';
+  dezimalanzeige, grenzentext, liesGeometrie, matheZuBild, schneidet, sichtbareRahmenkanten, verschiebeAusschnitt, Zahl, zentriere, zoome } from '../src/geometrie.ts';
 
 const g = liesGeometrie({ raster: [800, 400],
   bild: { mitte_x: '-0.75', mitte_y: '0.5', breite: '4', lage: 'aufrecht' } });
@@ -84,9 +84,16 @@ test('Teilweise sichtbare Referenz zeigt nur ihre vorhandenen Kanten', () => {
 });
 
 test('Bildtitel trennt Bildgrenzen auch bei geringer Ausdehnung', () => {
-  assert.equal(grenzentext(g.mitte), '(X: -2.75 … 1.25 | Y: -5e-1 … 1.5)');
+  assert.equal(grenzentext(g.mitte), '(X: -2.75 … 1.25 | Y: -0.5 … 1.5)');
   const tief = ausschnitt('-0.75', '0.125', '1e-18', { b: 1, h: 1 });
-  assert.match(grenzentext(tief), /X: -7\.500000000000000005e-1 … -7\.499999999999999995e-1/);
+  assert.match(grenzentext(tief), /X: -0\.7500000000000000005 … -0\.7499999999999999995/);
+});
+
+test('Dezimalanzeige erhält Stellen und berücksichtigt das Eingabelimit', () => {
+  assert.equal(dezimalanzeige('-8.2345e-1'), '-0.82345');
+  assert.equal(dezimalanzeige('1.234567890123456789e+20'), '123456789012345678900');
+  assert.equal(dezimalanzeige('1e-400', 260), '1e-400');
+  assert.equal(dezimalanzeige('1e-400'), '0.' + '0'.repeat(399) + '1');
 });
 
 test('Historische Demo ohne belegte Lage bleibt ohne R10-Geometrie', () => {

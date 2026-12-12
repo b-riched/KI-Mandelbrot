@@ -8,6 +8,7 @@ import { Jobkonsole } from './jobkonsole.ts';
 import { Doppeltap, verwandte } from './jobmodell.ts';
 import { element, setzeKonsolenwurzel } from './dom.ts';
 import { fensterverwaltung, starteKonsolenfenster } from './fenster.ts';
+import { dezimalanzeige } from './geometrie.ts';
 
 function starteBild(): void {
 const modell = new Galerie();
@@ -204,7 +205,7 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
     text('p', Number.isFinite(zeit) ? datum.format(zeit) + quelle : 'Zeit unbekannt'),
     text('p', 'Schwelle ' + schwellentext(bild)),
   );
-  if (bild.relativer_zoomfaktor) metadaten.append(text('p', 'Zoom × ' + bild.relativer_zoomfaktor));
+  if (bild.relativer_zoomfaktor) metadaten.append(text('p', 'Zoom × ' + dezimalanzeige(bild.relativer_zoomfaktor)));
   if (bild.fehler) metadaten.append(text('p', bild.fehler));
   karte.append(metadaten);
   return karte;
@@ -297,7 +298,7 @@ function zeigeGenealogie(): void {
     text('p', bild.elternbild ? 'Elternbild nicht verfügbar: ' + bild.elternbild : 'Kein Elternbild dokumentiert.'));
   if (!kinder.length) liste.append(text('p', 'Keine verfügbaren Kindbilder.'));
   for (const kind of kinder) {
-    liste.append(knopf('Kindbild' + (kind.relativer_zoomfaktor ? ' × ' + kind.relativer_zoomfaktor : ''), kind));
+    liste.append(knopf('Kindbild' + (kind.relativer_zoomfaktor ? ' × ' + dezimalanzeige(kind.relativer_zoomfaktor) : ''), kind));
   }
 }
 

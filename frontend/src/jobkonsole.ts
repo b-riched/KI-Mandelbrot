@@ -2,6 +2,7 @@ import { arbeiterText, jobdaten, parameter, raster, revisionsdaten } from './job
 import type { Entwurf, Job, Lebenszeichen, Parameter } from './jobmodell.ts';
 import { rasterwahl } from './rasterwahl.ts';
 import { element as el } from './dom.ts';
+import { dezimalanzeige } from './geometrie.ts';
 
 const jobUrl = (name: string) => '/api/jobs/' + encodeURIComponent(name);
 const standard = { abbruchgrenze: '1005', palette: '1', schwelle: 'auto', max_bereiche: '255' };
@@ -155,7 +156,7 @@ export class Jobkonsole {
     const elternFehlt = e && !this.elternSicher(e);
     el<HTMLFieldSetElement>('job-parameter').disabled = !e || this.schreibend || !!elternFehlt;
     this.zusammenfassung.textContent = e
-      ? `${e.kind ? 'Kindbild von ' + e.elternbild : 'Unabhängiger Ausschnitt'} · X: ${e.mitte_x} · Y: ${e.mitte_y} · Breite: ${e.breite}`
+      ? `${e.kind ? 'Kindbild von ' + e.elternbild : 'Unabhängiger Ausschnitt'} · X: ${dezimalanzeige(e.mitte_x)} · Y: ${dezimalanzeige(e.mitte_y)} · Breite: ${dezimalanzeige(e.breite)}`
         + (e.zoom ? ' · Relativer Zoom × ' + e.zoom : '')
         + (elternFehlt ? ' · Elternbild derzeit nicht verfügbar.' : '')
       : 'Noch kein Ausschnitt übernommen.';

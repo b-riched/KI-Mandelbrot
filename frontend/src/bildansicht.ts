@@ -1,4 +1,4 @@
-import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten, grenzentext,
+import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, dezimalanzeige, enthalten, grenzentext,
   liesGeometrie, matheZuBild, rand, referenzIstMarker, schneidet, sichtbareRahmenkanten, umMitteSkalieren, verschiebeAusschnitt,
   Zahl, zentriere, zoome } from './geometrie.ts';
 import type { Ansicht, Bereich, Geometrie, Punkt, Raster } from './geometrie.ts';
@@ -383,7 +383,7 @@ export class Bildansicht {
     if (!this.auswahl || !this.geometrie) return;
     const neu = umMitteSkalieren(this.auswahl, Zahl.lies(faktor));
     if (schneidet(neu, this.geometrie.mitte)) {
-      this.breite.value = neu.b.text();
+      this.breite.value = dezimalanzeige(neu.b.text(), this.breite.maxLength);
       this.numerisch();
     } else {
       this.rahmenmeldung.textContent = 'Grafischer Ausschnitt braucht eine positive Überdeckung.';
@@ -438,7 +438,7 @@ export class Bildansicht {
         this.diagnose.textContent = daten.fehler ?? 'Berechnung mit diesem Ausschnitt nicht möglich.';
         return;
       }
-      const wert = (name: string) => daten[name] ?? 'nicht darstellbar';
+      const wert = (name: string) => dezimalanzeige(daten[name] ?? 'nicht darstellbar');
       if (daten.genauigkeit_eingeschraenkt) this.diagnose.dataset.meldung = 'fehler';
       this.diagnose.textContent = [
         ...(daten.genauigkeit_eingeschraenkt
@@ -564,11 +564,11 @@ export class Bildansicht {
     const g = this.geometrie!;
     const dx = g.mitte.b.durch(Zahl.lies(String(g.raster.b * this.a.faktor)));
     const dy = g.mitte.h.durch(Zahl.lies(String(g.raster.h * this.a.faktor)));
-    const darstellung = (wert: Zahl, schritt: Zahl) =>
-      wert.text(Math.min(220, Math.max(1, wert.ordnung() - schritt.ordnung() + 3)));
-    if (!this.auswahl || v.x.cmp(this.auswahl.x) !== 0n) this.x.value = darstellung(v.x, dx);
-    if (!this.auswahl || v.y.cmp(this.auswahl.y) !== 0n) this.y.value = darstellung(v.y, dy);
-    if (!this.auswahl || v.b.cmp(this.auswahl.b) !== 0n) this.breite.value = darstellung(v.b, dx);
+    const darstellung = (feld: HTMLInputElement, wert: Zahl, schritt: Zahl) =>
+      dezimalanzeige(wert.text(Math.min(220, Math.max(1, wert.ordnung() - schritt.ordnung() + 3))), feld.maxLength);
+    if (!this.auswahl || v.x.cmp(this.auswahl.x) !== 0n) this.x.value = darstellung(this.x, v.x, dx);
+    if (!this.auswahl || v.y.cmp(this.auswahl.y) !== 0n) this.y.value = darstellung(this.y, v.y, dy);
+    if (!this.auswahl || v.b.cmp(this.auswahl.b) !== 0n) this.breite.value = darstellung(this.breite, v.b, dx);
     this.numerisch();
   }
 

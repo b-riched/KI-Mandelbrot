@@ -1,3 +1,20 @@
+/** Exponentialschreibweise ohne Rundung in Dezimalschreibweise auflösen. */
+export function dezimalanzeige(wert: string | number, zeichenlimit = Infinity): string {
+  const text = String(wert);
+  const teile = /^([+-]?)(\d*)(?:[.,](\d*))?[eE]([+-]?\d+)$/.exec(text.trim());
+  if (!teile || !(teile[2] || teile[3])) return text;
+  const [, vorzeichen, ganz, nachkomma = '', exponent] = teile;
+  const verschiebung = Number(exponent);
+  if (Math.abs(verschiebung) > 400) return text;
+  const ziffern = ganz + nachkomma;
+  const komma = ganz.length + verschiebung;
+  const dezimal = komma <= 0 ? '0.' + '0'.repeat(-komma) + ziffern
+    : komma >= ziffern.length ? ziffern.padEnd(komma, '0')
+      : ziffern.slice(0, komma) + '.' + ziffern.slice(komma);
+  const ergebnis = vorzeichen + dezimal.replace(/^0+(?=\d)/, '');
+  return ergebnis.length <= zeichenlimit ? ergebnis : text;
+}
+
 /** Exakte rationale Geometrie. Number ist auf Ansicht und Bildpixel begrenzt. */
 export class Zahl {
   readonly n: bigint;
@@ -73,7 +90,7 @@ export const rand = (b: Bereich) => ({
 export function grenzentext(b: Bereich): string {
   const { links, rechts, unten, oben } = rand(b);
   const text = (wert: Zahl, ausdehnung: Zahl) =>
-    wert.text(Math.max(4, wert.ordnung() - ausdehnung.ordnung() + 5));
+    dezimalanzeige(wert.text(Math.max(4, wert.ordnung() - ausdehnung.ordnung() + 5)));
   return `(X: ${text(links, b.b)} … ${text(rechts, b.b)} | Y: ${text(unten, b.h)} … ${text(oben, b.h)})`;
 }
 
