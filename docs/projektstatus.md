@@ -86,3 +86,20 @@ Die Projektleitung hat die Bearbeitung der beiden Befunde VV4-011 und VV4-012
 sowie E55–E59 freigegeben. Die unabhängige Nachprüfung 004 und die persönliche
 Prüfung des neuen Builds stehen aus.
 [Auftrag](stufe-4/korrekturauftrag-004.md) · [Entwicklungsnachweis](stufe-4/korrekturauftrag-004-nachweis.md) · [V&V-Bericht 003](stufe-4/vv-nachpruefung-003.md)
+
+## 4-H – Gesamtintegration und Abnahmevorbereitung
+
+PR #20 ist per Fast-Forward in den Stufe-4-Entwicklungsstand übernommen.
+Der Integrationsprüfbuild ist **0.3.16**. VV4-013 ist im Entwicklerlauf
+korrigiert und geprüft. Die unabhängige Bestätigung bleibt offen.
+Der historische Demobestand und die Korrekturdemos sind dauerhaft
+gesichert. Die getrennten Arbeitskopien beginnen mit leerer Warteschlange.
+Die Projektleitung hat die persönliche Prüfung von 0.3.15 unter Windows
+und iPadOS als positiv gemeldet.
+
+Formale D20–D22, K08, E22/SMB, die produktive NB02-Pfadprüfung und die
+unabhängige Abschlussregression werden gesondert geführt. Die
+persönliche macOS-Begutachtung folgt nach der Veröffentlichung.
+0.4.0, Merge nach main und formale Abnahme warten auf die
+abschließende Freigabe.
+[Auftrag](stufe-4/auftrag-4h-integration.md) · [Prüfplan](stufe-4/pruefplan-4h.md) · [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md)

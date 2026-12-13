@@ -1,0 +1,39 @@
+﻿# Prüfplan 4-H – Abschlussregression
+
+## Stand und Schutzgrenzen
+
+Developer- und V&V-Prüfung beziehen sich auf archivierte Quellcommits,
+installierte Wheels und deren SHA-256. Die freigegebenen isolierten
+Installations- und Testwurzeln haben getrennte Arbeitsordner. Die
+Dauerarchiv-Daten sind Prüfbelege. Der Browser prüft Arbeitskopien.
+Zustandswechsel, Ausfall- und Lastproben erfolgen in gesonderten Beständen.
+Jobordner der Arbeitskopien werden beim ersten Start leer angelegt.
+
+## Vollständige Entwicklerregression
+
+| Prüffeld | Umfang und Beleg |
+| --- | --- |
+| Stufe 0 bis 3 | Vollständige lokale Python-Suite. Originalreferenzen, Migration, CLI, Berechnung, Genauigkeit, Statistik, Farbpaletten, Protokoll und Jobzustände. |
+| Stufe 4 A–G | Dieselbe Suite deckt HTTP, Ablage, Schutzpfade, Serienraster, Bezug zum Elternbild, Ergebnisintegrität, Wiederanlauf und die Job-Schnittstellen ab. Gesamte Frontend-Suite, TypeScript und Vite. |
+| VV4-011/012 | Ursprüngliche unabhängige Fehlerproben, ältere Mehrdeutigkeit, Aktualisierung, zwei Clients, Neustart und Schutz vor Array-I/O beim Statuslesen. |
+| VV4-013 | Planen und Freigeben mit ungültigem Eltern-Endergebnis ablehnen. Geplante Datei erhalten. Nach Reparatur und gültigem Wiederanlauf Folgejob normal verarbeiten. Direkte Diagnosedateien bleiben lesbar. Komponenten- und Windows-Prozessnachweis. |
+| Oberfläche | Galerie, Geometrie, Rahmen, Version, Jobentwurf, Tastatur und Desktop-Fensterwechsel. Edge-Regression am installierten Wheel. Unveränderte persönliche Fälle anhand ihrer Berichte dem seinerzeit geprüften Stand zuordnen. |
+| NB02/NB07/E45 | Sichere lokale Pfadketten und Junction-Proben. Originale, Git-Metadaten und Veröffentlichungsdateien prüfen. Buildversion, Marker, Paketmetadaten, Import und Auslieferung abgleichen. |
+
+## Formale offene Nachweise
+
+| ID | Durchführung und Entscheidung |
+| --- | --- |
+| D20 | §11a der technischen Stufe-4-Spezifikation. 500 synthetische Ergebnisse, Cachezustände getrennt, je fünf Läufe pro freigegebener Geräte-/Transportkombination, Erstansicht und Publikationslatenz. Ein lokaler Windows-Lauf ist ein Teilnachweis. SMB und der volle Geräteumfang bleiben gesondert auszuweisen. |
+| D21 | Gültiges 10.000 × 10.000-PNG am iPad öffnen, einpassen, zoomen und verschieben. Separater Fehlerfall und gegebenenfalls unabhängige Browser-Kontrollseite gemäß §11a. |
+| D22 | Reale iPad-Gesten mit fünf Wiederholungen und den Grenzwerten aus §11a instrumentieren. Frame- und Reaktionszeiten getrennt ausweisen. |
+| K08 | Freigegebenes Datenträgermedium, Pfadidentität und Kontrollversuche vor Schreibproben. Wiederanlauf, No-Replace und Datenträger-/Ausfallsicherheit im Testbestand prüfen. |
+| E22 | Isolierte SMB-Freigabe. T1–T8 soweit für SMB vorgesehen, insbesondere atomare Veröffentlichung, Lesesperren, Server-/Arbeiterneustart und D20-Transport. |
+| NB02 produktiv | Gesondert freigegebene lesende Prüfung der tatsächlichen Pfadketten. Rohdaten lokal, anonymisierte Zuordnung im Projekt. |
+| V&V | Originalproben, offene historische Nachweise (insbesondere B-G05/B-G06, formale Geräte- und Langlastfälle) und unabhängige Abschlussregression gesondert bewerten. Realen Mac nach Veröffentlichung persönlich prüfen. Formelles D20-Geräteprofil bei Bedarf explizit abgrenzen. |
+
+Persönliche Langzeitbeobachtung bei ungefähr 100, 250, 500 und 1.000 Bildern
+wird getrennt von D20–D22 dokumentiert. Die Projektleitung entscheidet
+über Bewertungsgrenzen und offene Freigabehindernisse. Nach weiteren
+Abschlusskorrekturen prüft die Entwickler- und V&V-Regression gezielt die
+betroffenen Nachweise und ordnet sie dem endgültigen Release-Stand zu.

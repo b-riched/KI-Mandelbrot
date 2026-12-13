@@ -49,3 +49,22 @@ Die persönliche Beobachtung wird im späteren Betrieb bei ungefähr 100,
 250, 500 und 1.000 Bildern fortgesetzt. Die vier Bilder erlauben keine
 Aussage für größere Bestände. D20–D22 bleiben unabhängige formale
 Leistungsprüfungen.
+
+## Ergänzung zur persönlichen Begutachtung · MandelManager 0.3.15
+
+Die Projektleitung hat die persönliche Begutachtung unter Windows und
+iPadOS im Projektgespräch als vollständig positiv gemeldet. Die
+Einzelergebnisse liegen dieser Zusammenfassung nicht vor. Die Meldung
+wird als persönliche Rückmeldung geführt. Der getrennte unabhängige
+Prüfumfang mit seinen offenen Gerätenachweisen steht in
+[V&V-Nachprüfung 004](vv-nachpruefung-004.md).
+
+Der Integrationsprüfbuild 0.3.16 ändert die Bestätigung von Elternbildern
+bei widersprüchlichem Jobzustand. Die betroffenen negativen und positiven
+Jobabläufe werden technisch erneut geprüft. Für die unveränderten
+Bedienfälle wird die persönliche Rückmeldung zu 0.3.15 weiterverwendet.
+
+Die Projektleitung hat die persönliche macOS-Begutachtung für die Zeit
+nach Veröffentlichung von 0.4.0 vorgesehen. Reine macOS-Bedienabweichungen
+fließen in Stufe 5 ein. Kritische Sicherheits- oder
+Datenintegritätsbefunde werden gesondert vorgelegt.

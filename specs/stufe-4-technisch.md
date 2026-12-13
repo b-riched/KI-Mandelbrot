@@ -267,3 +267,17 @@ kompakt formatiert. E59 normalisiert Dezimaltext ohne Float64-Konvertierung.
 Die Grammatik akzeptiert einen Dezimaltrenner, ein Vorzeichen und einen
 optionalen Exponenten. Gruppierungstrennzeichen sind unzulässig. Bestehende
 Dateien behalten ihre bisherige Verarbeitung.
+
+## 4-H · Verwendbarkeit von Elternbildern
+
+Ein sichtbarer Ergebnisordner zu einem noch nicht fertiggestellten Job
+darf bei der Planung, Freigabe und Bearbeitung nicht als bestätigtes
+Elternbild verwendet werden. Die Jobprüfung verwendet dieselbe
+Zuordnung der logischen Namen wie der Ergebnisstatus. Nach belegtem
+Fertigstatus durch einen gültigen Wiederanlauf stehen Folgejobs wieder
+zur Verfügung. Lesbare Ergebnisse ohne zugehörigen aktiven Job bleiben
+als Elternbilder verwendbar. Direkte Bild- und Metadatenabrufe dienen
+auch der Störungsdiagnose.
+
+Die [Prüfliste 4-H](../docs/stufe-4/pruefplan-4h.md) ordnet die
+Abschlussregression und offenen Sondernachweise zu.

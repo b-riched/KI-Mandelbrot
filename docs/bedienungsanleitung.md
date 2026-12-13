@@ -883,3 +883,13 @@ Meldet die Oberfläche einen Konflikt zwischen Job- und Ergebniszustand,
 ist der Abschluss der Berechnung nicht bestätigt. Bei unklarer Reihenfolge
 ist die letzte Veröffentlichung nicht belegbar. Nach behobenem Konflikt
 aktualisiert die reguläre Statusabfrage die Anzeige.
+
+## Integrationsprüfstand 4-H
+
+Die lokale Startanleitung des Prüfbuilds 0.3.16 liegt im freigegebenen
+4-H-Prüfordner unter **Demo-Start.md**. Die beiden Windows-Verknüpfungen
+starten wahlweise die historische Arbeitskopie mit 114 Bildern oder das
+kleinere Referenzprofil. Beide starten mit leerer Jobwarteschlange.
+Die Startanleitung nennt den jeweils freigegebenen Zugriff.
+Die Nachweise und offenen Prüfpunkte stehen im
+[Integrationsnachweis](stufe-4/integrationsnachweis-4h.md).
