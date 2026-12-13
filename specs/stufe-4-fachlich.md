@@ -248,3 +248,22 @@ Alle nachfolgenden Kriterien sind offen, keine Prüfergebnisse.
 
 ## 10. Freigabe
 Entwurf zur Durchsicht und unabhängigen V&V. Keine Implementierungs-, Merge- oder Tag-Freigabe. Technische Spec leitet sich hieraus ab; beide werden gemäß AGENTS.md geprüft und ausdrücklich freigegeben.
+
+## Korrekturauftrag 004 · E55–E59
+
+- **E55** Koordinaten und Eingabefelder bevorzugen Dezimaldarstellung. Technische
+  Diagnosen verwenden kompakte Werte, bei extremen Größenordnungen mit Exponent.
+  Ein Überlauf einer Hilfsgröße erhält einen eigenen Hinweis.
+- **E56** Beschriftungen müssen auch in schmalen Ansichten vollständig sichtbar
+  sein. Die Anordnung erlaubt Umbruch bei unveränderter Schriftgröße.
+- **E57** Windows und macOS unterstützen beide Konsolenmodi. iPadOS verwendet
+  die angedockte Konsole. Die Umschaltung mit D entfällt auf iPadOS, F bleibt
+  für das Bildvollbild verfügbar.
+- **E58** Trackpad-Taps werden über die Einstellung zum Tippen als Klick geprüft.
+  Die Anwendung erzeugt keine zusätzlichen Klicks.
+- **E59** Dezimalfelder akzeptieren Punkt und Komma. Bei Eingabeabschluss ersetzt
+  die Oberfläche das Dezimaltrennzeichen durch einen Punkt. Die API validiert
+  unabhängig und speichert neue Dezimalparameter exakt als Text. Ganzzahlige
+  Parameter bleiben JSON-Ganzzahlen.
+
+Die Prüfzuordnung AP27–AP54 steht im [Entwicklungsnachweis 004](../docs/stufe-4/korrekturauftrag-004-nachweis.md).

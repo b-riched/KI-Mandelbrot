@@ -79,3 +79,10 @@ Die Projektleitung hat den isolierten Beginn des [regulären Arbeitsauftrags 4-G
 Die [persönliche Begutachtung von 0.3.10](stufe-4/stufe-4-teil-g-begutachtung-4g-0310.md) und der [unabhängige Abschlussbericht](stufe-4/vv-bericht-abschluss.md) beziehen sich auf den eingefrorenen Referenzstand `41cb89c`. Der [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md) bereitet eine erneute unabhängige Prüfung vor. 4-H, formelle Abnahme und produktive Freigabe bleiben ausstehend.
 
 Die [unabhängige Nachprüfung von 0.3.11](stufe-4/vv-nachpruefung-002.md) identifizierte VV4-008 bis VV4-010. Die Projektleitung gab den [Korrekturauftrag 003](stufe-4/korrekturauftrag-003.md) frei. Der [Entwicklungsnachweis zu 0.3.14](stufe-4/korrekturauftrag-003-nachweis.md) umfasst die technischen Korrekturen und die erneute Entwicklerprüfung. Der neue Prüfbuild steht für die unabhängige Nachprüfung bereit.
+
+## Korrekturauftrag 004
+
+Die Projektleitung hat die Bearbeitung der beiden Befunde VV4-011 und VV4-012
+sowie E55–E59 freigegeben. Die unabhängige Nachprüfung 004 und die persönliche
+Prüfung des neuen Builds stehen aus.
+[Auftrag](stufe-4/korrekturauftrag-004.md) · [Entwicklungsnachweis](stufe-4/korrekturauftrag-004-nachweis.md) · [V&V-Bericht 003](stufe-4/vv-nachpruefung-003.md)

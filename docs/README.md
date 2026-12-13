@@ -88,3 +88,9 @@ GPU-Unterstützung bewusst zurückgestellt; siehe [Projektstatus](projektstatus.
 - [Mandelbrot-Datensätze von 1991](richards-mandelbrot-1991.png)
 
 Zum Datenschutzstand siehe [NB07](stufe-3/abschlussnachweis-nb07.md). Die historischen Rohprüfnachweise und Prüfsummen aus 2a, 3C-08 und RC1 sind lokal archiviert. Siehe [Abnahmeprotokoll](stufe-3/abnahme-stufe-2a-und-3.md), [3C-08](stufe-3/testnachweise/3c-08-testnachweise.md), [RC1](stufe-3/testnachweise/rc1-testnachweise.md) und die [Ablagezuordnung](ablagezuordnung.md).
+
+## Stufe 4 · Korrekturauftrag 004
+
+- [Auftrag und Auswirkungsanalyse](stufe-4/korrekturauftrag-004.md)
+- [Entwicklungsnachweis und AP27–AP54](stufe-4/korrekturauftrag-004-nachweis.md)
+- [Unabhängige V&V-Nachprüfung 003](stufe-4/vv-nachpruefung-003.md)

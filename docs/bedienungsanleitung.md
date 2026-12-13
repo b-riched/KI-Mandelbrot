@@ -863,3 +863,23 @@ den eigenen Server in ihren Konsolen mit **Strg+C** beenden.
 - [Fachliche Spezifikation Stufe 2a](../specs/stufe-2a-fachlich.md)
 - [Fachliche Spezifikation Stufe 3](../specs/stufe-3-fachlich.md)
 - [Technische Spezifikation Stufe 3](../specs/stufe-3-technisch.md)
+
+## Prüfstand zu Korrekturauftrag 004
+
+Der [Entwicklungsnachweis](stufe-4/korrekturauftrag-004-nachweis.md)
+nennt Quellstand, Prüfsummen und Prüfumfang. Die lokale Startanleitung
+findet sich im freigegebenen Testbestand unter
+**korrektur-004/Demo-Start.md**. Die Windows-Verknüpfungen starten die
+installierte Version 0.3.15 mit dem isolierten Demobestand. Für die
+Bedienprüfung reicht der Server. Die Jobwarteschlange der Demo ist leer.
+
+Auf iPadOS bleiben Konsole und Bildansicht im selben Fenster. **F**
+schaltet ins Bildvollbild. Auf dem Desktop stehen beide Konsolenmodi
+und **D** zur Verfügung. Koordinaten dürfen mit Punkt oder Komma
+eingegeben werden. Nach Abschluss der Eingabe erscheint ein Punkt.
+Technische Diagnosewerte können einen Exponenten enthalten.
+
+Meldet die Oberfläche einen Konflikt zwischen Job- und Ergebniszustand,
+ist der Abschluss der Berechnung nicht bestätigt. Bei unklarer Reihenfolge
+ist die letzte Veröffentlichung nicht belegbar. Nach behobenem Konflikt
+aktualisiert die reguläre Statusabfrage die Anzeige.

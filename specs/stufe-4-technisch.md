@@ -234,3 +234,36 @@ E1–E16 zum schlanken Ablage- und Betriebskonzept sind fachlich angenommen. E10
 | OE-08 | Optionaler Revisionsvertrag, Archivierung in geloescht, lokale Startsperre, Handarbeit bei gestoppten Prozessen, Origin/Host/CSP | P0 Prüfung, P1 |
 
 P0 ist die Freigabe eines isolierten Machbarkeitsauftrags nach Spezifikationsprüfung; P1 ist die spätere Implementierungsfreigabe nach Bestätigung der technischen Entscheidungen und Messgrenzen. Kein SMB-Lock-Prototyp; T4 bleibt praktischer Abnahmenachweis. Keine Laufzeittests durchgeführt, keine Mergefreigabe.
+
+## Korrekturauftrag 004 · Ergebnisstatus und Plattform
+
+E49 bewertet zuerst die Veröffentlichungsnummern des gesamten lesbaren Bestands.
+Erst danach wird der Name des jüngsten Ergebnisses global aufgelöst. Betrifft
+die Mehrdeutigkeit ausschließlich ältere Einträge, bleibt die jüngste belegte
+Veröffentlichung sichtbar. Altbestand mit lesbarer Abschlusszeit bleibt als
+zeitbasierte Auswahl mit unbekannter Reihenfolge gekennzeichnet. Bei
+unvollständiger Sicht oder unbelegbarer jüngster Veröffentlichung liefert der
+Detailstatus eine Störungsdiagnose.
+
+Ein sichtbarer Ergebnisordner zu einem noch nicht fertigen Job gilt bis zum
+Fertigstatus als Konflikt. Das gilt auch im kurzen Zeitfenster zwischen
+atomarer Veröffentlichung und Abschluss des Jobs. In diesem Fenster ist der
+erfolgreiche Abschluss noch nicht belegt. Bei einem abgelehnten Wiederanlauf
+bleibt der Konflikt über Neustarts sichtbar. Der Arbeiter prüft die Arrays beim
+Wiederanlauf und übernimmt gültige eigene Ergebnisse. Der Server verwendet
+Dateinamen aus der vorhandenen Warteschlangenauflistung sowie die bestehende
+Metadaten- und Signaturprüfung und berechnet bei Statusabfragen keine Arrays.
+
+Für E57 gilt die iPad-Kennung im User-Agent oder eine Mac-Plattformkennung
+mit mehr als einem Touchpunkt. Das erfasst iPadOS auch mit Desktop-Kennung
+und unabhängig vom Startmodus. Geänderte Browser-Kennungen oder ein künftiger
+Mac mit Touchscreen können zu einer Fehlklassifikation führen. Die
+Fensterbreite, Browser-Vollbild und Trackpad-Erkennung sind keine
+Entscheidungskriterien.
+
+Für E55 bleiben die ungerundeten Diagnosewerte in der API verfügbar. Nur die
+sichtbare Diagnose und die numerischen Werte in Rechengrenzwarnungen werden
+kompakt formatiert. E59 normalisiert Dezimaltext ohne Float64-Konvertierung.
+Die Grammatik akzeptiert einen Dezimaltrenner, ein Vorzeichen und einen
+optionalen Exponenten. Gruppierungstrennzeichen sind unzulässig. Bestehende
+Dateien behalten ihre bisherige Verarbeitung.

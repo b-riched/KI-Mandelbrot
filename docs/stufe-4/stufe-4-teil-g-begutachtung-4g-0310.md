@@ -29,3 +29,23 @@ Bilanz der ursprünglichen 60 PG-Kennungen: 48 persönlich bestätigt, 2 teilwei
 - B-G06 (P2): F bzw. Button soll direkt echtes bildschirmfüllendes Bildvollbild ohne weiteren F11-Aufruf herstellen. F11 bleibt natives Fenstervollbild mit Bedienelementen. Esc stellt vorherige Ansicht wieder her. Referenzbuild laut V&V nicht bestanden. Erneute sichtbare Prüfung nach Korrektur.
 - Keine weiteren persönlichen Fehlerbefunde aus PG25–45 und PG51–55.
 - PC-Begutachtung im genannten Umfang abgeschlossen. Alle technischen V&V-Befunde, Restnachweise und Geräteprüfungen bleiben offen, soweit nicht separat geschlossen. Kein Freigabestatus für 4-H oder Produktivbetrieb.
+
+## Ergänzung zur persönlichen Begutachtung · MandelManager 0.3.14
+
+**Windows.** In Firefox wurden die genealogische Navigation und sämtliche
+Menüs der abgedockten Konsole bestätigt. Die unabhängigen Nachweise zur
+Zustandserhaltung, Rasterbindung und zu wiederholten Andockzyklen sind in
+der [V&V-Nachprüfung 003](vv-nachpruefung-003.md) festgehalten.
+
+**iPadOS.** IP01 bestand mit Einschränkung der Buttonbeschriftung in
+Hochformat. IP02 bestätigte den angedockten Modus. Die Aufteilung beim
+Abdocken war nicht sinnvoll nutzbar. IP03–IP16 wurden bestätigt. IP17
+bestätigte Bildvollbild mit F. Bei IP18/IP19 funktionierten physische
+Trackpad-Klicks und direkte Bildschirmberührung. Trackpad-Taps wurden
+nicht erkannt. Dezimalpunkt und Dezimalkomma wurden akzeptiert. Zoom und
+Auswahlrahmen wirkten bei vier Galeriebildern subjektiv flüssig.
+
+Die persönliche Beobachtung wird im späteren Betrieb bei ungefähr 100,
+250, 500 und 1.000 Bildern fortgesetzt. Die vier Bilder erlauben keine
+Aussage für größere Bestände. D20–D22 bleiben unabhängige formale
+Leistungsprüfungen.
