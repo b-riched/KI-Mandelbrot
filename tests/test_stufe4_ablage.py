@@ -422,6 +422,102 @@ def test_eigenes_endziel_vor_fertigmeldung_validieren(werte, monkeypatch, glattw
     assert _sicht(ziel) == vorher
 
 
+@pytest.mark.parametrize("nummern", [(1, 2, 3), (3, 1, 2)])
+def test_vv4_011_status_bei_gleichnamigen_bildern(werte, nummern):
+    alt, erste, zweite = nummern
+    for name, nummer in (("Einzeln", alt), ("SerieEins/ZweiLesarten", erste),
+                         ("SerieZwei/ZweiLesarten", zweite)):
+        ziel = lege_ergebnis(werte, name)
+        datei = ziel / "lauf.json"
+        daten = json.loads(datei.read_bytes())
+        daten["veroeffentlichungsnummer"] = nummer
+        if "/" in name:
+            daten["job"] = {"name": ziel.name, "serie": ziel.parent.name}
+            np.save(ziel / "roh.npy", np.zeros((64, 48), dtype=np.int16))
+            np.save(ziel / "glatt.npy", np.zeros((64, 48), dtype=np.float64))
+        datei.write_text(json.dumps(daten), encoding="utf-8")
+    client = TestClient(server.erzeuge_app(werte))
+    pfad = "/api/zustand?details=true"
+    antwort = client.get(pfad).json()
+    assert client.get("/api/ergebnisse/ZweiLesarten").status_code == 409
+    if alt == 1:
+        assert antwort["ergebnisstatus"] == "reihenfolge_unbekannt"
+        assert antwort["letztes_ergebnis"] is None
+    else:
+        assert antwort["ergebnisstatus"] == "regulaer"
+        assert antwort["letztes_ergebnis"]["name"] == "Einzeln"
+    (werte.ergebnisse / "SerieEins").rename(werte.projektordner / "Konfliktbestand")
+    antwort = TestClient(server.erzeuge_app(werte)).get(pfad).json()
+    assert antwort["ergebnisstatus"] == "regulaer"
+    assert antwort["letztes_ergebnis"]["name"] == ("ZweiLesarten" if alt == 1 else "Einzeln")
+
+
+def test_vv4_012_status_bei_ungueltigem_endziel(werte, monkeypatch):
+    lege_job(werte, "UngueltigesEndziel")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    warteschlange.verschiebe(werte, "UngueltigesEndziel", "fertig", "laeuft")
+    ziel = werte.ergebnisse / "UngueltigesEndziel"
+    datei = ziel / ablage.DATEI_GLATT
+    original = datei.read_bytes()
+    glatt = np.load(datei)
+    glatt[-1, -1] = np.inf
+    np.save(datei, glatt)
+    vorher = _sicht(ziel)
+    with pytest.raises(arbeiter.JobAblagefehler, match="ungültig"):
+        arbeiter.arbeite(werte, einmal=True)
+    assert _sicht(ziel) == vorher
+
+    def kein_array(*args, **kwargs):
+        pytest.fail("Der Statusabruf darf kein vollständiges Array laden.")
+
+    pfad = "/api/zustand?details=true"
+    clients = [TestClient(server.erzeuge_app(werte)) for _ in range(2)]
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "load", kein_array)
+        for client in clients:
+            antwort = client.get(pfad).json()
+            assert antwort["ergebnisstatus"] == "jobkonflikt"
+            assert antwort["ergebnisse"] == 0
+            assert antwort["letztes_ergebnis"] is None
+            assert client.get("/api/ergebnisse").json()[0]["metadatenstatus"] == "defekt"
+    datei.write_bytes(original)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    antwort = TestClient(server.erzeuge_app(werte)).get(pfad).json()
+    assert antwort["ergebnisstatus"] == "regulaer"
+    assert antwort["letztes_ergebnis"]["name"] == "UngueltigesEndziel"
+
+
+def test_k004_dezimaltext_durch_api_und_arbeiter(werte):
+    client = TestClient(server.erzeuge_app(werte))
+    namen = ("DezimalEltern", "DezimalKind")
+    mitte = "-0.7500000000000000012300"
+    for name in namen:
+        daten = {**KLEIN, "name": name, "mitte_x": mitte.replace(".", ","),
+                 "mitte_y": "1,25e-16", "notiz": "eins, zwei", "abbruchgrenze": 50}
+        if name == namen[1]:
+            daten.update(elternbild=namen[0], breite="1,25")
+        for ungueltig in ("1,2.3", "1,2,3", "1_000", "NaN"):
+            assert client.post("/api/jobs", json={**daten, "mitte_x": ungueltig}).status_code == 400
+        antwort = client.post("/api/jobs", json=daten)
+        assert antwort.status_code == 201, antwort.text
+        angaben = antwort.json()["angaben"]
+        assert angaben["mitte_x"] == mitte and angaben["mitte_y"] == "1.25e-16"
+        assert angaben["notiz"] == "eins, zwei" and type(angaben["abbruchgrenze"]) is int
+        datei = warteschlange.datei(werte, "geplant", name)
+        assert jobs.lies(datei) == angaben
+        roh = datei.read_bytes()
+        assert client.post(f"/api/jobs/{name}/freigeben", json={}).status_code == 200
+        assert warteschlange.datei(werte, "neu", name).read_bytes() == roh
+        assert arbeiter.arbeite(werte, einmal=True) == 1
+        bild = client.get(f"/api/ergebnisse/{name}").json()["bild"]
+        assert bild["mitte_x"] == mitte and bild["mitte_y"] == "0.000000000000000125"
+
+    alt = lege_job(werte, "HistorischesKomma", {**KLEIN, "mitte_x": "-0,75"})
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    archiv = jobs.lies(warteschlange.datei(werte, "fertig", alt.stem))
+    assert archiv["mitte_x"] == "-0,75"
+
+
 def test_e49_blockiert_defekte_metadaten_und_doppelte_nummern(werte):
     status = "/api/zustand?details=true"
 

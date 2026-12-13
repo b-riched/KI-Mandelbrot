@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, enthalten,
-  dezimalanzeige, grenzentext, liesGeometrie, matheZuBild, schneidet, sichtbareRahmenkanten, verschiebeAusschnitt, Zahl, zentriere, zoome } from '../src/geometrie.ts';
+  dezimalanzeige, dezimalpunkt, diagnosezahl, grenzentext, liesGeometrie, matheZuBild, schneidet, sichtbareRahmenkanten, verschiebeAusschnitt, Zahl, zentriere, zoome } from '../src/geometrie.ts';
 
 const g = liesGeometrie({ raster: [800, 400],
   bild: { mitte_x: '-0.75', mitte_y: '0.5', breite: '4', lage: 'aufrecht' } });
@@ -101,4 +101,14 @@ test('Historische Demo ohne belegte Lage bleibt ohne R10-Geometrie', () => {
   const demo = { raster: [960, 540], herkunft: 'synthetische Demonstration', bild };
   assert.throws(() => liesGeometrie(demo), /nicht als R10 belegt/);
   assert.doesNotThrow(() => liesGeometrie({ ...demo, bild: { ...bild, lage: 'aufrecht' } }));
+});
+test('Dezimalpunkt erhält alle Stellen; Diagnosewerte bleiben kompakt', () => {
+  assert.equal(dezimalpunkt('-0,7500000000000000012300'), '-0.7500000000000000012300');
+  assert.equal(dezimalpunkt('0,0000123456789'), '0.0000123456789');
+  assert.equal(dezimalpunkt('1,25e-16'), '1.25e-16');
+  assert.equal(dezimalpunkt('1,2.3'), '1,2.3');
+  assert.equal(diagnosezahl('5e-324'), '4.94e-324');
+  assert.equal(diagnosezahl('29300000000000'), '2.93e13');
+  assert.equal(diagnosezahl('0.003255234375'), '0.003255234375');
+  assert.equal(diagnosezahl(null), 'nicht darstellbar');
 });

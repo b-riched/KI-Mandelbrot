@@ -12,7 +12,7 @@ test('Ausschnitt bleibt ein Dezimaltext, Elternbezug gilt für Kindbilder', () =
   assert.equal(jobdaten(e, p).groesse, '48x32');
   assert.equal(jobdaten({ ...e, kind: false }, p).elternbild, undefined);
   p.groesse = '48x48';
-  assert.equal(jobdaten(e, p).mitte_x, e.mitte_x);
+  assert.equal(jobdaten(e, p).mitte_x, '-0.75000000000000000001');
   assert.equal(jobdaten(e, p).elternbild, 'Eltern');
 });
 
