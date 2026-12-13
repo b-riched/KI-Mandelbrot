@@ -53,7 +53,7 @@ try {
       if (meldung.error) fehler?.(new Error(meldung.error.message));
       else ok?.(meldung.result);
     } else if (meldung.method === 'Network.requestWillBeSent'
-               && /\/bild\.png$/.test(meldung.params.request.url)) {
+               && new URL(meldung.params.request.url).pathname.endsWith('/bild.png')) {
       originalabrufe++;
     }
   });
@@ -96,10 +96,10 @@ try {
   const serienzahl = await dom(`(() => {
     const filter = document.querySelector('#serie');
     filter.value = JSON.stringify('Serie-00');
-    filter.dispatchEvent(new Event('change'));
+    filter.dispatchEvent(new Event('change', { bubbles: true }));
     const anzahl = document.querySelectorAll('article').length;
     filter.value = '';
-    filter.dispatchEvent(new Event('change'));
+    filter.dispatchEvent(new Event('change', { bubbles: true }));
     document.querySelector('#gruppieren').click();
     const gruppen = document.querySelectorAll('#eintraege h3').length;
     document.querySelector('#gruppieren').click();
@@ -123,8 +123,9 @@ try {
   const start = performance.now();
   await warte(() => dom("document.querySelectorAll('article').length === 501"), 15000);
   zeit.aktualisierung_ms = Math.round(performance.now() - start);
-  if (JSON.stringify(await zustand()) !== JSON.stringify(vorher) || originalabrufe !== 1) {
-    throw new Error('Auswahl oder Originalbild durch Polling geändert');
+  const nachher = await zustand();
+  if (JSON.stringify(nachher) !== JSON.stringify(vorher) || originalabrufe !== 1) {
+    throw new Error(`Auswahl oder Originalbild durch Polling geändert (Originalabrufe: ${originalabrufe}).`);
   }
   console.log(JSON.stringify({ ...zeit, browser: await cdp('Browser.getVersion') }));
   await cdp('Browser.close').catch(() => undefined);
