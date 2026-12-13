@@ -199,14 +199,6 @@ def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str
     return None
 
 
-def _jobkonflikte(bestand: ergebnisse.Bestand, jobdateien: dict[str, list[Path]]) -> set[str]:
-    return bestand.bilder.keys() & {
-        datei.stem.casefold()
-        for stand, dateien in jobdateien.items() if stand != "fertig"
-        for datei in dateien
-    }
-
-
 def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
     if ergebnisse.letzte_veroeffentlichungsnummer(bestand) is None:
         return None
@@ -463,7 +455,7 @@ def erzeuge_app(
         jobdateien = {
             stand: warteschlange.jobs_im_stand(einstellungen, stand) for stand in STAENDE
         }
-        jobkonflikte = _jobkonflikte(bestand, jobdateien)
+        jobkonflikte = warteschlange.jobkonflikte(bestand.bilder, jobdateien)
         antwort = {
             "programm": f"ki-mandelbrot {__version__}",
             "jobs": {
@@ -719,7 +711,7 @@ def erzeuge_app(
     @app.get("/api/ergebnisse", summary="Alle Ergebnisse, neueste zuerst")
     def liste_ergebnisse():
         bestand = bestandssicht()
-        jobkonflikte = _jobkonflikte(bestand, {
+        jobkonflikte = warteschlange.jobkonflikte(bestand.bilder, {
             stand: warteschlange.jobs_im_stand(einstellungen, stand)
             for stand in STAENDE if stand != "fertig"
         })

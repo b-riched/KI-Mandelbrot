@@ -97,6 +97,15 @@ def jobs_im_stand(einstellungen: Einstellungen, stand: str) -> list[Path]:
                   (p.is_symlink() or p.is_junction() or p.is_file()))
 
 
+def jobkonflikte(ergebnisnamen, jobdateien: dict[str, list[Path]]) -> set[str]:
+    """Logische Ergebnisnamen, zu denen ein noch nicht fertiger Job existiert."""
+    return set(ergebnisnamen) & {
+        datei.stem.casefold()
+        for stand, dateien in jobdateien.items() if stand != "fertig"
+        for datei in dateien
+    }
+
+
 def serienraster(einstellungen: Einstellungen, serie: str, *, eigener_job: Path | None = None) -> tuple[int, int] | None:
     """Bestimmt das eindeutige Raster aus geplanten, aktiven und publizierten Ergebnissen."""
     jobs.pruefe_name(serie)

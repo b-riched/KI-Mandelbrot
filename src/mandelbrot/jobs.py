@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 from . import ablage, berechnen, ergebnisse
-from .einstellungen import Einstellungen
+from .einstellungen import STAENDE, Einstellungen
 from .paletten import ANZAHL_PALETTEN
 from .praezision import pruefe_dezimaltext
 from .statistik import MAX_BEREICHE_STANDARD, pruefe_einstellungen
@@ -106,11 +106,18 @@ def _text(angaben: dict, feld: str) -> str | None:
 
 
 def _elternbild(elternbild: str, einstellungen: Einstellungen) -> ergebnisse.Ergebnis:
+    from . import warteschlange  # Die Warteschlange verwendet ihrerseits die Jobvalidierung.
+
     ablage.pruefe_name(elternbild)
     try:
         ergebnis = ergebnisse.erfasse(einstellungen.ergebnisse).aufloesen(elternbild)
     except ergebnisse.Aufloesungsfehler as fehler:
         raise Eingabefehler(f"Elternbild '{elternbild}': {fehler}") from fehler
+    if warteschlange.jobkonflikte((elternbild.casefold(),), {
+        stand: warteschlange.jobs_im_stand(einstellungen, stand)
+        for stand in STAENDE if stand != "fertig"
+    }):
+        raise Eingabefehler(f"Elternbild '{elternbild}': Konflikt zwischen Job- und Ergebniszustand.")
     return ergebnis
 
 
