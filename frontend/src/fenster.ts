@@ -3,6 +3,9 @@ import { element } from './dom.ts';
 const protokoll = 'mandelmanager-fenster-1';
 const hash = new URLSearchParams(location.hash.slice(1));
 const istKonsole = hash.get('rolle') === 'konsole';
+// iPadOS verwendet auch im Desktopmodus und als Home-Bildschirm-App eine Mac-Kennung.
+const istIPad = /iPad/i.test(navigator.userAgent) ||
+  (/Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1);
 const token = () => [...crypto.getRandomValues(new Uint32Array(4))]
   .map(n => n.toString(16).padStart(8, '0')).join('');
 const gueltig = (w: unknown): w is string => typeof w === 'string' && /^[a-f0-9]{32}$/.test(w);
@@ -30,7 +33,7 @@ function nachricht(event: MessageEvent, id: string | null): string | undefined {
 }
 
 export function starteKonsolenfenster(): boolean {
-  if (!istKonsole) return false;
+  if (!istKonsole || istIPad) return false;
   document.body.classList.add('konsolenfenster');
   document.title = 'MandelManager – Bedienkonsole';
   document.querySelector('.ansicht')?.remove();
@@ -103,6 +106,11 @@ export function starteKonsolenfenster(): boolean {
 }
 
 export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage) => void): void {
+  if (istIPad) {
+    element<HTMLButtonElement>('fenster-schalter').hidden = true;
+    element('tastatur-mehrfenster').hidden = true;
+    return;
+  }
   speichern('mm-fenstersitzung', sitzung);
   const anker = document.createComment('Platz der integrierten Konsole');
   konsole.after(anker);

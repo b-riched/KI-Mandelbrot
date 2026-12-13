@@ -47,6 +47,7 @@ export class Jobkonsole {
   private eingabeNr = 0;
   private uebernahmeNr = 0;
   private loeckchen = 0;
+  private ergebnisstatus?: string;
 
   constructor(private readonly oeffne: (name: string) => void, private readonly galerieAktualisieren: () => void) {
     this.form.addEventListener('input', () => { this.eingabeNr++; });
@@ -255,6 +256,7 @@ export class Jobkonsole {
     try {
       const [jobs, status] = await Promise.all([api<Job[]>('/api/jobs'),
         api<{ programm: string; jobs: { neu: number }; arbeiter?: Lebenszeichen;
+          ergebnisstatus: 'regulaer' | 'kein_ergebnis' | 'reihenfolge_unbekannt' | 'jobkonflikt';
           letztes_ergebnis?: { name: string; sekunden: number | null; reihenfolge_bekannt: boolean } | null
         }>('/api/zustand?details=true')]);
       const aenderung = jobs.some(j => j.stand === 'fertig' &&
@@ -266,17 +268,24 @@ export class Jobkonsole {
       const ereignis = status.arbeiter?.ereignis;
       if (ereignis) this.status.textContent += ` Ereignis: ${ereignis.ereignis} (${ereignis.zeit}).`;
       const ergebnis = status.letztes_ergebnis;
-      if (ergebnis !== undefined) el('letztes-ergebnis').textContent = ergebnis
+      const statuswechsel = this.ergebnisstatus !== undefined && this.ergebnisstatus !== status.ergebnisstatus;
+      this.ergebnisstatus = status.ergebnisstatus;
+      el('letztes-ergebnis').textContent = status.ergebnisstatus === 'jobkonflikt'
+        ? 'Ergebnisstatus nicht eindeutig bestimmbar: Konflikt zwischen Job- und Ergebniszustand.'
+        : status.ergebnisstatus === 'reihenfolge_unbekannt'
+        ? 'Veröffentlichungsreihenfolge nicht eindeutig bestimmbar. Bitte Ergebnisbestand prüfen.'
+        : ergebnis
         ? `Ergebnis: ${ergebnis.name} berechnet (${ergebnis.sekunden === null ? 'Rechenzeit unbekannt' :
           ergebnis.sekunden.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'})`
           + (ergebnis.reihenfolge_bekannt ? '' : ' · Altbestand, Reihenfolge unbekannt')
-        : '';
+        : 'Noch kein Ergebnis vorhanden.';
       this.loeckchen = 0;
-      if (aenderung) this.galerieAktualisieren();
+      if (aenderung || statuswechsel) this.galerieAktualisieren();
     } catch {
       this.lesbar = false;
       this.loeckchen = Math.min(3, this.loeckchen + 1);
       this.status.textContent = 'Serverzustand nicht bestätigt. Letzter gelesener Jobbestand.';
+      el('letztes-ergebnis').textContent = 'Ergebnisstatus konnte nicht abgerufen werden.';
     }
     this.zeigeJobs();
   }

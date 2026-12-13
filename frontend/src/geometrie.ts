@@ -1,3 +1,18 @@
+export function dezimalpunkt(text: string): string {
+  const wert = text.trim();
+  return /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(wert)
+    ? wert.replace(',', '.') : text;
+}
+
+export function diagnosezahl(wert: string | null | undefined): string {
+  if (wert == null || !Number.isFinite(Number(wert))) return 'nicht darstellbar';
+  const zahl = Number(wert);
+  if (zahl !== 0 && (Math.abs(zahl) < 1e-5 || Math.abs(zahl) >= 1e9)) {
+    return zahl.toExponential(2).replace('e+', 'e');
+  }
+  return String(Number(zahl.toPrecision(10)));
+}
+
 /** Exponentialschreibweise ohne Rundung in Dezimalschreibweise auflösen. */
 export function dezimalanzeige(wert: string | number, zeichenlimit = Infinity): string {
   const text = String(wert);

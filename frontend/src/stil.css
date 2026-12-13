@@ -95,6 +95,7 @@ button[data-funktion]:active:not(:disabled), [data-funktion] > button:active:not
 }
 button, select { border: 1px solid var(--linie); border-radius: .35rem; padding: .45rem .65rem; }
 button:not(:disabled) { cursor: pointer; }
+button { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .galeriekopf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem .8rem; }
 .galeriekopf h2, .gruppierung { grid-column: 1 / -1; }
 #status { margin: .6rem 0; color: var(--leise); }
@@ -122,7 +123,7 @@ article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
 .bildflaeche [hidden], .entwurf [hidden] { display: none; }
 #bildmeldung { position: relative; pointer-events: none; }
 .entwurf { padding: 1rem; border-bottom: 1px solid var(--linie); }
-.entwurf fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.entwurf fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
 .entwurf label { display: grid; gap: .2rem; min-width: 0; }
 .entwurf input, .entwurf select { width: 100%; min-width: 0; }
 .entwurf input { font: inherit; border: 1px solid var(--linie); border-radius: .35rem; padding: .4rem; }
@@ -140,7 +141,6 @@ article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
   .konsole { border-left: 0; border-top: 1px solid var(--linie); }
   .kopf { padding: 0 .8rem; }
   .kopf a { font-size: .88rem; }
-  .kopf #oeffnen { white-space: nowrap; }
 }
 
 @media (min-width: 761px) and (max-height: 550px) {

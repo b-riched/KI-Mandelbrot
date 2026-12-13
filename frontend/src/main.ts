@@ -356,7 +356,7 @@ document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey
       || (event.target as HTMLElement)?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
   const taste = event.key.toLowerCase();
-  if (taste === 'd') element('fenster-schalter').click();
+  if (taste === 'd' && !element('fenster-schalter').hidden) element('fenster-schalter').click();
   if (taste === 'b' && !element('fenster-zeigen').hidden) element('fenster-zeigen').click();
   if (taste === '?') element('tastatur-hilfe').click();
   if (taste === 'enter' && !(event.target as HTMLElement)?.closest?.('button, a')) oeffneBild();

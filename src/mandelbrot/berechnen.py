@@ -18,7 +18,6 @@ from .typen import (
     Ausschnitt,
     Bildausschnitt,
     Eingabefehler,
-    dezimaltext,
 )
 
 BLOCK = 64  # Spalten, die gemeinsam gerechnet werden
@@ -142,7 +141,7 @@ def pruefe_genauigkeit(bild: Bildausschnitt) -> list[str]:
         raise Eingabefehler("Die Ausschnittkoordinaten liegen außerhalb des Rechenbereichs.")
     if not (np.diff(cx) > 0).all() or not (np.diff(cy) < 0).all():
         raise Eingabefehler(
-            f"Die Bildbreite {dezimaltext(bild.breite)} ist für {bild.pixel_b} x {bild.pixel_h} "
+            f"Die Bildbreite {bild.breite:.6g} ist für {bild.pixel_b} x {bild.pixel_h} "
             "Bildpunkte zu klein: Benachbarte Bildpunkte bekämen dieselbe "
             "Koordinate. Tiefer geht es erst mit Stufe 7."
         )
@@ -150,7 +149,7 @@ def pruefe_genauigkeit(bild: Bildausschnitt) -> list[str]:
     feinheit = max(np.spacing(np.abs(cx).max()), np.spacing(np.abs(cy).max()))
     if float(bild.breite) < WARNGRENZE_BREITE:
         warnungen.append(
-            f"Die Bildbreite {dezimaltext(bild.breite)} liegt unter 0.000000000001. Das Bild wird "
+            f"Die Bildbreite {bild.breite:.6g} liegt unter 1e-12. Das Bild wird "
             "gerechnet, kann aber ungleichmäßig werden."
         )
     elif a < _FEINHEIT_FAKTOR * feinheit:

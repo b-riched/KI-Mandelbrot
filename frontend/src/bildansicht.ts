@@ -1,4 +1,4 @@
-import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, dezimalanzeige, enthalten, grenzentext,
+import { ansichtZuBild, ausschnitt, bildZuAnsicht, bildZuMathe, dezimalanzeige, dezimalpunkt, diagnosezahl, enthalten, grenzentext,
   liesGeometrie, matheZuBild, rand, referenzIstMarker, schneidet, sichtbareRahmenkanten, umMitteSkalieren, verschiebeAusschnitt,
   Zahl, zentriere, zoome } from './geometrie.ts';
 import type { Ansicht, Bereich, Geometrie, Punkt, Raster } from './geometrie.ts';
@@ -123,6 +123,7 @@ export class Bildansicht {
     });
     for (const feld of [this.x, this.y, this.breite, this.format]) {
       feld.addEventListener('input', () => this.numerisch());
+      feld.addEventListener('change', () => { feld.value = dezimalpunkt(feld.value); });
     }
     el('auswahl-bedienung').addEventListener('change', event => {
       if (event.target === this.modus) this.numerisch();
@@ -188,7 +189,8 @@ export class Bildansicht {
     if (!this.geometrie || !this.auswahl) return;
     const kind = this.modus.value === 'kind';
     if (kind && !schneidet(this.auswahl, this.geometrie.mitte)) return;
-    return { mitte_x: this.x.value, mitte_y: this.y.value, breite: this.breite.value,
+    return { mitte_x: dezimalpunkt(this.x.value), mitte_y: dezimalpunkt(this.y.value),
+      breite: dezimalpunkt(this.breite.value),
       raster: this.zielraster(), kind,
       zoom: kind ? this.geometrie.mitte.b.durch(this.auswahl.b).text(5) : undefined };
   }
@@ -438,15 +440,18 @@ export class Bildansicht {
         this.diagnose.textContent = daten.fehler ?? 'Berechnung mit diesem Ausschnitt nicht möglich.';
         return;
       }
-      const wert = (name: string) => dezimalanzeige(daten[name] ?? 'nicht darstellbar');
+      const wert = (name: string) => diagnosezahl(daten[name]);
+      const hilfsgroessen = ['effektive_breite', 'punkte_pro_schritt_x', 'punkte_pro_schritt_y'];
       if (daten.genauigkeit_eingeschraenkt) this.diagnose.dataset.meldung = 'fehler';
       this.diagnose.textContent = [
         ...(daten.genauigkeit_eingeschraenkt
           ? ['Bildausschnitt unterschreitet Rechengenauigkeit. Berechnung mit eingeschränkter Genauigkeit zulässig.'] : []),
         ...daten.warnungen,
         `Wirksame Mitte X/Y: ${wert('mitte_x')} / ${wert('mitte_y')}. Punktabstand: ${wert('punktabstand')}.`,
-        `Effektive Breite: ${wert('effektive_breite')}. Schrittweite X/Y: ${wert('schritt_x')} / ${wert('schritt_y')}.`,
-        `Punktabstand in Schritten X/Y: ${wert('punkte_pro_schritt_x')} / ${wert('punkte_pro_schritt_y')}.`,
+        `Effektive Breite: ${wert('effektive_breite')}. Float64-Schrittweite X/Y: ${wert('schritt_x')} / ${wert('schritt_y')}.`,
+        `Punktabstand in Float64-Schritten X/Y: ${wert('punkte_pro_schritt_x')} / ${wert('punkte_pro_schritt_y')}.`,
+        ...(hilfsgroessen.some(name => daten[name] == null)
+          ? ['Mindestens eine diagnostische Hilfsgröße liegt außerhalb des darstellbaren Bereichs. Der Ausschnitt kann berechnet werden.'] : []),
       ].join(' ');
     } catch {
       if (signal.aborted) return;

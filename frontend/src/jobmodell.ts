@@ -1,4 +1,4 @@
-import { ausschnitt } from './geometrie.ts';
+import { ausschnitt, dezimalpunkt } from './geometrie.ts';
 import type { Raster } from './geometrie.ts';
 import type { Ergebnis } from './galerie.ts';
 
@@ -49,7 +49,8 @@ export function jobdaten(e: Entwurf, p: Parameter) {
   }
   ausschnitt(e.mitte_x, e.mitte_y, e.breite, r);
   const daten: Record<string, string | number> = {
-    mitte_x: e.mitte_x, mitte_y: e.mitte_y, breite: e.breite, groesse: `${r.b}x${r.h}`,
+    mitte_x: dezimalpunkt(e.mitte_x), mitte_y: dezimalpunkt(e.mitte_y),
+    breite: dezimalpunkt(e.breite), groesse: `${r.b}x${r.h}`,
   };
   if (e.kind && e.elternbild) daten.elternbild = e.elternbild;
   for (const feld of ['name', 'serie', 'notiz'] as const) {

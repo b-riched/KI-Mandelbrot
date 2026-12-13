@@ -199,14 +199,21 @@ def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str
     return None
 
 
+def _jobkonflikte(bestand: ergebnisse.Bestand, jobdateien: dict[str, list[Path]]) -> set[str]:
+    return bestand.bilder.keys() & {
+        datei.stem.casefold()
+        for stand, dateien in jobdateien.items() if stand != "fertig"
+        for datei in dateien
+    }
+
+
 def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
     if ergebnisse.letzte_veroeffentlichungsnummer(bestand) is None:
         return None
     zuletzt = None
-    for name, bilder in bestand.bilder.items():
-        if len(bilder) != 1 or name in bestand.konflikte or bilder[0].fehler:
-            continue
-        beschreibung = bilder[0].beschreibung or {}
+    for bild in (bild for bilder in bestand.bilder.values() for bild in bilder):
+        name = bild.ordner.name.casefold()
+        beschreibung = bild.beschreibung or {}
         job = beschreibung.get("job") or {}
         nummer = ergebnisse.veroeffentlichungsnummer(beschreibung)
         if nummer:
@@ -221,12 +228,18 @@ def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
         if zuletzt is None or schluessel > zuletzt[0]:
             sekunden = job.get("rechenkern_sekunden")
             zuletzt = schluessel, {
-                "name": bilder[0].ordner.name,
+                "name": bild.ordner.name,
                 "reihenfolge_bekannt": bool(nummer),
                 "sekunden": sekunden if type(sekunden) in (float, int)
                 and 0 <= sekunden <= 1e12 and math.isfinite(sekunden) else None,
             }
-    return zuletzt[1] if zuletzt else None
+    if zuletzt:
+        try:
+            bestand.aufloesen(zuletzt[1]["name"])
+        except ergebnisse.Aufloesungsfehler:
+            return None
+        return zuletzt[1]
+    return None
 
 
 def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: str | None) -> dict:
@@ -447,13 +460,18 @@ def erzeuge_app(
             arbeiter.lies_lebenszeichen(einstellungen)
         )
         bestand = bestandssicht()
+        jobdateien = {
+            stand: warteschlange.jobs_im_stand(einstellungen, stand) for stand in STAENDE
+        }
+        jobkonflikte = _jobkonflikte(bestand, jobdateien)
         antwort = {
             "programm": f"ki-mandelbrot {__version__}",
             "jobs": {
-                stand: len(warteschlange.jobs_im_stand(einstellungen, stand)) for stand in STAENDE
+                stand: len(dateien) for stand, dateien in jobdateien.items()
             },
             "ergebnisse": sum(
                 len(bilder) == 1 and not bilder[0].fehler and name not in bestand.konflikte
+                and name not in jobkonflikte
                 for name, bilder in bestand.bilder.items()
             ),
             "arbeiter_aktiv": zeichen["aktiv"],
@@ -464,8 +482,15 @@ def erzeuge_app(
             antwort["arbeiter_aktiv"] = False
             antwort["laufender_job"] = None
         if details:
+            letztes = None if jobkonflikte else _letztes_ergebnis(bestand)
             if not bestand.teilsicht:
-                antwort["letztes_ergebnis"] = _letztes_ergebnis(bestand)
+                antwort["letztes_ergebnis"] = letztes
+            if jobkonflikte:
+                antwort["ergebnisstatus"] = "jobkonflikt"
+            elif bestand.teilsicht or (bestand.bilder and letztes is None):
+                antwort["ergebnisstatus"] = "reihenfolge_unbekannt"
+            else:
+                antwort["ergebnisstatus"] = "regulaer" if letztes else "kein_ergebnis"
             antwort["arbeiter"] = {
                 "zeit": zeichen["zeit"], "alter_sekunden": zeichen.get("alter_sekunden"),
                 "frisch": zeichen.get("frisch", False), "beendet": zeichen.get("beendet", False),
@@ -518,6 +543,8 @@ def erzeuge_app(
             else:
                 name = jobs.pruefe_name(name)
             job = jobs.pruefe(angaben, name, einstellungen)
+            for feld in jobs.PFLICHT:
+                angaben[feld] = angaben[feld].strip().replace(",", ".")
             try:
                 warteschlange.pruefe_serienraster(einstellungen, job)
                 if warteschlange.name_vergeben(einstellungen, name, job.serie):
@@ -692,9 +719,15 @@ def erzeuge_app(
     @app.get("/api/ergebnisse", summary="Alle Ergebnisse, neueste zuerst")
     def liste_ergebnisse():
         bestand = bestandssicht()
+        jobkonflikte = _jobkonflikte(bestand, {
+            stand: warteschlange.jobs_im_stand(einstellungen, stand)
+            for stand in STAENDE if stand != "fertig"
+        })
         eintraege = [
-            _ergebnis(bestand, bild, "Mehrdeutiger Ergebnisname."
-                      if len(bilder) > 1 or name in bestand.konflikte else bild.fehler)
+            _ergebnis(bestand, bild,
+                      "Konflikt zwischen Job- und Ergebniszustand." if name in jobkonflikte
+                      else "Mehrdeutiger Ergebnisname." if len(bilder) > 1 or name in bestand.konflikte
+                      else bild.fehler)
             for name, bilder in bestand.bilder.items() for bild in bilder
         ]
         geordnet = sorted(
