@@ -396,10 +396,11 @@ def _befehl_pruefe(args) -> int:
     from . import ergebnisse, jobs, warteschlange
 
     werte = einstellungen.lade()
-    bestand = ergebnisse.erfasse(werte.ergebnisse)
+    sicht = ergebnisse.erfasse(werte.ergebnisse)
+    bestand = sicht.gesamt()
     meldungen = []
-    if bestand.pfadumleitung:
-        meldungen.append(str(bestand.pfadumleitung))
+    if sicht.pfadumleitung:
+        meldungen.append(str(sicht.pfadumleitung))
     elif bestand.teilsicht:
         meldungen.append("Ergebnisbestand ist nicht vollständig lesbar.")
     for name in sorted(bestand.konflikte):
@@ -410,9 +411,9 @@ def _befehl_pruefe(args) -> int:
         for bild in bilder:
             if bild.fehler:
                 meldungen.append(f"{bild.ordner.name}: {bild.fehler}")
-    for name in sorted(bestand.leere_serien):
+    for name in sorted(sicht.leere_serien):
         print(f"Leerer Serienordner: {name}")
-    for serie in sorted(bestand.serien - bestand.leere_serien):
+    for serie in sorted(bestand.serien - sicht.leere_serien):
         try:
             warteschlange.serienraster(werte, serie)
         except (Eingabefehler, OSError) as fehler:

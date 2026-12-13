@@ -9,6 +9,8 @@ import { Doppeltap, verwandte } from './jobmodell.ts';
 import { element, setzeKonsolenwurzel } from './dom.ts';
 import { fensterverwaltung, starteKonsolenfenster } from './fenster.ts';
 import { dezimalanzeige } from './geometrie.ts';
+import { ergebnisverwaltung } from './ergebnisverwaltung.ts';
+import { Kindwahl } from './kindwahl.ts';
 
 function starteBild(): void {
 const modell = new Galerie();
@@ -20,6 +22,11 @@ const status = element('status');
 const liste = element('eintraege');
 const auswahlname = element('auswahlname');
 const bildansicht = new Bildansicht();
+const kindwahl = new Kindwahl(name => void oeffneNamen(name));
+const verwaltung = ergebnisverwaltung(
+  () => modell.gewaehlt?.metadatenstatus === 'regulär' ? modell.gewaehlt.name : undefined,
+  () => abfragen(),
+);
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const karten = new Map<string, { karte: HTMLElement; wert: string }>();
 const taps = new Doppeltap();
@@ -80,7 +87,7 @@ function sichereZustand(ziel?: Storage): void {
     bild: { ...bildansicht.zustand(), serie: serieZiel.value }, entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
   }, ziel);
 }
-fensterverwaltung(konsolenwurzel, sichereZustand);
+fensterverwaltung(konsolenwurzel, sichereZustand, genealogietaste);
 window.addEventListener('pagehide', () => sichereZustand());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') sichereZustand();
@@ -105,6 +112,7 @@ function bildadresse(bild: Ergebnis, datei: 'bild.png' | 'vorschau.png'): string
 function zeigeAuswahl(): void {
   const bild = modell.gewaehlt;
   auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
+  verwaltung.setzeAuswahl();
   bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär' && bild.name !== modell.geoeffnet?.name
     ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
   for (const { karte } of karten.values()) {
@@ -260,11 +268,13 @@ function oeffneBild(): void {
 }
 
 function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
+  kindwahl.schliesse();
   bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen);
   if (wiederherstellen) void setzeSerie(wiederherstellen.serie ?? jobSerie.value);
   else if (!jobSerie.value) void setzeSerie(bild.serie ?? '');
   zeigeAuswahl();
   zeigeGenealogie();
+  kindwahl.zweig(verwandte(bild, modell.bilder).kinder);
 }
 
 async function oeffneNamen(name: string): Promise<void> {
@@ -283,7 +293,10 @@ async function oeffneNamen(name: string): Promise<void> {
 function zeigeGenealogie(): void {
   const liste = element('genealogie');
   const bild = modell.geoeffnet;
-  if (!bild) return;
+  if (!bild) {
+    liste.replaceChildren(text('p', 'Öffne ein Galeriebild, um seine Beziehungen zu sehen.'));
+    return;
+  }
   const { eltern, kinder } = verwandte(bild, modell.bilder);
   const knopf = (titel: string, bezug: Ergebnis) => {
     const b = document.createElement('button');
@@ -294,12 +307,20 @@ function zeigeGenealogie(): void {
     b.addEventListener('click', () => void oeffneNamen(bezug.name));
     return b;
   };
-  liste.replaceChildren(eltern ? knopf('Elternbild', eltern) :
+  const titel = bild.entfernte_vorfahren?.length ? 'Verfügbarer Vorfahr' : 'Elternbild';
+  liste.replaceChildren(eltern ? knopf(titel, eltern) :
     text('p', bild.elternbild ? 'Elternbild nicht verfügbar: ' + bild.elternbild : 'Kein Elternbild dokumentiert.'));
+  if (bild.entfernte_vorfahren?.length) {
+    liste.append(text('p', 'Zwischenbilder im Papierkorb · ' + bild.entfernte_vorfahren.join(', ')));
+  }
   if (!kinder.length) liste.append(text('p', 'Keine verfügbaren Kindbilder.'));
   for (const kind of kinder) {
-    liste.append(knopf('Kindbild' + (kind.relativer_zoomfaktor ? ' × ' + dezimalanzeige(kind.relativer_zoomfaktor) : ''), kind));
+    const entfernt = kind.entfernte_vorfahren ?? [];
+    liste.append(knopf(entfernt.length ? 'Nachfahre' :
+      'Kindbild' + (kind.relativer_zoomfaktor ? ' × ' + dezimalanzeige(kind.relativer_zoomfaktor) : ''), kind));
+    if (entfernt.length) liste.append(text('p', 'Zwischenbilder im Papierkorb · ' + entfernt.join(', ')));
   }
+  kindwahl.abgleichen(kinder);
 }
 
 let stand: string | undefined;
@@ -331,6 +352,14 @@ async function aktualisiere(): Promise<void> {
         }
         requestAnimationFrame(() => window.scrollTo(0, s.scroll));
       } else {
+        if (modell.geoeffnet && !teilsicht) {
+          modell.geoeffnet = modell.bilder.find(b => b.metadatenstatus === 'regulär' &&
+            id(b) === id(modell.geoeffnet!)) ?? null;
+          if (!modell.geoeffnet) {
+            kindwahl.schliesse();
+            bildansicht.schliesse();
+          }
+        }
         zeigeGalerie();
         zeigeGenealogie();
       }
@@ -352,6 +381,25 @@ konsolenwurzel.addEventListener('change', event => {
 });
 gruppenwahl.addEventListener('change', () => zeigeGalerie());
 element('tastatur-hilfe').onclick = () => element<HTMLDialogElement>('tastatur').showModal();
+function genealogietaste(taste: string): boolean {
+  if (kindwahl.taste(taste)) return kindwahl.aktiv;
+  if (taste === 'k') kindwahl.zeige(modell.geoeffnet ? verwandte(modell.geoeffnet, modell.bilder).kinder : []);
+  return kindwahl.aktiv;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||
+      (event.target as HTMLElement)?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
+  const taste = event.key.toLowerCase();
+  if (taste !== 'k' && (!kindwahl.aktiv || !['arrowleft', 'arrowright', 'enter', 'escape'].includes(taste))) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (!event.repeat || taste.startsWith('arrow')) genealogietaste(taste);
+}, true);
+document.addEventListener('fullscreenchange', () => {
+  if (modell.geoeffnet) kindwahl.zweig(verwandte(modell.geoeffnet, modell.bilder).kinder);
+});
+
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey
       || (event.target as HTMLElement)?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
@@ -364,11 +412,6 @@ document.addEventListener('keydown', event => {
     const eltern = verwandte(modell.geoeffnet, modell.bilder).eltern;
     if (eltern) void oeffneNamen(eltern.name);
   }
-  if (taste === 'k' && modell.geoeffnet) {
-    const kinder = verwandte(modell.geoeffnet, modell.bilder).kinder;
-    if (kinder.length === 1) void oeffneNamen(kinder[0].name);
-    else if (kinder.length > 1) element('genealogie').querySelector<HTMLButtonElement>('[data-kind]')?.focus();
-  }
   if (taste === 'pageup' || taste === 'pagedown') {
     const bilder = filtere(modell.bilder, filter().value).filter(b => b.metadatenstatus === 'regulär');
     const aktuell = bilder.findIndex(b => id(b) === modell.auswahl);
@@ -378,7 +421,10 @@ document.addEventListener('keydown', event => {
 });
 let ladung: Promise<void> | undefined;
 function abfragen(): Promise<void> {
-  if (!ladung) ladung = aktualisiere().finally(() => { ladung = undefined; });
+  if (!ladung) ladung = aktualisiere().finally(() => {
+    ladung = undefined;
+    verwaltung.aktualisiereKorb();
+  });
   return ladung;
 }
 void abfragen();

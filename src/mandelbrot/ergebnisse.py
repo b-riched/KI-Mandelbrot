@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import ablage
 
+PAPIERKORB = ".mandelmanager-papierkorb"
 
 @dataclass(frozen=True)
 class Ergebnis:
@@ -66,6 +67,19 @@ class Bestand:
     teilreste: set[str] = field(default_factory=set)
     teilsicht: bool = False
     pfadumleitung: Pfadumleitung | None = None
+    papierkorb: Bestand | None = None
+
+    def gesamt(self) -> Bestand:
+        korb = self.papierkorb
+        if korb is None:
+            return self
+        serien = self.serien | korb.serien
+        bilder = {name: self.bilder.get(name, []) + korb.bilder.get(name, [])
+                  for name in self.bilder.keys() | korb.bilder.keys()}
+        return Bestand(bilder=bilder, serien=serien,
+                       konflikte=self.konflikte | korb.konflikte | (serien & bilder.keys()),
+                       teilreste=self.teilreste | korb.teilreste,
+                       teilsicht=self.teilsicht or korb.teilsicht)
 
     def aufloesen(self, name: str) -> Ergebnis:
         if self.teilsicht:
@@ -179,7 +193,7 @@ def letzte_veroeffentlichungsnummer(bestand: Bestand) -> int | None:
     return max(nummern, default=0)
 
 
-def erfasse(wurzel: Path) -> Bestand:
+def erfasse(wurzel: Path, *, papierkorb: bool = True) -> Bestand:
     bestand = Bestand()
 
     def bild_eintragen(bild: Ergebnis) -> None:
@@ -190,16 +204,25 @@ def erfasse(wurzel: Path) -> Bestand:
     try:
         if not verzeichnis(wurzel):
             return bestand
+        if not papierkorb and _bildmerkmale(list(wurzel.iterdir())):
+            bestand.teilsicht = True
+            return bestand
         for ordner in wurzel.iterdir():
             name = ordner.name.casefold()
+            if papierkorb and name == PAPIERKORB:
+                bestand.papierkorb = erfasse(ordner, papierkorb=False)
+                continue
             if name.endswith(".teil"):
                 bestand.teilreste.add(ordner.name)
                 continue
             try:
                 if not stat.S_ISDIR(modus(ordner)):
+                    if not papierkorb:
+                        bestand.teilsicht = True
                     continue
                 inhalt = list(ordner.iterdir())
-                if _bildmerkmale(inhalt):
+                ist_bild = _bildmerkmale(inhalt)
+                if ist_bild:
                     bild_eintragen(_bild(ordner, None))
                 if not inhalt:
                     bestand.serien.add(name)
@@ -209,6 +232,9 @@ def erfasse(wurzel: Path) -> Bestand:
                         if stat.S_ISDIR(modus(kind)) and _bildmerkmale(list(kind.iterdir())):
                             bestand.serien.add(name)
                             bild_eintragen(_bild(kind, ordner.name))
+                        elif not papierkorb and not ist_bild:
+                            if not stat.S_ISDIR(modus(kind)) or list(kind.iterdir()):
+                                bestand.teilsicht = True
                     except OSError:
                         # Dieses Verzeichnis kann nur seine eigene ID belegen.
                         bild_eintragen(Ergebnis(kind, ordner.name,
@@ -222,4 +248,8 @@ def erfasse(wurzel: Path) -> Bestand:
     except OSError:
         bestand.teilsicht = True
     bestand.konflikte.update(bestand.serien.intersection(bestand.bilder))
+    if bestand.papierkorb:
+        korb = bestand.papierkorb
+        bestand.konflikte.update(bestand.bilder.keys() & (korb.bilder.keys() | korb.serien))
+        bestand.konflikte.update(bestand.serien & korb.bilder.keys())
     return bestand

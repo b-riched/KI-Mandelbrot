@@ -31,7 +31,7 @@ from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 
 from . import __version__, ablage, arbeiter, ergebnisse, jobs, protokoll, vorschauen, warteschlange, webschutz
-from . import praezision
+from . import ergebnisverwaltung, praezision
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 from .typen import Eingabefehler
 
@@ -106,12 +106,12 @@ def _job(einstellungen: Einstellungen, stand: str, datei: Path,
         except OSError:
             job["fehler"] = "Der Grund ist nicht festgehalten."
     if stand in {"fertig", "fehler"}:
+        bestand = bestand if bestand is not None else ergebnisse.erfasse(einstellungen.ergebnisse)
         try:
-            (bestand if bestand is not None else ergebnisse.erfasse(
-                einstellungen.ergebnisse
-            )).aufloesen(name)
+            bestand.aufloesen(name)
         except ergebnisse.Aufloesungsfehler:
-            pass
+            if bestand.papierkorb and name.casefold() in bestand.papierkorb.bilder:
+                job["ergebnis_entfernt"] = True
         else:
             job["ergebnis"] = _adresse_ergebnis(name)
     return job
@@ -200,7 +200,7 @@ def _zoomfaktor(bestand: ergebnisse.Bestand, beschreibung: dict, elternbild: str
 
 
 def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
-    if ergebnisse.letzte_veroeffentlichungsnummer(bestand) is None:
+    if ergebnisse.letzte_veroeffentlichungsnummer(bestand.gesamt()) is None:
         return None
     zuletzt = None
     for bild in (bild for bilder in bestand.bilder.values() for bild in bilder):
@@ -248,10 +248,13 @@ def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: st
             zeitpunkt = _zeittext((ordner / ablage.DATEI_BESCHREIBUNG).stat().st_mtime)
             zeitquelle = "datei"
         datetime.fromisoformat(zeitpunkt)
+        vorfahr, zwischenbilder = ergebnisverwaltung.navigation(bestand, bild)
         eintrag = {
             "name": ordner.name,
             "raster": beschreibung.get("raster"),
             "elternbild": job.get("elternbild"),
+            "navigation_elternbild": vorfahr,
+            "entfernte_vorfahren": zwischenbilder,
             "serie": bild.serie,
             "zeitpunkt": zeitpunkt,
             "zeitquelle": zeitquelle,
@@ -353,7 +356,8 @@ def erzeuge_app(
     def erfasse_bestand(fertig: threading.Event) -> None:
         nonlocal lesesicht, leselauf
         try:
-            bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+            with warteschlange.bestandssperre():
+                bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
         except Exception:
             logging.getLogger(__name__).exception("Lesende Bestandserfassung fehlgeschlagen.")
             bestand = ergebnisse.Bestand(teilsicht=True)
@@ -479,7 +483,10 @@ def erzeuge_app(
                 antwort["letztes_ergebnis"] = letztes
             if jobkonflikte:
                 antwort["ergebnisstatus"] = "jobkonflikt"
-            elif bestand.teilsicht or (bestand.bilder and letztes is None):
+            elif bestand.gesamt().teilsicht or (
+                letztes is None and (bestand.bilder
+                or ergebnisse.letzte_veroeffentlichungsnummer(bestand.gesamt()) is None)
+            ):
                 antwort["ergebnisstatus"] = "reihenfolge_unbekannt"
             else:
                 antwort["ergebnisstatus"] = "regulaer" if letztes else "kein_ergebnis"
@@ -524,7 +531,7 @@ def erzeuge_app(
         name = angaben.pop("name", None)
         if name is not None and (not isinstance(name, str) or not name.strip()):
             raise Eingabefehler("'name' muss ein Text in Anführungszeichen sein.")
-        with anlegen:
+        with anlegen, warteschlange.bestandssperre():
             if name is None:
                 try:
                     serie, elternbild = angaben.get("serie"), angaben.get("elternbild")
@@ -595,7 +602,7 @@ def erzeuge_app(
     )
     def gib_job_frei(name: str, revision: str | None = Body(default=None, embed=True)):
         jobs.pruefe_name(name)
-        with anlegen:
+        with anlegen, warteschlange.bestandssperre():
             datei = _geplanter_job(einstellungen, name)
             stand = "neu"
             warnungen = []
@@ -653,7 +660,7 @@ def erzeuge_app(
     @app.post("/api/jobs/{name}/verwerfen", summary="Geplanten Job archivieren")
     def verwirf_job(name: str, revision: str | None = Body(default=None, embed=True)):
         jobs.pruefe_name(name)
-        with anlegen:
+        with anlegen, warteschlange.bestandssperre():
             quelle = _geplanter_job(einstellungen, name)
             try:
                 inhalt = quelle.read_bytes()
@@ -732,6 +739,59 @@ def erzeuge_app(
         if bestand.teilsicht:
             header["X-Ergebnis-Teilsicht"] = "ja"
         return JSONResponse(geordnet, headers=header)
+
+    @app.get("/api/papierkorb")
+    def papierkorb():
+        bestand = bestandssicht()
+        korb = bestand.papierkorb
+        if bestand.gesamt().teilsicht:
+            raise _Antwortfehler(503, "Der Ergebnisbestand oder Papierkorb ist nicht vollständig lesbar.")
+        gesamt = bestand.gesamt()
+        return [
+            {"name": bild.ordner.name, "serie": bild.serie, "raster": (bild.beschreibung or {}).get("raster"),
+             "wiederherstellbar": not bild.fehler and len(gesamt.bilder[name]) == 1
+             and name not in gesamt.konflikte}
+            for name, bilder in sorted(korb.bilder.items() if korb else ())
+            for bild in bilder
+        ]
+
+    @app.get("/api/ergebnisse/{name}/entfernen")
+    def entfernvorschau(name: str):
+        try:
+            with warteschlange.bestandssperre():
+                return ergebnisverwaltung.vorschau(einstellungen, name)
+        except ergebnisse.Aufloesungsfehler as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Auswirkungen sind derzeit nicht sicher prüfbar.") from fehler
+
+    def verwalte_ergebnis(name: str, wiederherstellen: bool, revision: str | None = None):
+        nonlocal lesesicht
+        try:
+            with warteschlange.bestandssperre(), cache.mutation():
+                ergebnisverwaltung.verschiebe(
+                    einstellungen, name, wiederherstellen=wiederherstellen, revision=revision
+                )
+        except ergebnisse.Aufloesungsfehler as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        except FileExistsError as fehler:
+            raise _Antwortfehler(409, "Der benötigte Ergebnispfad ist bereits belegt.") from fehler
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Vorgang nicht bestätigt. Bitte Galerie und Papierkorb neu prüfen.") from fehler
+        finally:
+            with lesesperre:
+                lesesicht = None
+        return {"name": name, "entfernt": not wiederherstellen}
+
+    @app.post("/api/ergebnisse/{name}/entfernen")
+    def entferne_ergebnis(name: str, revision: str = Body(embed=True)):
+        return verwalte_ergebnis(name, False, revision)
+
+    @app.post("/api/papierkorb/{name}/wiederherstellen")
+    def stelle_ergebnis_wieder_her(name: str, bestaetigt: bool = Body(embed=True)):
+        if not bestaetigt:
+            raise Eingabefehler("Wiederherstellung bitte bestätigen.")
+        return verwalte_ergebnis(name, True)
 
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):

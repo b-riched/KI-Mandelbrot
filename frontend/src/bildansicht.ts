@@ -195,6 +195,24 @@ export class Bildansicht {
       zoom: kind ? this.geometrie.mitte.b.durch(this.auswahl.b).text(5) : undefined };
   }
 
+  schliesse(): void {
+    this.angezeigtesBild = undefined;
+    this.img?.remove();
+    this.img = undefined;
+    this.bildAnfrage?.abort();
+    this.validierung?.abort();
+    window.clearTimeout(this.zeitgeber);
+    this.waehleReferenz(undefined);
+    this.geometrie = this.auswahl = this.vorschlag = undefined;
+    this.canvas.hidden = true;
+    el<HTMLFieldSetElement>('ansicht-bedienung').disabled = true;
+    el<HTMLFieldSetElement>('auswahl-bedienung').disabled = true;
+    el('bildname').textContent = 'Bildansicht';
+    el('bildgrenzen').textContent = '';
+    this.bildmeldung.textContent = 'Das zuvor geöffnete Bild ist nicht mehr verfügbar.';
+    this.aktionen();
+  }
+
   oeffne(name: string, basis: string, wiederherstellen?: Bildzustand): void {
     if (this.angezeigtesBild === basis && !wiederherstellen) return;
     const bildwechsel = this.angezeigtesBild !== undefined && this.angezeigtesBild !== basis;

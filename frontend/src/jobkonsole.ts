@@ -12,7 +12,7 @@ class APIFehler extends Error {
   constructor(readonly status: number, text: string) { super(text); }
 }
 
-async function api<T>(url: string, post?: object): Promise<T> {
+export async function api<T>(url: string, post?: object): Promise<T> {
   const c = new AbortController();
   const t = window.setTimeout(() => c.abort(), 12000);
   try {
@@ -307,6 +307,7 @@ export class Jobkonsole {
       const zeile = document.createElement('li');
       const beschreibung = document.createElement('p');
       beschreibung.textContent = `${job.name} · ${standText[job.stand] ?? 'Unbekannter Zustand'}`;
+      if (job.ergebnis_entfernt) beschreibung.textContent += ' · Ergebnis im Papierkorb';
       zeile.append(beschreibung);
       if (job.fehler) {
         const hinweis = document.createElement('p');

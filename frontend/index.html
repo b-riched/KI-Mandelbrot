@@ -35,6 +35,15 @@
         <div id="bildflaeche" class="bildflaeche">
           <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
           <p id="bildmeldung" role="status">Wähle ein Galeriebild aus und öffne es hier.</p>
+          <div id="kindwahl" class="kindwahl" hidden>
+            <p id="kindwahl-text" role="status"></p>
+            <div class="aktionen" id="kindwahl-aktionen" hidden>
+              <button id="kind-vorher" type="button" aria-label="Vorheriges Kindbild">←</button>
+              <button id="kind-oeffnen" type="button">Öffnen</button>
+              <button id="kind-naechstes" type="button" aria-label="Nächstes Kindbild">→</button>
+              <button id="kind-abbrechen" type="button">Abbrechen</button>
+            </div>
+          </div>
         </div>
         <section class="genealogie" aria-labelledby="genealogietitel">
           <h2 id="genealogietitel">Verwandte Bilder</h2>
@@ -47,6 +56,26 @@
         <section class="auswahl" aria-labelledby="auswahltitel">
           <h2 id="auswahltitel">Galerieauswahl</h2>
           <p id="auswahlname">Kein Bild ausgewählt</p>
+          <div class="aktionen">
+            <button id="ergebnis-entfernen" type="button" data-funktion="verwerfen" disabled>In den Papierkorb</button>
+            <button id="papierkorb-oeffnen" type="button">Papierkorb</button>
+          </div>
+          <p id="ergebnisverwaltung-meldung" role="status"></p>
+          <dialog id="entferndialog" aria-labelledby="entferntitel">
+            <h2 id="entferntitel">Ergebnis in den Papierkorb</h2>
+            <div id="entfernfolgen"></div>
+            <p id="entfernfehler" role="status"></p>
+            <form method="dialog" class="aktionen">
+              <button type="submit" autofocus>Abbrechen</button>
+              <button id="entfernen-bestaetigen" type="button" data-funktion="verwerfen" disabled>In den Papierkorb</button>
+            </form>
+          </dialog>
+          <dialog id="papierkorb-dialog" aria-labelledby="papierkorb-titel">
+            <h2 id="papierkorb-titel">Papierkorb</h2>
+            <ul id="papierkorb-liste"></ul>
+            <p id="papierkorb-meldung" role="status"></p>
+            <form method="dialog"><button>Schließen</button></form>
+          </dialog>
         </section>
         <section class="entwurf" aria-labelledby="entwurftitel">
           <h2 id="entwurftitel">Ausschnitt</h2>
@@ -128,7 +157,7 @@
       <p>Auswahlrahmen A · Referenzrahmen R · Rahmen verschieben mit Umschalt+Pfeiltasten</p>
       <p>Auswahlrahmen verkleinern/vergrößern , / .</p>
       <p>Galeriebild öffnen Enter · Vorheriges/Nächstes Bild Bild↑/Bild↓</p>
-      <p>Elternbild P · Kindbilder K</p>
+      <p>Elternbild P · Kindbilder K · Kindbild wählen mit ← / → und Enter · Abbrechen Esc</p>
       <p id="tastatur-mehrfenster">Konsole ab-/andocken D · Konsole zeigen B</p>
       <form method="dialog"><button>Schließen</button></form>
     </dialog>

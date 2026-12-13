@@ -6,13 +6,16 @@ umbenannt wird.
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import re
 import stat
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import RLock
 
 from . import ergebnisse, jobs, protokoll
 from .typen import Eingabefehler, lies_groesse
@@ -24,6 +27,34 @@ MINDESTALTER = 2.0  # Sekunden, die eine neue Datei liegen bleibt (R20)
 _EPOCHE = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _ZEICHEN = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
 _FREIGABE_ENDUNG = re.compile(r"\.f([0-9A-Za-z_-]{9})")
+_lokale_bestandssperre = RLock()
+
+
+@contextmanager
+def bestandssperre():
+    if os.name != "nt":
+        with _lokale_bestandssperre:
+            yield
+        return
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+    kernel.WaitForSingleObject.restype = ctypes.c_uint
+    kernel.ReleaseMutex.argtypes = [ctypes.c_void_p]
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    griff = kernel.CreateMutexW(None, False, "Global\\KI-Mandelbrot-Bestand")
+    if not griff:
+        raise OSError("Bestandssperre ist nicht verfügbar.")
+    try:
+        if kernel.WaitForSingleObject(griff, 30_000) not in (0, 0x80):
+            raise OSError("Der Ergebnisbestand ist durch einen anderen Vorgang belegt.")
+        try:
+            yield
+        finally:
+            kernel.ReleaseMutex(griff)
+    finally:
+        kernel.CloseHandle(griff)
 
 
 class NamensbestandNichtLesbar(OSError):
@@ -136,7 +167,7 @@ def serienraster(einstellungen: Einstellungen, serie: str, *, eigener_job: Path 
                 name = daten.get("serie")
                 if isinstance(name, str) and name.casefold() == schluessel:
                     geplant.append((dateipfad.stem, daten))
-        bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+        bestand = ergebnisse.erfasse(einstellungen.ergebnisse).gesamt()
         if bestand.teilsicht:
             raise NamensbestandNichtLesbar("Ergebnisbestand für die Rasterprüfung nicht vollständig lesbar.")
     except OSError as fehler:
@@ -223,6 +254,7 @@ def ohne_ueberschreiben(quelle: Path, ziel: Path) -> None:
         quelle.unlink()
 
 
+@bestandssperre()
 def verschiebe(
     einstellungen: Einstellungen, name: str, von: str, nach: str, freigabe: datetime | None = None,
 ) -> Path:
@@ -296,7 +328,7 @@ def _jobnamen_und_serien(
 
 def belegte_namen(einstellungen: Einstellungen, serie: str | None = None) -> set[str]:
     """Erfasst einmalig die sichtbaren Belegungen für einen Namensvorschlag."""
-    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse).gesamt()
     if bestand.teilsicht:
         raise NamensbestandNichtLesbar("Ergebnisbestand ist nicht vollständig lesbar.")
     jobs, serien = _jobnamen_und_serien(einstellungen)
@@ -313,7 +345,7 @@ def pruefe_namensraum(
     einstellungen: Einstellungen, name: str, serie: str | None = None, *,
     eigener_job: Path | None = None, eigenes_ergebnis: bool = False,
 ) -> None:
-    bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
+    bestand = ergebnisse.erfasse(einstellungen.ergebnisse).gesamt()
     if bestand.teilsicht:
         raise NamensbestandNichtLesbar("Ergebnisbestand ist nicht vollständig lesbar.")
     for schluessel in (name.casefold(), (serie or "").casefold()):

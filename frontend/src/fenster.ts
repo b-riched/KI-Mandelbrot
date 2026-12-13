@@ -19,6 +19,7 @@ const gespeicherteSitzung = hash.get('s') ?? lesen('mm-fenstersitzung');
 const sitzung = gueltig(gespeicherteSitzung) ? gespeicherteSitzung : token();
 const popupId = hash.get('f');
 const popupZustand = 'mm-konsole-' + popupId;
+const kindtasten = ['k', 'arrowleft', 'arrowright', 'enter', 'escape'];
 
 function sende(peer: Window | null, typ: string, id: string | null): void {
   if (peer && !peer.closed && gueltig(id)) {
@@ -44,10 +45,17 @@ export function starteKonsolenfenster(): boolean {
   const zeigen = element('fenster-zeigen');
   zeigen.hidden = true;
   element('tastatur-hilfe').onclick = () => element<HTMLDialogElement>('tastatur').showModal();
+  let kindwahlAktiv = false;
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey
         || (event.target as HTMLElement)?.closest?.('input, textarea, select, dialog, [contenteditable]')) return;
-    if (event.key.toLowerCase() === 'd') knopf.click();
+    const taste = event.key.toLowerCase();
+    if (verbunden && (taste === 'k' || kindwahlAktiv && kindtasten.includes(taste))) {
+      event.preventDefault();
+      sende(bildfenster, 'kindtaste-' + taste, popupId);
+      return;
+    }
+    if (taste === 'd') knopf.click();
     if (event.key === '?') element('tastatur-hilfe').click();
   });
   let bildfenster: Window | null = lesen(popupZustand + '-neu') ? null : window.opener;
@@ -70,6 +78,7 @@ export function starteKonsolenfenster(): boolean {
         && lesen(popupZustand + '-neu') === 'ja') bildfenster = quelle;
     if (event.source !== bildfenster) return;
     if (typ === 'verbunden') empfangen = performance.now();
+    if (typ === 'kindwahl-an' || typ === 'kindwahl-aus') kindwahlAktiv = typ === 'kindwahl-an';
     if (typ === 'schliessen') {
       angedockt = true;
       speichern(popupZustand + '-geschlossen', 'ja');
@@ -105,7 +114,8 @@ export function starteKonsolenfenster(): boolean {
   return true;
 }
 
-export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage) => void): void {
+export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage) => void,
+                                  kindtaste: (taste: string) => boolean): void {
   if (istIPad) {
     element<HTMLButtonElement>('fenster-schalter').hidden = true;
     element('tastatur-mehrfenster').hidden = true;
@@ -164,6 +174,11 @@ export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage
     const quelle = event.source as Window;
     if (!peer && typ === 'hallo' && quelle.opener === window) peer = quelle;
     if (quelle !== peer) return;
+    if (abgedockt && typ.startsWith('kindtaste-')) {
+      const taste = typ.slice('kindtaste-'.length);
+      if (kindtasten.includes(taste)) sende(peer, kindtaste(taste) ? 'kindwahl-an' : 'kindwahl-aus', erwartet);
+      return;
+    }
     if (typ === 'andocken') { andocken('Konsole angedockt.', true); return; }
     if (typ !== 'hallo') return;
     let partnerDokument;

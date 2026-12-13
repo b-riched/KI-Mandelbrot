@@ -367,7 +367,7 @@ def _voruebergehend(fehler: OSError) -> bool:
 def _nummeriere_veroeffentlichung(wurzel: Path, teil: Path) -> None:
     # Der exklusive Arbeiter nummeriert nur gegen bereits sichtbare Ergebnisse.
     # Die Nummer wird mit derselben Verzeichnisumbenennung wie das Bild sichtbar.
-    letzte = ergebnisse.letzte_veroeffentlichungsnummer(ergebnisse.erfasse(wurzel))
+    letzte = ergebnisse.letzte_veroeffentlichungsnummer(ergebnisse.erfasse(wurzel).gesamt())
     if letzte is None:
         raise ValueError("Veröffentlichungsreihenfolge ist unlesbar oder mehrdeutig.")
     nummer = letzte + 1
@@ -387,6 +387,7 @@ def _nummeriere_veroeffentlichung(wurzel: Path, teil: Path) -> None:
         hilfsdatei.unlink(missing_ok=True)
 
 
+@warteschlange.bestandssperre()
 def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -> None:
     if os.name != "nt":
         raise JobAblagefehler("Ergebnisveröffentlichung erfordert Windows.")
@@ -423,6 +424,7 @@ def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -
             time.sleep((1, 3)[versuch])
 
 
+@warteschlange.bestandssperre()
 def _wiederanlauf(einstellungen: Einstellungen, datei: Path, *, exklusiv: bool) -> str:
     name = datei.stem
     if not stat.S_ISREG(ergebnisse.modus(datei)):

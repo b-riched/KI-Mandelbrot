@@ -10,6 +10,8 @@ export interface Ergebnis {
   relativer_zoomfaktor?: string | null;
   fehler?: string;
   elternbild?: string | null;
+  navigation_elternbild?: string | null;
+  entfernte_vorfahren?: string[];
 }
 
 export function id(bild: Ergebnis): string {

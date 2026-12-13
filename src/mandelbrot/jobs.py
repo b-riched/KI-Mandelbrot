@@ -168,6 +168,8 @@ def ist_windows_geraetename(name: str) -> bool:
 
 
 def pruefe_name(name: str) -> str:
+    if name.casefold() == ergebnisse.PAPIERKORB:
+        raise Eingabefehler("Dieser Name ist für den Papierkorb reserviert.")
     name = ablage.pruefe_name(name)
     if name.casefold().endswith(".teil") or len((name + ".fehler.txt").encode("utf-16-le")) // 2 > 255:
         raise Eingabefehler(f"'{name}' ist ein unzulässiger Job- oder Serienname.")

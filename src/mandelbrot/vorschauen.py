@@ -163,6 +163,10 @@ class Vorschauen:
         self._aktiv: dict[Path, Event] = {}
         self._plaetze = BoundedSemaphore(PARALLEL)
 
+    def mutation(self):
+        """Schließt eine gleichzeitige Publikation einer Vorschau aus."""
+        return self._sperre
+
     def status(self, pfad: Path, raster=None) -> bool:
         return _vorhanden(pfad, _stand(pfad), raster) is not None
 
@@ -193,7 +197,8 @@ class Vorschauen:
                 if stand.st_size > MAX_PNG_BYTES:
                     raise Vorschaufehler(413, "Die PNG-Datei überschreitet die Byte-Grenze zur Thumbnail-Erzeugung.")
                 daten = _klein(pfad, raster)
-                _publiziere(pfad, stand, daten)
+                with self._sperre:
+                    _publiziere(pfad, stand, daten)
                 return daten
             finally:
                 with self._sperre:

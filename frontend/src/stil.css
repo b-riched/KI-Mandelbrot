@@ -122,6 +122,16 @@ article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
 .bildflaeche canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .bildflaeche [hidden], .entwurf [hidden] { display: none; }
 #bildmeldung { position: relative; pointer-events: none; }
+.kindwahl {
+  position: absolute; z-index: 1; bottom: .75rem; inset-inline: .75rem;
+  max-width: 32rem; margin-inline: auto; padding: .65rem;
+  background: #171525; color: #fff; border: 1px solid #ded5ee;
+  border-radius: .35rem; overflow-wrap: anywhere;
+}
+.kindwahl .aktionen { margin-top: .45rem; }
+#entferndialog, #papierkorb-dialog { max-width: min(36rem, 93vw); overflow-wrap: anywhere; }
+#papierkorb-liste { padding-left: 1.4rem; }
+#papierkorb-liste li { margin-block: .45rem; }
 .entwurf { padding: 1rem; border-bottom: 1px solid var(--linie); }
 .entwurf fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
 .entwurf label { display: grid; gap: .2rem; min-width: 0; }

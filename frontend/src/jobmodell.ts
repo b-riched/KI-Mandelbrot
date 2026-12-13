@@ -22,6 +22,7 @@ export interface Job {
   revision: string;
   fehler?: string;
   ergebnis?: string;
+  ergebnis_entfernt?: boolean;
 }
 
 export interface Lebenszeichen {
@@ -98,11 +99,13 @@ export function arbeiterText(z: Lebenszeichen | undefined, wartend: number): str
 }
 
 export function verwandte(bild: Ergebnis, bilder: readonly Ergebnis[]) {
-  const parent = bild.elternbild?.toLowerCase();
+  const vorfahr = (e: Ergebnis) => (e.navigation_elternbild === undefined
+    ? e.elternbild : e.navigation_elternbild)?.toLowerCase();
+  const parent = vorfahr(bild);
   const name = bild.name.toLowerCase();
   return {
     eltern: parent ? bilder.find(e => e.metadatenstatus === 'regulär' && e.name.toLowerCase() === parent) : undefined,
-    kinder: bilder.filter(e => e.metadatenstatus === 'regulär' && e.elternbild?.toLowerCase() === name),
+    kinder: bilder.filter(e => e.metadatenstatus === 'regulär' && vorfahr(e) === name),
   };
 }
 
