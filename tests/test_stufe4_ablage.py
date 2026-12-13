@@ -487,6 +487,37 @@ def test_vv4_012_status_bei_ungueltigem_endziel(werte, monkeypatch):
     assert antwort["letztes_ergebnis"]["name"] == "UngueltigesEndziel"
 
 
+def test_vv4_013_folgejob_braucht_bestaetigtes_elternbild(werte):
+    lege_job(werte, "Eltern")
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+    client = TestClient(server.erzeuge_app(werte))
+    angaben = {**KLEIN, "elternbild": "Eltern", "breite": "1.25"}
+    assert client.post("/api/jobs", json={**angaben, "name": "WartendesKind"}).status_code == 201
+    geplant = warteschlange.datei(werte, "geplant", "WartendesKind")
+    entwurf = geplant.read_bytes()
+    warteschlange.verschiebe(werte, "Eltern", "fertig", "laeuft")
+    datei = werte.ergebnisse / "Eltern" / ablage.DATEI_GLATT
+    original = datei.read_bytes()
+    glatt = np.load(datei)
+    glatt[-1, -1] = np.inf
+    np.save(datei, glatt)
+    with pytest.raises(arbeiter.JobAblagefehler, match="ungültig"):
+        arbeiter.arbeite(werte, einmal=True)
+    anlage = client.post("/api/jobs", json={**angaben, "name": "Kind"})
+    freigabe = client.post("/api/jobs/WartendesKind/freigeben", json={})
+    for antwort in (anlage, freigabe):
+        assert antwort.status_code == 400
+        assert "Konflikt zwischen Job- und Ergebniszustand" in antwort.json()["fehler"]
+    assert geplant.read_bytes() == entwurf
+    assert not warteschlange.jobs_im_stand(werte, "neu")
+    assert client.get("/api/ergebnisse/Eltern").status_code == 200
+    datei.write_bytes(original)
+    assert arbeiter.arbeite(werte, einmal=True) == 0
+    assert client.post("/api/jobs", json={**angaben, "name": "Kind"}).status_code == 201
+    assert client.post("/api/jobs/WartendesKind/freigeben", json={}).status_code == 200
+    assert arbeiter.arbeite(werte, einmal=True) == 1
+
+
 def test_k004_dezimaltext_durch_api_und_arbeiter(werte):
     client = TestClient(server.erzeuge_app(werte))
     namen = ("DezimalEltern", "DezimalKind")
