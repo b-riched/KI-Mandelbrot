@@ -135,3 +135,7 @@ Die nachträgliche unabhängige Prüfung zu 0.4.1 bestätigte die Buildidentitä
 ### Ergänzungsprüfbuild 0.4.3
 
 Die ursprünglichen Fehler zu veralteter Bildgeometrie (VV4-015) und Abruf nach Papierkorbaktion (VV4-016) wurden auf 0.4.2 unabhängig als behoben bestätigt. Ein offener P1-Folgefall beim Übergang von Teil- zu Vollsicht wurde auf 0.4.2 reproduziert und mit 0.4.3 gezielt korrigiert und nachgeprüft. Der bestehende PR #23 bleibt zur abschließenden unabhängigen Ergänzungsprüfung offen. [Ergänzungsnachweis mit Buildreferenzen](stufe-4/vv4-015-vollsicht-nachweis.md)
+
+### Ergänzungsprüfbuild 0.4.4
+
+Die unabhängig gemeldete Lücke bei wiederhergestellten Kindjobentwürfen ohne Geometriekennung (VV4-017) wurde korrigiert und gezielt geprüft. Die ursprünglichen Korrekturen zur Bildgeometrie (VV4-015) und zum Abruf nach Papierkorbaktion (VV4-016) wurden erneut bestätigt. Der bestehende PR #23 bleibt zur abschließenden unabhängigen Ergänzungsprüfung offen. [Regressions- und Buildnachweis](stufe-4/vv4-017-nachweis.md)

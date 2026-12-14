@@ -18,3 +18,16 @@ Die Arbeiten an einer einheitlichen Bildklassifikation und an einem
 sicheren Vorschaulesepfad sind als separater Änderungsbedarf festgehalten.
 Die Festlegung erweitert den Umfang der Sitzungsdatenkorrektur
 (VV4-017) nicht. Die Bestandsdaten werden dafür nicht migriert.
+
+## Stand nach der Sitzungsdatenkorrektur
+
+Seit Prüfbuild 0.4.4 benötigen wiederhergestellte bildabhängige
+Jobentwürfe einen positiven Geometrienachweis vor der Planung.
+Die [gezielte Nachprüfung](vv4-017-nachweis.md) umfasst den echten
+Versionswechsel von 0.4.1 und die Sperre vor dem Job-POST. Die
+abschließende unabhängige Prüfung steht aus.
+
+Einheitliche Kompatibilitätsklassifikation für Ergebnisse, Kennzeichnung
+inkompatibler Bilder, sicherer Vorschaulesepfad, Datenformatversionierung,
+erweiterte Datenkonsistenzprüfung und anwendergesteuerte Datenmigration
+sind Aufgaben für Spezifikation und Entwicklung von Stufe 5.
