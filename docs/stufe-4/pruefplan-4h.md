@@ -1,4 +1,4 @@
-﻿# Prüfplan 4-H – Abschlussregression
+# Prüfplan 4-H – Abschlussregression
 
 ## Stand und Schutzgrenzen
 
@@ -37,3 +37,16 @@ wird getrennt von D20–D22 dokumentiert. Die Projektleitung entscheidet
 über Bewertungsgrenzen und offene Freigabehindernisse. Nach weiteren
 Abschlusskorrekturen prüft die Entwickler- und V&V-Regression gezielt die
 betroffenen Nachweise und ordnet sie dem endgültigen Release-Stand zu.
+
+## Ergänzender Prüfumfang E60a/E61
+
+| Prüfungen | Gegenstand |
+|---|---|
+| AP55–AP58 | Vorschau, Abbruch, Byteidentität, ursprünglicher Ablageort |
+| AP59–AP65 | Einzelne und mehrere fehlende Vorfahren, Verzweigung, Serienwechsel, beide Richtungen, Referenzgeometrie, Wiederherstellung |
+| AP66–AP72 | Serienraster, letztes Serienbild, Jobsperre, Historie, Reservierung, Veröffentlichungsnummern und Zielkonflikte |
+| AP73–AP76 | Konkurrenz, Unterbrechung, Neustart und unabhängige Clients |
+| AP77–AP83 | Kindbildauswahl, Tasten, Vollbild, Maus, Papierkorb und Konsolenzustände |
+| AP84–AP85 | Gezielte Integration, Schutzgrenzen, Datenschutz und Buildidentität |
+
+Der Entwicklerumfang folgt der Auswirkung der beiden Änderungen. Die laufende unabhängige Prüfung zu 0.3.16 liefert weiterhin Nachweise im bisherigen Umfang. Für den vorgesehenen Release benötigt die V&V ergänzende Nachweise für die geänderten Funktionen.

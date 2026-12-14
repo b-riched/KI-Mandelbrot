@@ -65,3 +65,7 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 | 4-H | Gesamtintegration und Abnahmevorbereitung ausstehend. |
 
 [Fachentscheidungen E47–E52 und PI01](../specs/stufe-4-vorbereitung-4g.md) · [Fortlaufende Performance-Begutachtung](projektstatus.md#fortlaufende-performance-begutachtung)
+
+## E60b – Ergebnisverwaltung in Stufe 5
+
+Für endgültiges Löschen sind die dauerhafte Herkunftsinformation und die Belegung historischer Veröffentlichungsnummern nach Entfernen des letzten Ordners zu spezifizieren. Die Verwaltung einzelner Farbversionen gehört ebenfalls zum Umfang der Spezifikationsarbeit für Stufe 5.

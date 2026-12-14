@@ -281,3 +281,7 @@ auch der Störungsdiagnose.
 
 Die [Prüfliste 4-H](../docs/stufe-4/pruefplan-4h.md) ordnet die
 Abschlussregression und offenen Sondernachweise zu.
+
+## Reversible Ergebnisverwaltung und Kindbildauswahl
+
+Das technische Konzept beschreibt die synchrone Bestandsänderung, die getrennte Berechnungs- und Navigationsgenealogie, die Aktualisierung mehrerer Clients und die Behandlung unterbrochener Operationen. [Konzept E60a/E61](../docs/stufe-4/ergaenzung-4h-e60a-e61.md)

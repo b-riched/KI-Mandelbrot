@@ -140,3 +140,7 @@ E1 Revision optional API, obligatorisch MM. E2 geloescht statt endgültigem Lös
 Temporäre Pfade auf der Ebene der Ergebniswurzel belegen den zugehörigen Jobnamen bereits bei der Planung, auch bei abweichender Groß- und Kleinschreibung. Der eigene Job in `laeuft` kann im exklusiven Wiederanlauf den zugehörigen Rest prüfen. Fremde oder widersprüchliche Reste bleiben erhalten.
 
 Vor Veröffentlichung eines vollständig erscheinenden temporären Ergebnisses werden Laufidentität, PNG-Format und Raster, PNG-Lesbarkeit sowie NumPy-Format, Dateilänge, Rasterform, Zahlentyp, Wertebereiche und Endlichkeit der gebrochenen Abbruchwerte geprüft. Der Schreiber legt Laufmetadaten als standardformatiertes UTF-8-JSON ab. Die Wiederanlaufprüfung berücksichtigt LF und CRLF bei abgeschnittenen Dokumenten mit kompakten und mehrzeiligen Rasterlisten. Protokollierungsfehler nach abgeschlossenem Wechsel nach `fertig` werden diagnostiziert und lassen den Jobzustand und das Ergebnis bestehen.
+
+## Papierkorb gemäß E60a
+
+`.mandelmanager-papierkorb` liegt unter der Ergebniswurzel und spiegelt die relative Ablage aktiver Ergebnisse. Das Verschieben betrifft den vollständigen Ergebnisordner. Die gemeinsame Bestandssicht reserviert Namen, Veröffentlichungsnummern und Serienraster auch für entfernte Ergebnisse. Die Windows-Umbenennung ohne Ersetzung vollzieht den Zustandswechsel. Nach einem Neustart ergibt sich der Zustand aus dem tatsächlich vorhandenen Ordner.

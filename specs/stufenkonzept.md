@@ -314,3 +314,7 @@ Diese Fragen müssen vor der genannten Stufe beantwortet sein.
 | Was geschieht, wenn der Pfad über die Auflösung des Ausgangsbildes hinausreicht? Entschieden: Die Pfaddefinition wird in einem Detailbild der Serie fortgesetzt. | 6 |
 
 **Bewusst ausgeklammert:** native iPad-App, native Windows-App, Zugriff von außerhalb des Heimnetzes, Musik im Video, andere Formeln als z² + c, eine C++-Fassung des Rechenkerns. Jeder dieser Punkte braucht eine eigene Stufe mit eigener Spec, bevor daran gebaut wird.
+
+## Ergänzung zum Übergang von Stufe 4 zu Stufe 5
+
+E60a und E61 gehören zum Integrationsumfang von Stufe 4. Stufe 5 übernimmt E60b mit endgültigem Löschen, dauerhafter Herkunftsinformation, Reservierung historischer Veröffentlichungsnummern nach endgültigem Löschen und Verwaltung einzelner Farbversionen.

@@ -261,6 +261,8 @@ def test_ergebnisse_neueste_zuerst(werte, seite, monkeypatch):
         "name": "gesamt",
         "raster": [48, 32],
         "elternbild": None,
+        "navigation_elternbild": None,
+        "entfernte_vorfahren": [],
         "serie": "probe",
         "zeitpunkt": "2026-11-16T10:00:00+01:00",
         "bild": "/api/ergebnisse/gesamt/bild.png",
@@ -493,12 +495,15 @@ def test_testseite_nennt_alle_aufrufe(seite):
         "/api/ergebnisse",
         "/api/ergebnisse/{name}",
         "/api/ergebnisse/{name}/bild.png",
+        "/api/ergebnisse/{name}/entfernen",
         "/api/ergebnisse/{name}/vorschau.png",
         "/api/jobnamensvorschlag",
         "/api/jobs",
         "/api/jobs/{name}",
         "/api/jobs/{name}/freigeben",
         "/api/jobs/{name}/verwerfen",
+        "/api/papierkorb",
+        "/api/papierkorb/{name}/wiederherstellen",
         "/api/serienraster",
         "/api/validiere-ausschnitt",
         "/api/zustand",
@@ -506,6 +511,9 @@ def test_testseite_nennt_alle_aufrufe(seite):
     assert sorted(wege["/api/jobs"]) == ["get", "post"]
     assert list(wege["/api/ergebnisse/{name}/vorschau.png"]) == ["get"]
     assert list(wege["/api/jobs/{name}/verwerfen"]) == ["post"]
+    assert sorted(wege["/api/ergebnisse/{name}/entfernen"]) == ["get", "post"]
+    assert list(wege["/api/papierkorb"]) == ["get"]
+    assert list(wege["/api/papierkorb/{name}/wiederherstellen"]) == ["post"]
 
 
 def test_unbekannte_adresse_und_falscher_aufruf(seite):

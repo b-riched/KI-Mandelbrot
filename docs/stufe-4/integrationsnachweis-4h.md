@@ -1,4 +1,4 @@
-﻿# Integrationsnachweis 4-H
+# Integrationsnachweis 4-H
 
 ## Identität und Ausgangslage
 
@@ -95,3 +95,22 @@ Die historische Arbeitskopie läuft nach Freigabe auf der lokalen
 Netzwerkschnittstelle. Der Windows-Rechner bestätigte 114 reguläre
 Ergebnisse und null Jobs über die LAN-Adresse. Die Erreichbarkeit
 von einem zweiten Gerät bleibt separat zu bestätigen.
+
+## Ergaenzungspruefstand 0.3.17
+
+E60a und E61 wurden auf dem separaten Branch `stufe-4-e60a-e61` integriert. Für E49 zählt die jüngste aktive Veröffentlichung, sofern die Nummern im gemeinsamen Bestand eindeutig sind. Restaurierte Ergebnisse behalten ihre Nummer.
+
+| Nachweis | Stand |
+|---|---|
+| Ausgangsstand | `3fee2b7e1a68ede83d80c05abab8417148134de1` |
+| Programmcommit | `dfb87ed6f164a642fa18187656b075046674d359` |
+| Buildquellen und neue E60a-Tests | `ffd7af36000cfbf41b1b389a084ca7ca410f1bdd` |
+| Wheel | `ki_mandelbrot-0.3.17-py3-none-any.whl` |
+| SHA-256 Wheel | `605aa91ecd21e7845c9af7a8ffb01490277b5c58ae08807da582bc334d416e07` |
+
+- Gezielter Windows-Lauf in neun betroffenen Testdateien mit 309 Fällen. 307 bestanden im ersten Lauf. Zwei exakte API-Vertragstests wurden um die neuen Felder und Routen erweitert. Beide bestanden im separaten Wiederholungslauf mit demselben Programmstand. Die aktualisierten Vertragsprüfungen liegen im Nachweiscommit dieses Abschnitts.
+- TypeScript-Prüfung, Vite-Build und 20 Frontendtests bestanden. Der installierte 0.3.17-Server und echte Windows-Arbeiterprozesse erzeugten sechs synthetische Ergebnisse mit zwei Verzweigungsebenen und drei Serien. Der persönliche Bestand enthält einen geplanten Entwurf zur Prüfung der Jobsperre.
+- Edge im automatisierten Browserlauf prüfte Dialog und Abbruch, Vollbild, Kindwahl mit Pfeiltasten und Enter, Esc bei weiter aktivem Vollbild, Verzweigung nach Entfernen eines Zwischenbildes sowie synchron sichtbare Entfernung und Wiederherstellung in zwei unabhängigen Browserkontexten.
+- Der Auftrag begrenzt die Regression auf die Auswirkungen von E60a/E61. Offen sind die unabhängige Prüfung auf diesem Stand, die persönliche Prüfung auf realem iPadOS, der neue Tastaturpfad an der abgedockten Konsole im Browser sowie gesonderte Ausfall-, SMB- und produktive Pfadprüfungen. Die laufende V&V auf 0.3.16 bleibt ein eigener Nachweis.
+
+[Technik und Änderungsauswirkungen](ergaenzung-4h-e60a-e61.md) · [Prüfplan AP55–AP85](pruefplan-4h.md)

@@ -893,3 +893,9 @@ kleinere Referenzprofil. Beide starten mit leerer Jobwarteschlange.
 Die Startanleitung nennt den jeweils freigegebenen Zugriff.
 Die Nachweise und offenen Prüfpunkte stehen im
 [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md).
+
+## Papierkorb und Kindbildauswahl ab Prüfbuild 0.3.17
+
+Ein Galeriebild auswählen, **In den Papierkorb** drücken und die Vorschau prüfen. **Abbrechen** schließt den Dialog. Ein abhängiger aktiver Job wird angezeigt und sperrt die Bestätigung. **Papierkorb** öffnet die Liste. **Wiederherstellen** bringt ein Ergebnis samt ursprünglicher Serienzugehörigkeit und Veröffentlichungsnummer zurück. Bei fehlenden Zwischenbildern zeigt die Navigation den nächsten verfügbaren Vorfahren an.
+
+Bei einem geöffneten Bild zeigt **K** die Kindbildauswahl an, wenn mehrere Kinder verfügbar sind. Mit **←/→** wählen, mit **Enter** öffnen und mit **Esc** abbrechen. Die Auswahl ist auch im Bildvollbild erreichbar. Für die persönliche Prüfung den getrennten synthetischen Bestand verwenden. Dort lassen sich Zurückholen, Verzweigung und Jobsperre erproben. Reale iPadOS-Prüfungen werden im Integrationsnachweis gesondert geführt.

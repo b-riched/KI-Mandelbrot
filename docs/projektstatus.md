@@ -103,3 +103,7 @@ persönliche macOS-Begutachtung folgt nach der Veröffentlichung.
 0.4.0, Merge nach main und formale Abnahme warten auf die
 abschließende Freigabe.
 [Auftrag](stufe-4/auftrag-4h-integration.md) · [Prüfplan](stufe-4/pruefplan-4h.md) · [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md)
+
+## Ergänzung 4-H um E60a und E61
+
+Prüfbuild 0.3.17 enthält den Papierkorb und die genealogische Kindbildauswahl auf einem eigenen Entwicklungsbranch. Die unabhängige Prüfung 0.3.16 läuft auf ihrer bisherigen Grundlage. [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md#ergaenzungspruefstand-0317)

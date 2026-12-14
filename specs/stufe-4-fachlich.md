@@ -267,3 +267,11 @@ Entwurf zur Durchsicht und unabhängigen V&V. Keine Implementierungs-, Merge- od
   Parameter bleiben JSON-Ganzzahlen.
 
 Die Prüfzuordnung AP27–AP54 steht im [Entwicklungsnachweis 004](../docs/stufe-4/korrekturauftrag-004-nachweis.md).
+
+## E60a und E61
+
+Die Galerie zeigt vor der Bestätigung an, welches Ergebnis in den Papierkorb gelangt, welche Eltern und Kinder betroffen sind und zu welcher Serie es gehört. Geplante, freigegebene und laufende abhängige Jobs sperren die Aktion und werden genannt. Der Papierkorb zeigt entfernte Ergebnisse und bietet ihre Wiederherstellung am ursprünglichen Ort an.
+
+Die Berechnungsherkunft bleibt erhalten. Die Navigation überspringt entfernte Vorfahren bis zum nächsten verfügbaren Vorfahren und kennzeichnet die übersprungenen Bilder. Die Kindnavigation verwendet dieselben Beziehungen in Gegenrichtung. Referenzrahmen verwenden die tatsächlichen Geometrien beider verfügbaren Bilder. Serien behalten ihre Rasterbindung und Lücken bleiben erhalten.
+
+E49 zeigt die jüngste aktive Veröffentlichung bei eindeutiger Reihenfolge des Gesamtbestands. Die Wiederherstellung behält die ursprüngliche Veröffentlichungsnummer. K zeigt bei mehreren navigierbaren Kindern eine Auswahl mit Name und Position, öffnet ein einzelnes Kind direkt oder meldet, dass kein Kind verfügbar ist. Pfeiltasten wechseln, Enter öffnet und Esc schließt die Auswahl vor den sonstigen Tastaturfunktionen. Im Vollbild weist die Anzeige kurz auf Verzweigungen hin.
