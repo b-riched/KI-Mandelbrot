@@ -901,3 +901,5 @@ Ein Galeriebild auswählen, **In den Papierkorb** drücken und die Vorschau prü
 Bei einem geöffneten Bild zeigt **K** die Kindbildauswahl an, wenn mehrere Kinder verfügbar sind. Mit **←/→** wählen, mit **Enter** öffnen und mit **Esc** abbrechen. Die Auswahl ist auch im Bildvollbild erreichbar. Für die persönliche Prüfung den getrennten synthetischen Bestand verwenden. Dort lassen sich Zurückholen, Verzweigung und Jobsperre erproben. Reale iPadOS-Prüfungen werden im Integrationsnachweis gesondert geführt.
 
 Ab Prüfbuild 0.3.18 siehst du die Auswahl im Fenster unter **Verwandte Bilder**. Pfeiltasten wechseln die markierte Schaltfläche, Enter öffnet das Bild. Im Bildvollbild bleibt die Auswahleinblendung sichtbar. Verwende dort **Abbrechen**, wenn der Browser Esc zum Verlassen des Vollbilds verwendet.
+
+Ab 0.3.19 im Bildvollbild nach dem letzten Kind mit **→** auf **Abbrechen** wechseln. **Enter** schließt die Auswahl bei weiter aktivem Vollbild. **←** führt zum letzten Kind zurück.

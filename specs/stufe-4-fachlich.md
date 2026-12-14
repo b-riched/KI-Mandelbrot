@@ -281,3 +281,5 @@ E49 zeigt die jüngste aktive Veröffentlichung bei eindeutiger Reihenfolge des 
 Im Fenster markiert die Tastaturauswahl die vorhandene Kindbildschaltfläche und zeigt ihre Position im Bereich Verwandte Bilder. Die Schaltflächen bleiben per Maus bedienbar. Im nativen Bildvollbild bleiben Verzweigungshinweis und Auswahleinblendung verfügbar. Beim Wechsel des Vollbildzustands endet eine laufende Auswahl.
 
 Für Esc gilt weiterhin der Sollablauf aus E61.1. Wenn der Browser Esc für das native Vollbild verbraucht, kann die Anwendung den Austritt nicht verhindern. Die Auswahl wird beim Austritt zurückgesetzt. Als browserübergreifende Alternative steht die Schaltfläche Abbrechen zur Verfügung. Erneutes K als Tastaturabbruch im Vollbild ist eine Option zur Entscheidung der Projektleitung.
+
+Die Projektleitung hat für das native Bildvollbild den Eintrag **Abbrechen** am Ende der Kindbildauswahl gewählt. Rechts nach dem letzten Kind markiert **Abbrechen**. Links führt von dort zum letzten Kind. Enter auf **Abbrechen** schließt nur die Auswahl. Im Fenster bleibt das bisherige zyklische Wechseln zwischen den Kindbildschaltflächen erhalten.

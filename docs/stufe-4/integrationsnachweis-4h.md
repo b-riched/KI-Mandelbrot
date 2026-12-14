@@ -128,3 +128,11 @@ Die Projektleitung meldete für 0.3.17 (PR #21) LP01–LP18 und LP20–LP22 als 
 20 Frontendtests, TypeScript und Vite bestanden. Edge und Playwright-Firefox prüften am installierten Wheel die Dreifachverzweigung nach Entfernen eines Zwischenbildes, Markierung im Fensterbetrieb, Pfeiltasten und Enter, Verzweigungshinweis und Auswahl im Vollbild sowie die Tastatur aus der abgedockten Konsole. Die vorherige Zweifachprobe für 0.3.17 bleibt im vorigen Abschnitt dokumentiert. Bei simuliertem Esc blieb Edge im Vollbild, Firefox beendete es. In beiden Browsern wurde die Auswahl geschlossen. In Edge wurde zusätzlich ein Vollbildaustritt bei aktiver Auswahl per Fullscreen-API ausgelöst und das Zurücksetzen bestätigt. Die automatisierte Edge-Probe ersetzt die persönliche Prüfung mit physischer Esc-Taste nicht.
 
 LP19 bleibt für die browserübergreifende Esc-Priorisierung offen. Der native Browser kann Esc vor der Webseite verarbeiten. Zur Entscheidung steht als Tastaturalternative, im Vollbild erneut K zum Abbrechen zu verwenden. Die sichtbare Schaltfläche Abbrechen ist bereits vorhanden. Eine vollständige Regression war nicht Teil des Nachauftrags.
+
+## Tastaturabbruch im Prüfbuild 0.3.19
+
+Die Projektleitung hat Abbrechen als letzten Eintrag der Vollbildauswahl gewählt. Edge und Playwright-Firefox bestätigten den Wechsel vom letzten Kind zu Abbrechen, den Rückweg nach links und den Abbruch mit Enter bei weiter aktivem nativem Vollbild. Dieselben Browserläufe prüften die Auswahl im Fenster und die abgedockte Konsole. Der native Esc-Austritt bleibt browserabhängig. TypeScript und der Vite-Build bestanden.
+
+Wheel: ki_mandelbrot-0.3.19-py3-none-any.whl
+SHA-256: 8a4f43d5109ccb61befeff421c1a9bc5b0160162ebfaee2f59e53419cfd4538b
+Programm- und Buildcommit: dba3005abef35a3bf1d47499dd020f3b77b620ea
