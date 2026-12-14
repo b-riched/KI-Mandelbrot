@@ -48,12 +48,15 @@ export class Kindwahl {
     if (!this.aktiv) return false;
     if (key === 'escape') this.schliesse();
     else if (key === 'enter') {
-      const name = this.auswahl[this.index].name;
+      const name = this.auswahl[this.index]?.name;
       this.schliesse();
-      this.oeffne(name);
+      if (name !== undefined) this.oeffne(name);
     } else if (key === 'arrowleft' || key === 'arrowright') {
       const anzahl = this.auswahl.length;
-      this.index = (this.index + (key === 'arrowleft' ? -1 : 1) + anzahl) % anzahl;
+      const schritt = key === 'arrowleft' ? -1 : 1;
+      this.index = document.fullscreenElement
+        ? Math.max(0, Math.min(anzahl, this.index + schritt))
+        : (this.index + schritt + anzahl) % anzahl;
       this.beschrifte();
     } else return false;
     return true;
@@ -64,12 +67,20 @@ export class Kindwahl {
     window.clearTimeout(this.zeitgeber);
     this.auswahl = [];
     this.fenster.hidden = this.aktionen.hidden = true;
+    el('kind-abbrechen').removeAttribute('aria-current');
     this.markiere();
     if (warAktiv) this.aktivGeaendert(false);
   }
 
   private beschrifte(): void {
-    const name = this.auswahl[this.index].name;
+    const name = this.auswahl[this.index]?.name;
+    const abbrechen = el('kind-abbrechen');
+    if (name === undefined) {
+      abbrechen.setAttribute('aria-current', 'true');
+      this.text.textContent = 'Abbrechen · Enter';
+      return;
+    }
+    abbrechen.removeAttribute('aria-current');
     const meldung = `Kind ${this.index + 1} von ${this.auswahl.length} · ${name}`;
     if (document.fullscreenElement) this.text.textContent = meldung;
     else this.markiere(name, meldung);
