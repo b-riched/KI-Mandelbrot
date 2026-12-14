@@ -84,6 +84,9 @@ export class Jobkonsole {
       const z = raster(`${r.b}x${r.h}`);
       const e: Entwurf = { mitte_x: d.mitte_x, mitte_y: d.mitte_y, breite: d.breite, raster: z,
         kind: d.kind, elternbild: d.kind ? d.elternbild as string : undefined,
+        quellbild: typeof d.quellbild === 'string' && d.quellbild.length <= 255 ? d.quellbild : undefined,
+        quellgeometrie: typeof d.quellgeometrie === 'string' && d.quellgeometrie.length <= 4000
+          ? d.quellgeometrie : undefined,
         zoom: typeof d.zoom === 'string' && d.zoom.length <= 64 ? d.zoom : undefined };
       const p = object(w.parameter);
       const auswahl = Object.fromEntries(parameter.map(k => [k,
@@ -102,6 +105,19 @@ export class Jobkonsole {
   setzeBilder(namen: string[]): void {
     this.verfuegbareBilder = new Set(namen.map(n => n.toLowerCase()));
     this.zeigeEntwurf();
+  }
+
+  pruefeEntwurfsquelle(geometrien: ReadonlyMap<string, string | undefined>,
+                       alteGeometrien: ReadonlyMap<string, string | undefined>): void {
+    const e = this.entwurf;
+    const name = e?.quellbild ?? e?.elternbild;
+    if (!e || !name) return;
+    const vorher = e.quellgeometrie ?? alteGeometrien.get(name);
+    if (vorher === undefined || vorher === geometrien.get(name)) return;
+    this.entwurf = undefined;
+    this.uebernahmeNr++;
+    this.zeigeEntwurf();
+    this.meldung.textContent = 'Bildgeometrie hat sich geändert. Bitte den Ausschnitt erneut wählen.';
   }
 
   setzeRaster(wert: string, fest: boolean): void {
@@ -194,6 +210,7 @@ export class Jobkonsole {
         mitte_x: daten.mitte_x, mitte_y: daten.mitte_y, breite: daten.breite, groesse: daten.groesse,
       });
       if (!daten.name) daten.name = await this.nameFuer(p, e);
+      if (this.entwurf !== e || !this.elternSicher(e)) return;
       delete this.meldung.dataset.meldung;
       this.meldung.textContent = `Plane ${daten.name} …`;
       const job = await api<{ name: string; warnung?: string }>('/api/jobs', daten);

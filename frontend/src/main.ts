@@ -104,7 +104,9 @@ document.addEventListener('visibilitychange', () => {
 element('entwurf-uebernehmen').addEventListener('click', () => {
   const entwurf = bildansicht.entwurf();
   if (!entwurf) return;
-  void konsole.uebernehme({ ...entwurf, elternbild: entwurf.kind ? modell.geoeffnet?.name : undefined }, serieZiel.value);
+  const quelle = modell.geoeffnet;
+  void konsole.uebernehme({ ...entwurf, elternbild: entwurf.kind ? quelle?.name : undefined,
+    quellbild: quelle?.name, quellgeometrie: JSON.stringify(quelle?.geometrie) }, serieZiel.value);
 });
 
 function text(tag: 'p' | 'h3' | 'span' | 'strong' | 'time', inhalt: string) {
@@ -343,6 +345,12 @@ async function aktualisiere(): Promise<void> {
     if (neuerStand !== stand || (gespeichert && !teilsicht)) {
       const bilder: Ergebnis[] = JSON.parse(neuerStand);
       if (!Array.isArray(bilder)) throw new Error();
+      if (!teilsicht) {
+        const geometrien = (liste: Ergebnis[]) => new Map(liste
+          .filter(bild => bild.metadatenstatus === 'regulär')
+          .map(bild => [bild.name, JSON.stringify(bild.geometrie)]));
+        konsole.pruefeEntwurfsquelle(geometrien(bilder), geometrien(modell.bilder));
+      }
       modell.aktualisiere(bilder);
       konsole.setzeBilder(modell.bilder.filter(b => b.metadatenstatus === 'regulär').map(b => b.name));
       if (gespeichert && !teilsicht) {

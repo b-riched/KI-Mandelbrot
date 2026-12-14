@@ -33,6 +33,8 @@ export class Bildansicht {
   private readonly breite = el<HTMLInputElement>('breite');
   private img?: HTMLImageElement;
   private angezeigtesBild?: string;
+  private angezeigteGeometrie?: string;
+  private bildAbrufFehlgeschlagen = false;
   private geometrie?: Geometrie;
   private auswahl?: Bereich;
   private referenz?: Bereich;
@@ -198,6 +200,7 @@ export class Bildansicht {
 
   schliesse(): void {
     this.angezeigtesBild = undefined;
+    this.angezeigteGeometrie = undefined;
     this.img?.remove();
     this.img = undefined;
     this.bildAnfrage?.abort();
@@ -215,9 +218,13 @@ export class Bildansicht {
   }
 
   oeffne(name: string, basis: string, wiederherstellen?: Bildzustand, geometrie?: unknown): void {
-    if (this.angezeigtesBild === basis && !wiederherstellen) return;
+    const geometrieStand = JSON.stringify(geometrie);
+    if (this.angezeigtesBild === basis && this.angezeigteGeometrie === geometrieStand &&
+        !this.bildAbrufFehlgeschlagen && !wiederherstellen) return;
     const bildwechsel = this.angezeigtesBild !== undefined && this.angezeigtesBild !== basis;
     this.angezeigtesBild = basis;
+    this.angezeigteGeometrie = geometrieStand;
+    this.bildAbrufFehlgeschlagen = false;
     this.img?.remove();
     this.bildAnfrage?.abort();
     this.validierung?.abort();
@@ -253,7 +260,7 @@ export class Bildansicht {
     const controller = new AbortController();
     this.bildAnfrage = controller;
     img.addEventListener('load', () => {
-      if (this.img !== img) return;
+      if (this.img !== img || controller.signal.aborted) return;
       this.bildmeldung.textContent = '';
       this.canvas.hidden = false;
       el<HTMLFieldSetElement>('ansicht-bedienung').disabled = false;
@@ -264,7 +271,7 @@ export class Bildansicht {
         this.zeichnen();
       }
       void this.metadaten(basis, controller.signal, geometrie).then((g) => {
-        if (this.img !== img) return;
+        if (this.img !== img || controller.signal.aborted) return;
         if (g.raster.b !== img.naturalWidth || g.raster.h !== img.naturalHeight) throw new Error();
         this.geometrie = g;
         if (!this.format.value && this.modus.value === 'kind') {
@@ -276,13 +283,15 @@ export class Bildansicht {
         this.numerisch();
       }).catch((fehler: unknown) => {
         if (this.img === img && !controller.signal.aborted) {
+          this.bildAbrufFehlgeschlagen = true;
           this.rahmenmeldung.textContent = fehler instanceof RangeError ? fehler.message
             : 'Bildgeometrie fehlt oder passt nicht zum Original.';
         }
       });
     });
     img.addEventListener('error', () => {
-      if (this.img !== img) return;
+      if (this.img !== img || controller.signal.aborted) return;
+      this.bildAbrufFehlgeschlagen = true;
       this.bildmeldung.dataset.meldung = 'fehler';
       this.bildmeldung.textContent = 'Das Original-PNG ist nicht verfügbar oder kann nicht dekodiert werden.';
     });

@@ -10,6 +10,8 @@ export interface Entwurf {
   kind: boolean;
   zoom?: string;
   elternbild?: string;
+  quellbild?: string;
+  quellgeometrie?: string;
 }
 
 export const parameter = ['name', 'groesse', 'abbruchgrenze', 'palette', 'schwelle',
