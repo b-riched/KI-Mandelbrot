@@ -12,6 +12,7 @@ export interface Ergebnis {
   elternbild?: string | null;
   navigation_elternbild?: string | null;
   entfernte_vorfahren?: string[];
+  geometrie?: unknown;
 }
 
 export function id(bild: Ergebnis): string {

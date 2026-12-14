@@ -292,7 +292,7 @@ export class Jobkonsole {
 
   private async poll(): Promise<void> {
     await this.aktualisiere();
-    window.setTimeout(() => void this.poll(), 2000 * 2 ** this.loeckchen);
+    window.setTimeout(() => void this.poll(), 5000 * 2 ** this.loeckchen);
   }
 
   private zeigeJobs(): void {
