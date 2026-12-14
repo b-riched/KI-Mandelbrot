@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Galerieantworten } from './galerieantwort.ts';
-import type { Ergebnis } from './galerie.ts';
+import { Galerieantworten } from '../src/galerieantwort.ts';
+import type { Ergebnis } from '../src/galerie.ts';
 
 function bild(stand: string): Ergebnis {
   return { name: 'Probe', serie: null, zeitpunkt: null, metadatenstatus: 'regulär', geometrie: stand };
