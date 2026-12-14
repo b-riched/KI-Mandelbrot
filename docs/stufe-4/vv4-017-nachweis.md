@@ -65,3 +65,7 @@ Die Produktivinstallation wurde nicht verändert. Die Behandlung
 inkompatibler Ergebnisdaten, Datenformatversionierung,
 erweiterte Datenkonsistenzprüfung und anwendergesteuerte Migration
 gehören weiterhin zur Planung von Stufe 5.
+
+## Abschluss
+
+Die [unabhängige Ergänzungsprüfung](vv-ergaenzungspruefung-044.md) bestätigte alle Prüfpunkte VP30–VP40. Die Projektleitung gab PR #23 und die reguläre Veröffentlichung frei. Die Repo-Fassung des Berichts enthält anstelle eines privaten Bibliothekslinks den versionierten Ergänzungsnachweis zu 0.4.3. Das unabhängige Original bleibt erhalten. Der geprüfte Programm- und Wheel-Stand wurde für die Veröffentlichung übernommen.
