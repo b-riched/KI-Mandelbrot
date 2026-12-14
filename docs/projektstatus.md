@@ -127,3 +127,7 @@ Im Prüfprofil mit SMB-Installation und SMB-Daten sank die mediane warme Metadat
 Die Abnahme von Stufe 4 bleibt unverändert. Datenträgersicherheit (K08), SMB-Integration (E22), Galerieperformance (D20), Großbilddarstellung (D21) und Interaktionsperformance (D22) bleiben offen. [Entwicklungs- und Performance-Nachweis](stufe-4/performance-nachweis-001.md)
 
 [Pre-Release 0.4.1](https://github.com/b-riched/KI-Mandelbrot/releases/tag/v0.4.1) · [PowerShell-Anleitung zur kontrollierten Aktualisierung und zum Rückfall](stufe-4/aktualisierung-041.md)
+
+## MandelManager 0.4.2 – Prüfbuild für Performance-Korrektur 002
+
+Die nachträgliche unabhängige Prüfung zu 0.4.1 bestätigte die Buildidentität und fand veraltete Bildgeometrie (VV4-015) sowie einen temporären Abruffehler nach Papierkorbaktion (VV4-016). Beide Fälle wurden in 0.4.1 reproduziert und mit 0.4.2 gezielt nachgeprüft. Die von der Projektleitung bestätigte flüssige produktive Bedienung bleibt der Ausgangspunkt. Die unabhängige Ergänzungsprüfung und die reguläre Freigabe stehen aus. [Korrektur- und Regressionsnachweis](stufe-4/performance-nachweis-002.md)
