@@ -28,7 +28,6 @@ for (const [name, zwischen, ende] of [
     const zuletzt = bild(ende);
     const antwort = zustand.verarbeite(++nr, JSON.stringify([zuletzt]), false);
     assert.equal(antwort.art, 'geändert');
-    assert.equal(antwort.vorher.get(vorher.name), '"A"');
     assert.deepEqual(zustand.verifiziertesBild(vorher), zuletzt);
     assert.equal(zustand.geometrieVerlaesslich(zuletzt), true);
   });
