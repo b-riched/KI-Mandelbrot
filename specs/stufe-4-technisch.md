@@ -285,3 +285,5 @@ Abschlussregression und offenen Sondernachweise zu.
 ## Reversible Ergebnisverwaltung und Kindbildauswahl
 
 Das technische Konzept beschreibt die synchrone Bestandsänderung, die getrennte Berechnungs- und Navigationsgenealogie, die Aktualisierung mehrerer Clients und die Behandlung unterbrochener Operationen. [Konzept E60a/E61](../docs/stufe-4/ergaenzung-4h-e60a-e61.md)
+
+E61.1 und E61.2 verwenden weiterhin die native Fullscreen-API. Empfangene Esc-Ereignisse werden während der Auswahl im Capture-Handler verarbeitet. Auch wenn der Browser den Austritt selbst auslöst, setzt fullscreenchange den Auswahlzustand zurück und meldet das Ende an die abgedockte Konsole. Die Fensterauswahl verwendet aria-current an der bestehenden genealogischen Schaltfläche. Keyboard Lock wäre von Browser, Berechtigungen und sicherem Kontext abhängig. [Fullscreen API](https://developer.mozilla.org/en-US/docs/Web/API/Fullscreen_API/Guide)

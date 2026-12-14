@@ -114,3 +114,17 @@ E60a und E61 wurden auf dem separaten Branch `stufe-4-e60a-e61` integriert. Für
 - Der Auftrag begrenzt die Regression auf die Auswirkungen von E60a/E61. Offen sind die unabhängige Prüfung auf diesem Stand, die persönliche Prüfung auf realem iPadOS, der neue Tastaturpfad an der abgedockten Konsole im Browser sowie gesonderte Ausfall-, SMB- und produktive Pfadprüfungen. Die laufende V&V auf 0.3.16 bleibt ein eigener Nachweis.
 
 [Technik und Änderungsauswirkungen](ergaenzung-4h-e60a-e61.md) · [Prüfplan AP55–AP85](pruefplan-4h.md)
+
+## Persönliche Begutachtung 0.3.17 und gezielte Nachprüfung 0.3.18
+
+Die Projektleitung meldete für 0.3.17 (PR #21) LP01–LP18 und LP20–LP22 als bestanden. LP19 scheiterte, weil das erste Esc das native Bildvollbild verließ und das zweite Esc die Auswahl schloss. Die persönliche Bedienbegutachtung von E60a ist vollständig bestätigt. Ihr Prüfgegenstand wurde in 0.3.18 nicht verändert.
+
+| Nachweis | Stand |
+|---|---|
+| Programm- und Buildstand | `3312f5ecf7616f84204efb956bc14b7bdb2baa37` |
+| Wheel | `ki_mandelbrot-0.3.18-py3-none-any.whl` |
+| SHA-256 | `a187fb7255fdaf5041b81559ead3be83a8990c020458ac7fa966635912a54254` |
+
+20 Frontendtests, TypeScript und Vite bestanden. Edge und Playwright-Firefox prüften am installierten Wheel die Dreifachverzweigung nach Entfernen eines Zwischenbildes, Markierung im Fensterbetrieb, Pfeiltasten und Enter, Verzweigungshinweis und Auswahl im Vollbild sowie die Tastatur aus der abgedockten Konsole. Die vorherige Zweifachprobe für 0.3.17 bleibt im vorigen Abschnitt dokumentiert. Bei simuliertem Esc blieb Edge im Vollbild, Firefox beendete es. In beiden Browsern wurde die Auswahl geschlossen. In Edge wurde zusätzlich ein Vollbildaustritt bei aktiver Auswahl per Fullscreen-API ausgelöst und das Zurücksetzen bestätigt. Die automatisierte Edge-Probe ersetzt die persönliche Prüfung mit physischer Esc-Taste nicht.
+
+LP19 bleibt für die browserübergreifende Esc-Priorisierung offen. Der native Browser kann Esc vor der Webseite verarbeiten. Zur Entscheidung steht als Tastaturalternative, im Vollbild erneut K zum Abbrechen zu verwenden. Die sichtbare Schaltfläche Abbrechen ist bereits vorhanden. Eine vollständige Regression war nicht Teil des Nachauftrags.

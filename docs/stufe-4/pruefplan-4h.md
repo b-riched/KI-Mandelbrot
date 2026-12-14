@@ -50,3 +50,5 @@ betroffenen Nachweise und ordnet sie dem endgültigen Release-Stand zu.
 | AP84–AP85 | Gezielte Integration, Schutzgrenzen, Datenschutz und Buildidentität |
 
 Der Entwicklerumfang folgt der Auswirkung der beiden Änderungen. Die laufende unabhängige Prüfung zu 0.3.16 liefert weiterhin Nachweise im bisherigen Umfang. Für den vorgesehenen Release benötigt die V&V ergänzende Nachweise für die geänderten Funktionen.
+
+Für E61.1 und E61.2 werden LP19 und AP77–AP83 anhand des Prüfstands 0.3.18 gezielt erneut betrachtet. Beim Esc-Test sind von der Webseite verarbeitete Tastaturereignisse und der native Vollbildaustritt des Browsers gesondert zu prüfen. Die persönlichen E60a-Ergebnisse von 0.3.17 bleiben gültig.

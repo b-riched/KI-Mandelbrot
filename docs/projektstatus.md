@@ -107,3 +107,5 @@ abschließende Freigabe.
 ## Ergänzung 4-H um E60a und E61
 
 Prüfbuild 0.3.17 enthält den Papierkorb und die genealogische Kindbildauswahl auf einem eigenen Entwicklungsbranch. Die unabhängige Prüfung 0.3.16 läuft auf ihrer bisherigen Grundlage. [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md#ergaenzungspruefstand-0317)
+
+Die persönliche Begutachtung von 0.3.17 bestätigte E60a. LP19 zu Esc im nativen Bildvollbild blieb offen. Prüfbuild 0.3.18 aktualisiert E61 und liegt zur gezielten Nachprüfung in PR #21.

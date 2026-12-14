@@ -275,3 +275,9 @@ Die Galerie zeigt vor der Bestätigung an, welches Ergebnis in den Papierkorb ge
 Die Berechnungsherkunft bleibt erhalten. Die Navigation überspringt entfernte Vorfahren bis zum nächsten verfügbaren Vorfahren und kennzeichnet die übersprungenen Bilder. Die Kindnavigation verwendet dieselben Beziehungen in Gegenrichtung. Referenzrahmen verwenden die tatsächlichen Geometrien beider verfügbaren Bilder. Serien behalten ihre Rasterbindung und Lücken bleiben erhalten.
 
 E49 zeigt die jüngste aktive Veröffentlichung bei eindeutiger Reihenfolge des Gesamtbestands. Die Wiederherstellung behält die ursprüngliche Veröffentlichungsnummer. K zeigt bei mehreren navigierbaren Kindern eine Auswahl mit Name und Position, öffnet ein einzelnes Kind direkt oder meldet, dass kein Kind verfügbar ist. Pfeiltasten wechseln, Enter öffnet und Esc schließt die Auswahl vor den sonstigen Tastaturfunktionen. Im Vollbild weist die Anzeige kurz auf Verzweigungen hin.
+
+### E61.1 und E61.2 – Auswahl im Fenster und im Bildvollbild
+
+Im Fenster markiert die Tastaturauswahl die vorhandene Kindbildschaltfläche und zeigt ihre Position im Bereich Verwandte Bilder. Die Schaltflächen bleiben per Maus bedienbar. Im nativen Bildvollbild bleiben Verzweigungshinweis und Auswahleinblendung verfügbar. Beim Wechsel des Vollbildzustands endet eine laufende Auswahl.
+
+Für Esc gilt weiterhin der Sollablauf aus E61.1. Wenn der Browser Esc für das native Vollbild verbraucht, kann die Anwendung den Austritt nicht verhindern. Die Auswahl wird beim Austritt zurückgesetzt. Als browserübergreifende Alternative steht die Schaltfläche Abbrechen zur Verfügung. Erneutes K als Tastaturabbruch im Vollbild ist eine Option zur Entscheidung der Projektleitung.
