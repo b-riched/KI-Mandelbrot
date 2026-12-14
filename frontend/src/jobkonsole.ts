@@ -1,5 +1,6 @@
 import { arbeiterText, jobdaten, parameter, raster, revisionsdaten } from './jobmodell.ts';
 import type { Entwurf, Job, Lebenszeichen, Parameter } from './jobmodell.ts';
+import type { Geometrien } from './galerieantwort.ts';
 import { rasterwahl } from './rasterwahl.ts';
 import { element as el } from './dom.ts';
 import { dezimalanzeige } from './geometrie.ts';
@@ -41,6 +42,8 @@ export class Jobkonsole {
   private jobs: Job[] = [];
   private ausgeblendeteJobs = new Set<string>();
   private verfuegbareBilder = new Set<string>();
+  private teilGeometrien?: Geometrien;
+  private vollGeometrien: Geometrien = new Map();
   private lesbar = false;
   private ladung?: Promise<void>;
   private schreibend = false;
@@ -107,17 +110,26 @@ export class Jobkonsole {
     this.zeigeEntwurf();
   }
 
-  pruefeEntwurfsquelle(geometrien: ReadonlyMap<string, string | undefined>,
-                       alteGeometrien: ReadonlyMap<string, string | undefined>): void {
+  pruefeEntwurfsquelle(geometrien: Geometrien, alteGeometrien: Geometrien, teilsicht: boolean): void {
+    this.teilGeometrien = teilsicht ? geometrien : undefined;
+    if (teilsicht) {
+      this.zeigeEntwurf();
+      return;
+    }
+    this.vollGeometrien = geometrien;
     const e = this.entwurf;
     const name = e?.quellbild ?? e?.elternbild;
-    if (!e || !name) return;
-    const vorher = e.quellgeometrie ?? alteGeometrien.get(name);
-    if (vorher === undefined || vorher === geometrien.get(name)) return;
-    this.entwurf = undefined;
-    this.uebernahmeNr++;
+    if (e && name) {
+      const vorher = e.quellgeometrie ?? alteGeometrien.get(name);
+      if (!geometrien.has(name) || vorher !== undefined && vorher !== geometrien.get(name)) {
+        this.entwurf = undefined;
+        this.uebernahmeNr++;
+        this.meldung.textContent = geometrien.has(name)
+          ? 'Bildgeometrie hat sich geändert. Bitte den Ausschnitt erneut wählen.'
+          : 'Das Ausgangsbild ist nicht mehr verfügbar. Bitte den Ausschnitt erneut wählen.';
+      }
+    }
     this.zeigeEntwurf();
-    this.meldung.textContent = 'Bildgeometrie hat sich geändert. Bitte den Ausschnitt erneut wählen.';
   }
 
   setzeRaster(wert: string, fest: boolean): void {
@@ -165,6 +177,13 @@ export class Jobkonsole {
   }
 
   private elternSicher(e: Entwurf): boolean {
+    const name = e.quellbild ?? e.elternbild;
+    const teil = this.teilGeometrien;
+    if (teil && name) {
+      const stand = this.vollGeometrien.get(name);
+      if (!this.vollGeometrien.has(name) || !teil.has(name) || teil.get(name) !== stand ||
+          e.quellgeometrie !== undefined && e.quellgeometrie !== stand) return false;
+    }
     return !e.kind || !!e.elternbild && this.verfuegbareBilder.has(e.elternbild.toLowerCase());
   }
 

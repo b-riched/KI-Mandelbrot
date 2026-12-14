@@ -11,9 +11,11 @@ import { fensterverwaltung, starteKonsolenfenster } from './fenster.ts';
 import { dezimalanzeige } from './geometrie.ts';
 import { ergebnisverwaltung } from './ergebnisverwaltung.ts';
 import { Kindwahl } from './kindwahl.ts';
+import { Galerieantworten } from './galerieantwort.ts';
 
 function starteBild(): void {
 const modell = new Galerie();
+const galerieantworten = new Galerieantworten();
 const konsolenwurzel = document.querySelector<HTMLElement>('.konsole')!;
 setzeKonsolenwurzel(konsolenwurzel);
 const filter = () => element<HTMLSelectElement>('serie');
@@ -123,8 +125,9 @@ function zeigeAuswahl(): void {
   const bild = modell.gewaehlt;
   auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
   verwaltung.setzeAuswahl();
-  bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär' && bild.name !== modell.geoeffnet?.name
-    ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined, bild?.geometrie);
+  const referenz = bild && galerieantworten.verifiziertesBild(bild);
+  bildansicht.waehleReferenz(referenz && referenz.name !== modell.geoeffnet?.name
+    ? `/api/ergebnisse/${encodeURIComponent(referenz.name)}` : undefined, referenz?.geometrie);
   for (const { karte } of karten.values()) {
     karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
     karte.classList.toggle('angezeigt', Boolean(modell.geoeffnet && karte.dataset.id === id(modell.geoeffnet)));
@@ -272,13 +275,16 @@ function zeigeGalerie(aktuelleAuswahl = filter().value): void {
 }
 
 function oeffneBild(): void {
-  const bild = modell.oeffneAuswahl();
+  const auswahl = modell.gewaehlt;
+  const bild = auswahl && galerieantworten.verifiziertesBild(auswahl);
   if (!bild) return;
+  modell.geoeffnet = bild;
   zeigeBild(bild);
 }
 
 function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
   kindwahl.schliesse();
+  bildansicht.setzeGeometrieVertrauen(galerieantworten.geometrieVerlaesslich(bild));
   bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen, bild.geometrie);
   if (wiederherstellen) void setzeSerie(wiederherstellen.serie ?? jobSerie.value);
   else if (!jobSerie.value) void setzeSerie(bild.serie ?? '');
@@ -288,7 +294,10 @@ function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
 }
 
 async function oeffneNamen(name: string): Promise<void> {
-  const finde = () => modell.bilder.find(b => b.name === name && b.metadatenstatus === 'regulär');
+  const finde = () => {
+    const bild = modell.bilder.find(b => b.name === name && b.metadatenstatus === 'regulär');
+    return bild && galerieantworten.verifiziertesBild(bild);
+  };
   if (!finde()) await abfragen();
   const bild = finde();
   if (bild) {
@@ -333,8 +342,9 @@ function zeigeGenealogie(): void {
   kindwahl.abgleichen(kinder);
 }
 
-let stand: string | undefined;
+let galerieAnfrage = 0;
 async function aktualisiere(): Promise<void> {
+  const anfrage = ++galerieAnfrage;
   const abbrechen = new AbortController();
   const frist = window.setTimeout(() => abbrechen.abort(), 10000);
   try {
@@ -342,17 +352,14 @@ async function aktualisiere(): Promise<void> {
     if (!antwort.ok) throw new Error();
     const teilsicht = antwort.headers.get('X-Ergebnis-Teilsicht') === 'ja';
     const neuerStand = await antwort.text();
-    if (neuerStand !== stand || (gespeichert && !teilsicht)) {
-      const bilder: Ergebnis[] = JSON.parse(neuerStand);
-      if (!Array.isArray(bilder)) throw new Error();
-      if (!teilsicht) {
-        const geometrien = (liste: Ergebnis[]) => new Map(liste
-          .filter(bild => bild.metadatenstatus === 'regulär')
-          .map(bild => [bild.name, JSON.stringify(bild.geometrie)]));
-        konsole.pruefeEntwurfsquelle(geometrien(bilder), geometrien(modell.bilder));
-      }
+    if (anfrage !== galerieAnfrage || abbrechen.signal.aborted) return;
+    const sicht = galerieantworten.verarbeite(anfrage, neuerStand, teilsicht);
+    if (sicht.art === 'überholt') return;
+    if (sicht.art === 'geändert') {
+      const { bilder } = sicht;
+      konsole.pruefeEntwurfsquelle(sicht.aktuell, sicht.vorher, teilsicht);
       modell.aktualisiere(bilder);
-      konsole.setzeBilder(modell.bilder.filter(b => b.metadatenstatus === 'regulär').map(b => b.name));
+      if (!teilsicht) konsole.setzeBilder([...sicht.aktuell.keys()]);
       if (gespeichert && !teilsicht) {
         const s = gespeichert;
         gespeichert = undefined;
@@ -382,14 +389,17 @@ async function aktualisiere(): Promise<void> {
         zeigeGalerie();
         zeigeGenealogie();
       }
-      stand = neuerStand;
+      bildansicht.setzeGeometrieVertrauen(!!modell.geoeffnet &&
+        galerieantworten.geometrieVerlaesslich(modell.geoeffnet));
     }
     const meldung = teilsicht
       ? 'Teilsicht · Der Ergebnisbestand ist nicht vollständig lesbar.'
       : `${modell.bilder.length} ${modell.bilder.length === 1 ? 'Ergebnis' : 'Ergebnisse'}`;
     if (status.textContent !== meldung) status.textContent = meldung;
   } catch {
-    status.textContent = 'Galerie konnte nicht aktualisiert werden. Der letzte Stand bleibt sichtbar.';
+    if (anfrage === galerieAnfrage) {
+      status.textContent = 'Galerie konnte nicht aktualisiert werden. Der letzte Stand bleibt sichtbar.';
+    }
   } finally {
     window.clearTimeout(frist);
   }

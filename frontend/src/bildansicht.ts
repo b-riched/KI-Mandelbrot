@@ -35,6 +35,7 @@ export class Bildansicht {
   private angezeigtesBild?: string;
   private angezeigteGeometrie?: string;
   private bildAbrufFehlgeschlagen = false;
+  private geometrieVerlaesslich = true;
   private geometrie?: Geometrie;
   private auswahl?: Bereich;
   private referenz?: Bereich;
@@ -189,13 +190,19 @@ export class Bildansicht {
   }
 
   entwurf() {
-    if (!this.geometrie || !this.auswahl) return;
+    if (!this.geometrieVerlaesslich || !this.geometrie || !this.auswahl) return;
     const kind = this.modus.value === 'kind';
     if (kind && !schneidet(this.auswahl, this.geometrie.mitte)) return;
     return { mitte_x: dezimalpunkt(this.x.value), mitte_y: dezimalpunkt(this.y.value),
       breite: dezimalpunkt(this.breite.value),
       raster: this.zielraster(), kind,
       zoom: kind ? this.geometrie.mitte.b.durch(this.auswahl.b).text(5) : undefined };
+  }
+
+  setzeGeometrieVertrauen(verlaesslich: boolean): void {
+    if (verlaesslich === this.geometrieVerlaesslich) return;
+    this.geometrieVerlaesslich = verlaesslich;
+    this.aktionen();
   }
 
   schliesse(): void {
