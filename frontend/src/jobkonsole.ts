@@ -1,5 +1,7 @@
 import { arbeiterText, jobdaten, parameter, raster, revisionsdaten } from './jobmodell.ts';
 import type { Entwurf, Job, Lebenszeichen, Parameter } from './jobmodell.ts';
+import type { Geometrien } from './galerieantwort.ts';
+import { entwurfsquellenfehler } from './entwurfsquelle.ts';
 import { rasterwahl } from './rasterwahl.ts';
 import { element as el } from './dom.ts';
 import { dezimalanzeige } from './geometrie.ts';
@@ -40,7 +42,8 @@ export class Jobkonsole {
   private entwurf?: Entwurf;
   private jobs: Job[] = [];
   private ausgeblendeteJobs = new Set<string>();
-  private verfuegbareBilder = new Set<string>();
+  private teilGeometrien?: Geometrien;
+  private vollGeometrien?: Geometrien;
   private lesbar = false;
   private ladung?: Promise<void>;
   private schreibend = false;
@@ -77,13 +80,24 @@ export class Jobkonsole {
 
   stelleWiederHer(roh: unknown): void {
     const w = object(roh), d = object(w.entwurf), r = object(d.raster);
+    if (w.entwurf === undefined) return;
     if (typeof d.mitte_x !== 'string' || typeof d.mitte_y !== 'string'
         || typeof d.breite !== 'string' || typeof d.kind !== 'boolean'
-        || (d.kind && (typeof d.elternbild !== 'string' || d.elternbild.length > 255))) return;
+        || (d.quellbild !== undefined && (typeof d.quellbild !== 'string' || d.quellbild.length > 255))
+        || (d.quellgeometrie !== undefined &&
+          (typeof d.quellgeometrie !== 'string' || d.quellgeometrie.length > 4000))
+        || (!d.kind && d.elternbild !== undefined)
+        || (d.kind && (typeof d.elternbild !== 'string' || d.elternbild.length > 255))) {
+      this.meldung.textContent = 'Gespeicherter Jobentwurf ist ungültig. Bitte den Ausschnitt erneut wählen.';
+      return;
+    }
     try {
       const z = raster(`${r.b}x${r.h}`);
       const e: Entwurf = { mitte_x: d.mitte_x, mitte_y: d.mitte_y, breite: d.breite, raster: z,
         kind: d.kind, elternbild: d.kind ? d.elternbild as string : undefined,
+        quellbild: typeof d.quellbild === 'string' && d.quellbild.length <= 255 ? d.quellbild : undefined,
+        quellgeometrie: typeof d.quellgeometrie === 'string' && d.quellgeometrie.length <= 4000
+          ? d.quellgeometrie : undefined,
         zoom: typeof d.zoom === 'string' && d.zoom.length <= 64 ? d.zoom : undefined };
       const p = object(w.parameter);
       const auswahl = Object.fromEntries(parameter.map(k => [k,
@@ -96,11 +110,25 @@ export class Jobkonsole {
       this.herkunft.textContent = typeof w.herkunft === 'string' && w.herkunft.length <= 400
         ? w.herkunft : 'Wiederhergestellte lokale Eingaben.';
       this.zeigeEntwurf();
-    } catch { this.meldung.textContent = 'Gespeicherter Jobentwurf konnte nicht wiederhergestellt werden.'; }
+    } catch { this.meldung.textContent = 'Gespeicherter Jobentwurf ist ungültig. Bitte den Ausschnitt erneut wählen.'; }
   }
 
-  setzeBilder(namen: string[]): void {
-    this.verfuegbareBilder = new Set(namen.map(n => n.toLowerCase()));
+  pruefeEntwurfsquelle(geometrien: Geometrien, teilsicht: boolean): void {
+    this.teilGeometrien = teilsicht ? geometrien : undefined;
+    if (teilsicht) {
+      this.zeigeEntwurf();
+      return;
+    }
+    this.vollGeometrien = geometrien;
+    const e = this.entwurf;
+    if (e) {
+      const fehler = this.quellenfehler(e);
+      if (fehler) {
+        this.entwurf = undefined;
+        this.uebernahmeNr++;
+        this.meldung.textContent = fehler;
+      }
+    }
     this.zeigeEntwurf();
   }
 
@@ -148,18 +176,23 @@ export class Jobkonsole {
     if (kopiert.length) this.herkunft.textContent = `Vom Elternbild: ${kopiert.join(', ')}. Sonstige Werte: Standard.`;
   }
 
-  private elternSicher(e: Entwurf): boolean {
-    return !e.kind || !!e.elternbild && this.verfuegbareBilder.has(e.elternbild.toLowerCase());
+  private quellenfehler(e: Entwurf): string | undefined {
+    switch (entwurfsquellenfehler(e, this.vollGeometrien, this.teilGeometrien)) {
+      case 'kennung': return 'Geometriekennung fehlt oder ist ungültig. Bitte den Ausschnitt erneut wählen.';
+      case 'unbestätigt': return 'Die Ausgangsbildgeometrie ist noch nicht bestätigt. Bitte auf die vollständige Galerie warten und den Ausschnitt bei Bedarf erneut wählen.';
+      case 'fehlt': return 'Das Ausgangsbild ist nicht mehr verfügbar. Bitte den Ausschnitt erneut wählen.';
+      case 'abweichend': return 'Bildgeometrie hat sich geändert. Bitte den Ausschnitt erneut wählen.';
+    }
   }
 
   private zeigeEntwurf(): void {
     const e = this.entwurf;
-    const elternFehlt = e && !this.elternSicher(e);
-    el<HTMLFieldSetElement>('job-parameter').disabled = !e || this.schreibend || !!elternFehlt;
+    const fehler = e && this.quellenfehler(e);
+    el<HTMLFieldSetElement>('job-parameter').disabled = !e || this.schreibend || !!fehler;
     this.zusammenfassung.textContent = e
       ? `${e.kind ? 'Kindbild von ' + e.elternbild : 'Unabhängiger Ausschnitt'} · X: ${dezimalanzeige(e.mitte_x)} · Y: ${dezimalanzeige(e.mitte_y)} · Breite: ${dezimalanzeige(e.breite)}`
         + (e.zoom ? ' · Relativer Zoom × ' + e.zoom : '')
-        + (elternFehlt ? ' · Elternbild derzeit nicht verfügbar.' : '')
+        + (fehler ? ' · ' + fehler : '')
       : 'Noch kein Ausschnitt übernommen.';
   }
 
@@ -185,7 +218,7 @@ export class Jobkonsole {
 
   private async plane(): Promise<void> {
     const e = this.entwurf;
-    if (!e || !this.elternSicher(e) || this.schreibend) return;
+    if (!e || this.quellenfehler(e) || this.schreibend) return;
     const p = this.werte();
     let daten: ReturnType<typeof jobdaten>;
     try { daten = jobdaten(e, p); } catch (fehler) { this.zeigeFehler(fehler, false); return; }
@@ -194,6 +227,7 @@ export class Jobkonsole {
         mitte_x: daten.mitte_x, mitte_y: daten.mitte_y, breite: daten.breite, groesse: daten.groesse,
       });
       if (!daten.name) daten.name = await this.nameFuer(p, e);
+      if (this.entwurf !== e || this.quellenfehler(e)) return;
       delete this.meldung.dataset.meldung;
       this.meldung.textContent = `Plane ${daten.name} …`;
       const job = await api<{ name: string; warnung?: string }>('/api/jobs', daten);

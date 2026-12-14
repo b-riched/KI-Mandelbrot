@@ -127,3 +127,23 @@ Im Prüfprofil mit SMB-Installation und SMB-Daten sank die mediane warme Metadat
 Die Abnahme von Stufe 4 bleibt unverändert. Datenträgersicherheit (K08), SMB-Integration (E22), Galerieperformance (D20), Großbilddarstellung (D21) und Interaktionsperformance (D22) bleiben offen. [Entwicklungs- und Performance-Nachweis](stufe-4/performance-nachweis-001.md)
 
 [Pre-Release 0.4.1](https://github.com/b-riched/KI-Mandelbrot/releases/tag/v0.4.1) · [PowerShell-Anleitung zur kontrollierten Aktualisierung und zum Rückfall](stufe-4/aktualisierung-041.md)
+
+## MandelManager 0.4.2 – Prüfbuild für Performance-Korrektur 002
+
+Die nachträgliche unabhängige Prüfung zu 0.4.1 bestätigte die Buildidentität und fand veraltete Bildgeometrie (VV4-015) sowie einen temporären Abruffehler nach Papierkorbaktion (VV4-016). Beide Fälle wurden in 0.4.1 reproduziert und mit 0.4.2 gezielt nachgeprüft. Die von der Projektleitung bestätigte flüssige produktive Bedienung bleibt der Ausgangspunkt. Die unabhängige Ergänzungsprüfung und die reguläre Freigabe stehen aus. [Korrektur- und Regressionsnachweis](stufe-4/performance-nachweis-002.md)
+
+### Ergänzungsprüfbuild 0.4.3
+
+Die ursprünglichen Fehler zu veralteter Bildgeometrie (VV4-015) und Abruf nach Papierkorbaktion (VV4-016) wurden auf 0.4.2 unabhängig als behoben bestätigt. Ein offener P1-Folgefall beim Übergang von Teil- zu Vollsicht wurde auf 0.4.2 reproduziert und mit 0.4.3 gezielt korrigiert und nachgeprüft. Der bestehende PR #23 bleibt zur abschließenden unabhängigen Ergänzungsprüfung offen. [Ergänzungsnachweis mit Buildreferenzen](stufe-4/vv4-015-vollsicht-nachweis.md)
+
+### Ergänzungsprüfbuild 0.4.4
+
+Die unabhängig gemeldete Lücke bei wiederhergestellten Kindjobentwürfen ohne Geometriekennung (VV4-017) wurde korrigiert und gezielt geprüft. Die ursprünglichen Korrekturen zur Bildgeometrie (VV4-015) und zum Abruf nach Papierkorbaktion (VV4-016) wurden erneut bestätigt. Der bestehende PR #23 bleibt zur abschließenden unabhängigen Ergänzungsprüfung offen. [Regressions- und Buildnachweis](stufe-4/vv4-017-nachweis.md)
+
+### Abschluss der Performance-Korrektur mit 0.4.4
+
+Die Projektleitung hat die Integration und reguläre Veröffentlichung freigegeben. Die unabhängige Ergänzungsprüfung bestätigte die Buildidentität (VP30), den Versionswechsel und die Entwurfsprüfung (VP31–VP38), die bestehenden Fehlerkorrekturen (VP39) und den Erhalt der Leistung im Warmbetrieb (VP40). Veraltete Bildgeometrie (VV4-015), Abruffehler nach Papierkorbaktion (VV4-016) und unbestätigte Sitzungsentwürfe (VV4-017) sind im geprüften Umfang behoben.
+
+Die Nachweisgrenzen bleiben bestehen. Die unabhängige Prüfung nutzte keinen durchgängigen Browserlauf und wiederholte weder die vollständige Regression noch die SMB-Leistungsmessung. Datenträgersicherheit (K08), SMB-Integration (E22), Galerieperformance (D20), Großbilddarstellung (D21) und Interaktionsperformance (D22) bleiben offen. Die Abnahmemarke Stufe 4 bleibt unverändert. Die erweiterte Kompatibilitätsprüfung von Ergebnisdaten bleibt Stufe 5 vorbehalten.
+
+[V&V-Ergänzungsprüfung](stufe-4/vv-ergaenzungspruefung-044.md) · [Aktualisierung und Rückfall](stufe-4/aktualisierung-044.md) · [Release 0.4.4](https://github.com/b-riched/KI-Mandelbrot/releases/tag/v0.4.4)

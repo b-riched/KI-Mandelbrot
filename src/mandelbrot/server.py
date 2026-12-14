@@ -20,7 +20,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, DecimalException
 from pathlib import Path
-from time import monotonic
+from time import monotonic, perf_counter
 from typing import Any
 from urllib.parse import quote
 
@@ -352,13 +352,15 @@ def erzeuge_app(
     app.middleware("http")(webschutz.pruefe)
     cache = vorschauen.Vorschauen()
     lesesicht: tuple[float, ergebnisse.Bestand] | None = None
+    vorherige_lesesicht: tuple[float, ergebnisse.Bestand] | None = None
+    geaenderte_namen: set[str] = set()
     leselauf: threading.Event | None = None
     lesegeneration = 0
     letzte_fehlersuche: float | None = None
     lesesperre = threading.Lock()
 
     def erfasse_bestand(fertig: threading.Event, generation: int) -> None:
-        nonlocal lesesicht, leselauf
+        nonlocal lesesicht, leselauf, vorherige_lesesicht
         try:
             with warteschlange.bestandssperre():
                 bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
@@ -368,43 +370,60 @@ def erzeuge_app(
         with lesesperre:
             if generation == lesegeneration:
                 lesesicht = monotonic(), bestand
+                vorherige_lesesicht = None
+                geaenderte_namen.clear()
             leselauf = None
             fertig.set()
 
-    def bestandssicht(*, einzelabruf: bool = False, nachsuche: bool = False) -> ergebnisse.Bestand:
+    def bestandssicht(*, einzelabruf: bool = False, nachsuche: bool = False,
+                      bildname: str | None = None) -> ergebnisse.Bestand:
         nonlocal leselauf, letzte_fehlersuche
-        with lesesperre:
-            aktuell = lesesicht
-            jetzt = monotonic()
-            if nachsuche and leselauf is None:
-                # Auch ein neuer Name soll zeitnah sichtbar sein. Serien von
-                # unbekannten Namen dürfen keinen Scan pro Anfrage auslösen.
-                if letzte_fehlersuche is not None and jetzt - letzte_fehlersuche < 1 and aktuell:
+        frist = perf_counter() + 15 if einzelabruf else None
+        for _ in range(2 if einzelabruf else 1):
+            with lesesperre:
+                aktuell = lesesicht
+                jetzt = monotonic()
+                if nachsuche and leselauf is None:
+                    # Serien unbekannter Namen dürfen keinen Scan pro Anfrage auslösen.
+                    if letzte_fehlersuche is not None and jetzt - letzte_fehlersuche < 1 and aktuell:
+                        return aktuell[1]
+                    letzte_fehlersuche = jetzt
+                if not nachsuche and aktuell and jetzt - aktuell[0] < (5 if einzelabruf else 1):
                     return aktuell[1]
-                letzte_fehlersuche = jetzt
-            if not nachsuche and aktuell and jetzt - aktuell[0] < (5 if einzelabruf else 1):
-                return aktuell[1]
-            begonnen = leselauf is None
-            if begonnen:
-                leselauf = threading.Event()
-                threading.Thread(target=erfasse_bestand,
-                                 args=(leselauf, lesegeneration), daemon=True).start()
-            fertig = leselauf
+                begonnen = leselauf is None
+                if begonnen:
+                    leselauf = threading.Event()
+                    threading.Thread(target=erfasse_bestand,
+                                     args=(leselauf, lesegeneration), daemon=True).start()
+                fertig = leselauf
+                if (aktuell is None and vorherige_lesesicht and bildname
+                        and not nachsuche and bildname not in geaenderte_namen
+                        and jetzt - vorherige_lesesicht[0] < 15):
+                    vorher = vorherige_lesesicht[1]
+                    try:
+                        vorher.aufloesen(bildname)
+                    except ergebnisse.Aufloesungsfehler:
+                        pass
+                    else:
+                        return vorher
 
-        # Nur die erneuernde Abfrage wartet kurz auf den frischen Stand.
-        # Bei einer kalten Sicht erhalten parallel eintreffende Abfragen dieselbe Frist.
-        if einzelabruf:
-            if aktuell is None or nachsuche:
-                fertig.wait(15)
-        elif begonnen or aktuell is None:
-            fertig.wait(0.25)
-        with lesesperre:
-            return lesesicht[1] if lesesicht else ergebnisse.Bestand(teilsicht=True)
+            if frist is not None:
+                if aktuell is None or nachsuche:
+                    if not fertig.wait(max(0., frist - perf_counter())):
+                        break
+            elif begonnen or aktuell is None:
+                fertig.wait(0.25)
+            with lesesperre:
+                if lesesicht:
+                    return lesesicht[1]
+            # Eine Papierkorbaktion kann den gerade beendeten Lauf entwertet
+            # haben. Einzelabrufe schließen sich einmal dem Folgelauf an.
+        return ergebnisse.Bestand(teilsicht=True)
 
     def lese_einzelbild(name: str) -> ergebnisse.Ergebnis:
         ablage.pruefe_name(name)
         try:
-            bild = _loese_ergebnis(bestandssicht(einzelabruf=True), name)
+            bild = _loese_ergebnis(bestandssicht(einzelabruf=True, bildname=name.casefold()), name)
         except _Antwortfehler as fehler:
             if fehler.status != 404:
                 raise
@@ -812,7 +831,7 @@ def erzeuge_app(
             raise _Antwortfehler(503, "Auswirkungen sind derzeit nicht sicher prüfbar.") from fehler
 
     def verwalte_ergebnis(name: str, wiederherstellen: bool, revision: str | None = None):
-        nonlocal lesesicht, lesegeneration
+        nonlocal lesesicht, lesegeneration, vorherige_lesesicht
         try:
             with warteschlange.bestandssperre(), cache.mutation():
                 ergebnisverwaltung.verschiebe(
@@ -827,6 +846,9 @@ def erzeuge_app(
         finally:
             with lesesperre:
                 lesegeneration += 1
+                if lesesicht:
+                    vorherige_lesesicht = lesesicht if not lesesicht[1].gesamt().teilsicht else None
+                geaenderte_namen.add(name.casefold())
                 lesesicht = None
         return {"name": name, "entfernt": not wiederherstellen}
 

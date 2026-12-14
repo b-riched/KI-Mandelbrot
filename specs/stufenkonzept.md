@@ -318,3 +318,31 @@ Diese Fragen müssen vor der genannten Stufe beantwortet sein.
 ## Ergänzung zum Übergang von Stufe 4 zu Stufe 5
 
 E60a und E61 gehören zum Integrationsumfang von Stufe 4. Stufe 5 übernimmt E60b mit endgültigem Löschen, dauerhafter Herkunftsinformation, Reservierung historischer Veröffentlichungsnummern nach endgültigem Löschen und Verwaltung einzelner Farbversionen.
+
+## Kompatibilitätsprinzip für Ergebnis- und Sitzungsdaten
+
+Der MandelManager verarbeitet kompatible Daten regulär. Inkompatible
+Ergebnisse bleiben in der Galerie sichtbar, mit einer sicher lesbaren
+Vorschau, einer eindeutigen Kennzeichnung und der konkreten Ursache.
+Sie stehen für geometrie- und berechnungsabhängige Funktionen,
+insbesondere als Ausgangs- oder Referenzbild und für Folgejobs, nicht
+zur Verfügung. Name, physische Existenz, Identität, Genealogie und die
+geltenden Schutzregeln bleiben berücksichtigt. Andere kompatible
+Ergebnisse bleiben regulär nutzbar.
+
+Eine Harmonisierung erfolgt bei Bedarf außerhalb des MandelManagers.
+Nach erfolgreicher Harmonisierung und erneuter Erfassung gilt dieselbe
+Kompatibilitätsprüfung wie für jedes andere Ergebnis. Die Anwendung
+ändert, migriert und löscht inkompatible Daten nicht automatisch.
+
+Gespeicherte Anzeigen und Benutzereinstellungen werden weiterverwendet,
+soweit sie kompatibel sind. Ein inkompatibler oder nicht verlässlich
+prüfbarer Jobentwurf bleibt für die Planung gesperrt. Ältere
+Kindjobentwürfe ohne erforderliche Geometriekennung erfordern eine neue
+Ausschnittwahl. Die Anwendung erklärt das in der Oberfläche.
+
+Die Prüfung soll zentral und nachvollziehbar sein und bestehende
+Ergebnisprüfungen möglichst wiederverwenden. Zusätzliche persistente
+Verwaltungsstrukturen, automatische Reparatur und versionsspezifische
+Migrationsketten gehören nicht zum vorgesehenen Lösungsweg. Der
+Produktivschutz (NB02) gilt auch für eine externe Harmonisierung.
