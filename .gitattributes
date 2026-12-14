@@ -28,3 +28,4 @@ docs/pruefsummen.txt text eol=lf
 /tests/test_protokoll.py stufe=3
 /tests/test_server.py stufe=3
 /tests/test_warteschlange.py stufe=3
+/docs/stufe-4/vv-ergaenzungspruefung-4h-0319.md -text
