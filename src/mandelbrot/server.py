@@ -12,6 +12,7 @@ import logging
 import math
 import re
 import secrets
+import stat
 import tempfile
 import threading
 from collections.abc import Callable
@@ -173,12 +174,8 @@ def _fortlaufender_name(einstellungen: Einstellungen, elternbild: str | None, se
 # --------------------------------------------------------------- Ergebnisse
 
 
-def _loese_ergebnis(einstellungen: Einstellungen, name: str,
-                    bestand: ergebnisse.Bestand | None = None) -> ergebnisse.Ergebnis:
-    ablage.pruefe_name(name)
+def _loese_ergebnis(bestand: ergebnisse.Bestand, name: str) -> ergebnisse.Ergebnis:
     try:
-        if bestand is None:
-            bestand = ergebnisse.erfasse(einstellungen.ergebnisse)
         return bestand.aufloesen(name)
     except ergebnisse.Aufloesungsfehler as fehler:
         raise _Antwortfehler(fehler.status, f"Ergebnis '{name}': {fehler}") from fehler
@@ -234,7 +231,8 @@ def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
     return None
 
 
-def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: str | None) -> dict:
+def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: str | None,
+              *, geometrie: bool = False) -> dict:
     ordner = bild.ordner
     if fehler:
         return {"name": ordner.name, "serie": bild.serie, "metadatenstatus": "defekt",
@@ -263,6 +261,10 @@ def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: st
             "vorschau": f"{_adresse_ergebnis(ordner.name)}/vorschau.png",
             "relativer_zoomfaktor": _zoomfaktor(bestand, beschreibung, job.get("elternbild")),
         }
+        if geometrie:
+            eintrag["geometrie"] = {feld: beschreibung[feld]
+                                     for feld in ("raster", "bild", "lage", "herkunft")
+                                     if feld in beschreibung}
         statistik = beschreibung.get("statistik")
         if isinstance(statistik, dict):
             schwelle = statistik.get("schwelle")
@@ -351,9 +353,11 @@ def erzeuge_app(
     cache = vorschauen.Vorschauen()
     lesesicht: tuple[float, ergebnisse.Bestand] | None = None
     leselauf: threading.Event | None = None
+    lesegeneration = 0
+    letzte_fehlersuche: float | None = None
     lesesperre = threading.Lock()
 
-    def erfasse_bestand(fertig: threading.Event) -> None:
+    def erfasse_bestand(fertig: threading.Event, generation: int) -> None:
         nonlocal lesesicht, leselauf
         try:
             with warteschlange.bestandssperre():
@@ -362,28 +366,68 @@ def erzeuge_app(
             logging.getLogger(__name__).exception("Lesende Bestandserfassung fehlgeschlagen.")
             bestand = ergebnisse.Bestand(teilsicht=True)
         with lesesperre:
-            lesesicht = monotonic(), bestand
+            if generation == lesegeneration:
+                lesesicht = monotonic(), bestand
             leselauf = None
             fertig.set()
 
-    def bestandssicht() -> ergebnisse.Bestand:
-        nonlocal leselauf
+    def bestandssicht(*, einzelabruf: bool = False, nachsuche: bool = False) -> ergebnisse.Bestand:
+        nonlocal leselauf, letzte_fehlersuche
         with lesesperre:
             aktuell = lesesicht
-            if aktuell and monotonic() - aktuell[0] < 1:
+            jetzt = monotonic()
+            if nachsuche and leselauf is None:
+                # Auch ein neuer Name soll zeitnah sichtbar sein. Serien von
+                # unbekannten Namen dürfen keinen Scan pro Anfrage auslösen.
+                if letzte_fehlersuche is not None and jetzt - letzte_fehlersuche < 1 and aktuell:
+                    return aktuell[1]
+                letzte_fehlersuche = jetzt
+            if not nachsuche and aktuell and jetzt - aktuell[0] < (5 if einzelabruf else 1):
                 return aktuell[1]
             begonnen = leselauf is None
             if begonnen:
                 leselauf = threading.Event()
-                threading.Thread(target=erfasse_bestand, args=(leselauf,), daemon=True).start()
+                threading.Thread(target=erfasse_bestand,
+                                 args=(leselauf, lesegeneration), daemon=True).start()
             fertig = leselauf
 
         # Nur die erneuernde Abfrage wartet kurz auf den frischen Stand.
         # Bei einer kalten Sicht erhalten parallel eintreffende Abfragen dieselbe Frist.
-        if begonnen or aktuell is None:
+        if einzelabruf:
+            if aktuell is None or nachsuche:
+                fertig.wait(15)
+        elif begonnen or aktuell is None:
             fertig.wait(0.25)
         with lesesperre:
             return lesesicht[1] if lesesicht else ergebnisse.Bestand(teilsicht=True)
+
+    def lese_einzelbild(name: str) -> ergebnisse.Ergebnis:
+        ablage.pruefe_name(name)
+        try:
+            bild = _loese_ergebnis(bestandssicht(einzelabruf=True), name)
+        except _Antwortfehler as fehler:
+            if fehler.status != 404:
+                raise
+            bild = _loese_ergebnis(bestandssicht(einzelabruf=True, nachsuche=True), name)
+        try:
+            if not ergebnisse.verzeichnis(bild.ordner):
+                raise _Antwortfehler(404, "Ergebnis nicht mehr vorhanden.")
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Ergebnispfad nicht sicher lesbar.") from fehler
+        return bild
+
+    def pruefe_bilddatei(bild: ergebnisse.Ergebnis) -> Path:
+        pfad = bild.ordner / ablage.DATEI_BILD
+        try:
+            if not stat.S_ISREG(ergebnisse.modus(pfad)):
+                raise _Antwortfehler(409, "Bilddatei fehlt oder ist keine reguläre Datei.")
+            signatur = ergebnisse.DATEISIGNATUREN[ablage.DATEI_BILD]
+            with pfad.open("rb") as datei:
+                if datei.read(len(signatur)) != signatur:
+                    raise _Antwortfehler(409, "Die Bilddatei hat kein erkennbares PNG-Format.")
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Bilddatei nicht sicher lesbar.") from fehler
+        return pfad
 
     @app.exception_handler(Eingabefehler)
     async def bei_eingabefehler(request: Request, fehler: Eingabefehler):
@@ -511,7 +555,9 @@ def erzeuge_app(
     @app.get("/api/serienraster", summary="Verbindliches Serienraster lesen")
     def lese_serienraster(serie: str):
         try:
-            return {"raster": warteschlange.serienraster(einstellungen, serie)}
+            return {"raster": warteschlange.serienraster(
+                einstellungen, serie, lesesicht=lambda: bestandssicht(einzelabruf=True)
+            )}
         except warteschlange.NamensbestandNichtLesbar as fehler:
             raise _Antwortfehler(503, str(fehler)) from fehler
 
@@ -716,7 +762,7 @@ def erzeuge_app(
         raise _Antwortfehler(404, f"Den Job '{name}' gibt es nicht.")
 
     @app.get("/api/ergebnisse", summary="Alle Ergebnisse, neueste zuerst")
-    def liste_ergebnisse():
+    def liste_ergebnisse(geometrie: bool = False):
         bestand = bestandssicht()
         jobkonflikte = warteschlange.jobkonflikte(bestand.bilder, {
             stand: warteschlange.jobs_im_stand(einstellungen, stand)
@@ -726,7 +772,7 @@ def erzeuge_app(
             _ergebnis(bestand, bild,
                       "Konflikt zwischen Job- und Ergebniszustand." if name in jobkonflikte
                       else "Mehrdeutiger Ergebnisname." if len(bilder) > 1 or name in bestand.konflikte
-                      else bild.fehler)
+                      else bild.fehler, geometrie=geometrie)
             for name, bilder in bestand.bilder.items() for bild in bilder
         ]
         geordnet = sorted(
@@ -766,7 +812,7 @@ def erzeuge_app(
             raise _Antwortfehler(503, "Auswirkungen sind derzeit nicht sicher prüfbar.") from fehler
 
     def verwalte_ergebnis(name: str, wiederherstellen: bool, revision: str | None = None):
-        nonlocal lesesicht
+        nonlocal lesesicht, lesegeneration
         try:
             with warteschlange.bestandssperre(), cache.mutation():
                 ergebnisverwaltung.verschiebe(
@@ -780,6 +826,7 @@ def erzeuge_app(
             raise _Antwortfehler(503, "Vorgang nicht bestätigt. Bitte Galerie und Papierkorb neu prüfen.") from fehler
         finally:
             with lesesperre:
+                lesegeneration += 1
                 lesesicht = None
         return {"name": name, "entfernt": not wiederherstellen}
 
@@ -795,7 +842,7 @@ def erzeuge_app(
 
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):
-        return JSONResponse(_loese_ergebnis(einstellungen, name).beschreibung,
+        return JSONResponse(lese_einzelbild(name).beschreibung,
                             headers={"Cache-Control": "no-store"})
 
     @app.get(
@@ -805,14 +852,14 @@ def erzeuge_app(
         responses={200: {"content": {"image/png": {}}}},
     )
     def zeige_bild(name: str):
-        bild = _loese_ergebnis(einstellungen, name).ordner / ablage.DATEI_BILD
+        bild = pruefe_bilddatei(lese_einzelbild(name))
         return FileResponse(bild, media_type="image/png", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/ergebnisse/{name}/vorschau.png", summary="Ergebnisvorschau")
     def zeige_vorschau(name: str, request: Request):
-        ergebnis = _loese_ergebnis(einstellungen, name, bestandssicht())
+        ergebnis = lese_einzelbild(name)
         try:
-            daten = cache.lies(ergebnis.ordner / ablage.DATEI_BILD, ergebnis.beschreibung.get("raster"))
+            daten = cache.lies(pruefe_bilddatei(ergebnis), ergebnis.beschreibung.get("raster"))
         except vorschauen.Vorschaufehler as fehler:
             raise _Antwortfehler(fehler.status, str(fehler)) from fehler
         etag = vorschauen.validator(daten)

@@ -122,7 +122,7 @@ function zeigeAuswahl(): void {
   auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
   verwaltung.setzeAuswahl();
   bildansicht.waehleReferenz(bild?.metadatenstatus === 'regulär' && bild.name !== modell.geoeffnet?.name
-    ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined);
+    ? `/api/ergebnisse/${encodeURIComponent(bild.name)}` : undefined, bild?.geometrie);
   for (const { karte } of karten.values()) {
     karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
     karte.classList.toggle('angezeigt', Boolean(modell.geoeffnet && karte.dataset.id === id(modell.geoeffnet)));
@@ -277,7 +277,7 @@ function oeffneBild(): void {
 
 function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
   kindwahl.schliesse();
-  bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen);
+  bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen, bild.geometrie);
   if (wiederherstellen) void setzeSerie(wiederherstellen.serie ?? jobSerie.value);
   else if (!jobSerie.value) void setzeSerie(bild.serie ?? '');
   zeigeAuswahl();
@@ -336,7 +336,7 @@ async function aktualisiere(): Promise<void> {
   const abbrechen = new AbortController();
   const frist = window.setTimeout(() => abbrechen.abort(), 10000);
   try {
-    const antwort = await fetch('/api/ergebnisse', { cache: 'no-store', signal: abbrechen.signal });
+    const antwort = await fetch('/api/ergebnisse?geometrie=true', { cache: 'no-store', signal: abbrechen.signal });
     if (!antwort.ok) throw new Error();
     const teilsicht = antwort.headers.get('X-Ergebnis-Teilsicht') === 'ja';
     const neuerStand = await antwort.text();
@@ -361,11 +361,14 @@ async function aktualisiere(): Promise<void> {
         requestAnimationFrame(() => window.scrollTo(0, s.scroll));
       } else {
         if (modell.geoeffnet && !teilsicht) {
+          const vorher = modell.geoeffnet;
           modell.geoeffnet = modell.bilder.find(b => b.metadatenstatus === 'regulär' &&
-            id(b) === id(modell.geoeffnet!)) ?? null;
+            id(b) === id(vorher)) ?? null;
           if (!modell.geoeffnet) {
             kindwahl.schliesse();
             bildansicht.schliesse();
+          } else if (JSON.stringify(vorher.geometrie) !== JSON.stringify(modell.geoeffnet.geometrie)) {
+            zeigeBild(modell.geoeffnet);
           }
         }
         zeigeGalerie();

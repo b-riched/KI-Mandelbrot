@@ -12,6 +12,7 @@ import os
 import re
 import stat
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -137,8 +138,9 @@ def jobkonflikte(ergebnisnamen, jobdateien: dict[str, list[Path]]) -> set[str]:
     }
 
 
-def serienraster(einstellungen: Einstellungen, serie: str, *, eigener_job: Path | None = None) -> tuple[int, int] | None:
-    """Bestimmt das eindeutige Raster aus geplanten, aktiven und publizierten Ergebnissen."""
+def serienraster(einstellungen: Einstellungen, serie: str, *, eigener_job: Path | None = None,
+                 lesesicht: Callable[[], ergebnisse.Bestand] | None = None) -> tuple[int, int] | None:
+    """Bestimmt das eindeutige Raster. Nur lesende Anzeigen dürfen eine Sicht mitgeben."""
     jobs.pruefe_name(serie)
     schluessel = serie.casefold()
     geplant = []
@@ -167,7 +169,8 @@ def serienraster(einstellungen: Einstellungen, serie: str, *, eigener_job: Path 
                 name = daten.get("serie")
                 if isinstance(name, str) and name.casefold() == schluessel:
                     geplant.append((dateipfad.stem, daten))
-        bestand = ergebnisse.erfasse(einstellungen.ergebnisse).gesamt()
+        bestand = (lesesicht() if lesesicht is not None else
+                   ergebnisse.erfasse(einstellungen.ergebnisse)).gesamt()
         if bestand.teilsicht:
             raise NamensbestandNichtLesbar("Ergebnisbestand für die Rasterprüfung nicht vollständig lesbar.")
     except OSError as fehler:

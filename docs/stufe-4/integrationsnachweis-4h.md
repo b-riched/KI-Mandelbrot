@@ -148,3 +148,7 @@ Die unabhängige Ergänzungsprüfung empfiehlt die Integration. Sie meldet keine
 Der Bericht wurde nach Prüfung des Vertraulichkeitsschutzes (NB07) bytegleich übernommen. SHA-256 der Originaldatei und der Projektdokumentation ist `fd7fcd484f9e76432246866c6bdfa75a2902d64bd79d2f6f0ac279ab145fa2eb`.
 
 Die Projektleitung erklärte am 14.12.2026 die Gesamtabnahme auf Basis von 0.3.19. Der [Abnahmebericht Stufe 4](abnahme-stufe-4.md) konsolidiert die Entscheidung, die verbleibenden technischen Nachweise und die gezielte Releaseprüfung zu 0.4.0.
+
+## Performance-Korrektur nach dem Release 0.4.0
+
+Der [Performance-Nachweis zu 0.4.1](performance-nachweis-001.md) dokumentiert Ursache, gemeinsame Bestandssicht, Vergleichsmessungen, gezielte Entwicklerprüfung und erfolgreiche persönliche SSD-Begutachtung. Die zusätzliche unabhängige V&V entfällt auf Entscheidung der Projektleitung. Die produktive Performancebegutachtung und die formalen Restnachweise stehen aus. Die Abnahme von Stufe 4 bleibt unverändert.

@@ -38,6 +38,7 @@ export class Bildansicht {
   private referenz?: Bereich;
   private vorschlag?: Bereich;
   private referenzName?: string;
+  private referenzDaten?: string;
   private referenzAnfrage?: AbortController;
   private bildAnfrage?: AbortController;
   private validierung?: AbortController;
@@ -213,7 +214,7 @@ export class Bildansicht {
     this.aktionen();
   }
 
-  oeffne(name: string, basis: string, wiederherstellen?: Bildzustand): void {
+  oeffne(name: string, basis: string, wiederherstellen?: Bildzustand, geometrie?: unknown): void {
     if (this.angezeigtesBild === basis && !wiederherstellen) return;
     const bildwechsel = this.angezeigtesBild !== undefined && this.angezeigtesBild !== basis;
     this.angezeigtesBild = basis;
@@ -262,7 +263,7 @@ export class Bildansicht {
         this.a = { ...wiederherstellen.ansicht };
         this.zeichnen();
       }
-      void this.metadaten(basis, controller.signal).then((g) => {
+      void this.metadaten(basis, controller.signal, geometrie).then((g) => {
         if (this.img !== img) return;
         if (g.raster.b !== img.naturalWidth || g.raster.h !== img.naturalHeight) throw new Error();
         this.geometrie = g;
@@ -289,23 +290,26 @@ export class Bildansicht {
     img.src = `${basis}/bild.png?ansicht=${Date.now()}`;
   }
 
-  waehleReferenz(basis?: string): void {
-    if (this.referenzName === basis) return;
+  waehleReferenz(basis?: string, geometrie?: unknown): void {
+    const daten = JSON.stringify(geometrie);
+    if (this.referenzName === basis && this.referenzDaten === daten) return;
     this.referenzName = basis;
+    this.referenzDaten = daten;
     this.referenzAnfrage?.abort();
     this.referenz = undefined;
     this.zeichnen();
     if (!basis) return;
     const controller = new AbortController();
     this.referenzAnfrage = controller;
-    void this.metadaten(basis, controller.signal).then((g) => {
+    void this.metadaten(basis, controller.signal, geometrie).then((g) => {
       if (controller.signal.aborted) return;
       this.referenz = g.mitte;
       this.zeichnen();
     }).catch(() => {});
   }
 
-  private async metadaten(basis: string, signal: AbortSignal): Promise<Geometrie> {
+  private async metadaten(basis: string, signal: AbortSignal, geometrie?: unknown): Promise<Geometrie> {
+    if (geometrie !== undefined) return liesGeometrie(geometrie);
     const antwort = await fetch(basis, { signal, cache: 'no-store' });
     if (!antwort.ok) throw new Error();
     return liesGeometrie(await antwort.json());
