@@ -125,3 +125,5 @@ Bei 0.4.0 durchsuchten Einzelbild- und Metadatenabrufe den gesamten Ergebnisbest
 Im Prüfprofil mit SMB-Installation und SMB-Daten sank die mediane warme Metadatenantwort von 12,40 s auf 45 ms. Im Edge-Lauf sank die Zeit bis zur sichtbaren WQHD-Darstellung von 12,56 s auf 478 ms. 234 gezielte Python-Fälle und 20 Frontendtests bestanden. Die Projektleitung bestätigte eine erfolgreiche persönliche Begutachtung auf lokaler SSD und entschied, auf zusätzliche unabhängige V&V und eine separate persönliche SMB-Testumgebung zu verzichten. Die produktive Performancebegutachtung steht aus. Der Kaltaufbau der SMB-Sicht bleibt langsam, und die Serienrasterabfrage kann unter Last über 100 ms liegen.
 
 Die Abnahme von Stufe 4 bleibt unverändert. Datenträgersicherheit (K08), SMB-Integration (E22), Galerieperformance (D20), Großbilddarstellung (D21) und Interaktionsperformance (D22) bleiben offen. [Entwicklungs- und Performance-Nachweis](stufe-4/performance-nachweis-001.md)
+
+[Pre-Release 0.4.1](https://github.com/b-riched/KI-Mandelbrot/releases/tag/v0.4.1) · [PowerShell-Anleitung zur kontrollierten Aktualisierung und zum Rückfall](stufe-4/aktualisierung-041.md)
