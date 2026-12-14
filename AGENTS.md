@@ -136,3 +136,7 @@ Zu jedem Implementierungsumfang ist eine Bedienungsanweisung zu erstellen, die a
 Eine erfolgreiche Implementierung und erfolgreiche automatisierte Tests stellen noch keine formelle Abnahme dar.
 Die abschließende Abnahme erfolgt ausschließlich durch Richard.
 Abnahme-Tags werden erst nach ausdrücklicher Freigabe gesetzt oder geändert.
+
+### Schreibkonvention für menschenlesbare Dokumente
+
+Anforderungen, Nebenbedingungen und Prüfpunkte werden in für Menschen bestimmten Dokumenten grundsätzlich mit ihrer verständlichen Klartextbezeichnung und nachgestellter ID in Klammern bezeichnet. Beispiele sind Produktivschutz (NB02), Vertraulichkeitsschutz (NB07), Buildversionierung (E45), Papierkorb (E60a), genealogische Tastaturnavigation (E61) und Datenträgersicherheit (K08). Die bestehenden IDs bleiben unverändert.

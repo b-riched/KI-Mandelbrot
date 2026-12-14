@@ -136,3 +136,13 @@ Die Projektleitung hat Abbrechen als letzten Eintrag der Vollbildauswahl gewähl
 Wheel: ki_mandelbrot-0.3.19-py3-none-any.whl
 SHA-256: 8a4f43d5109ccb61befeff421c1a9bc5b0160162ebfaee2f59e53419cfd4538b
 Programm- und Buildcommit: dba3005abef35a3bf1d47499dd020f3b77b620ea
+
+## Abschlussintegration von 0.3.19
+
+PR #21 wurde per Fast-Forward in `stufe-4-mandelmanager` integriert. Der geprüfte PR-Quellbaum `e64a154f1333712de3f5570be4e41c0c43f8032b` entspricht dem integrierten Stand vor dem Dokumentationscommit. Der Programm- und Wheel-Quellstand `dba3005abef35a3bf1d47499dd020f3b77b620ea` hat gegenüber dem integrierten Stand keine Änderungen an Programm, Buildkonfiguration oder Tests. Die SHA-256 des vorhandenen Wheels wurde erneut mit dem unabhängigen Bericht abgeglichen. Dieser verifiziert zusätzlich die ausgelieferten Python-Module, Paketdateien und den HTTP-Webbuild. Der vorhandene Prüfbuild und die bisherigen Nachweise gelten fort.
+
+Die Projektleitung hat die persönliche Bedienbegutachtung unter Windows und iPadOS erfolgreich abgeschlossen. Die gemeldeten persönlichen Prüfpunkte zur Bedienung (LP01–LP18 und LP20–LP29) sind bestanden. Auf dem iPad wurden der Papierkorb (E60a) und die genealogische Tastaturnavigation (E61) persönlich positiv geprüft. Die ursprüngliche Esc-Priorisierung im nativen Vollbild (LP19) gilt als ersetzt. Der freigegebene Tastaturabbruch nutzt **→** nach dem letzten Kind und **Enter** auf **Abbrechen**. Das Bild und das native Vollbild bleiben dabei aktiv. Browser dürfen Esc weiterhin zum Verlassen des Vollbilds verwenden.
+
+Die unabhängige Ergänzungsprüfung empfiehlt die Integration. Sie meldet keinen neuen bestätigten Produktfehler und weist die Grenzen des eigenen Browsernachweises aus. Die ausstehenden Sonderprüfungen und Abnahmenachweise behalten ihren bisherigen Status. [Unabhängiger Bericht](vv-ergaenzungspruefung-4h-0319.md)
+
+Der Bericht wurde nach Prüfung des Vertraulichkeitsschutzes (NB07) bytegleich übernommen. SHA-256 der Originaldatei und der Projektdokumentation ist `fd7fcd484f9e76432246866c6bdfa75a2902d64bd79d2f6f0ac279ab145fa2eb`.

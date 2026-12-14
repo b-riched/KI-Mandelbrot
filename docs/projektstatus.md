@@ -109,3 +109,7 @@ abschließende Freigabe.
 Prüfbuild 0.3.17 enthält den Papierkorb und die genealogische Kindbildauswahl auf einem eigenen Entwicklungsbranch. Die unabhängige Prüfung 0.3.16 läuft auf ihrer bisherigen Grundlage. [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md#ergaenzungspruefstand-0317)
 
 Die persönliche Begutachtung von 0.3.17 bestätigte E60a. LP19 zu Esc im nativen Bildvollbild blieb offen. Prüfbuild 0.3.18 aktualisiert E61 und liegt zur gezielten Nachprüfung in PR #21.
+
+## Abschlussintegration von MandelManager 0.3.19
+
+Der Entwicklungsbranch `stufe-4-mandelmanager` enthält PR #21. Die unabhängige Ergänzungsprüfung empfiehlt die Integration. Die Projektleitung hat die persönliche Bedienbegutachtung unter Windows und iPadOS erfolgreich abgeschlossen. Der Funktionsumfang von Stufe 4 ist eingefroren. Bis zur Veröffentlichung folgen erforderliche Fehlerkorrekturen und ausstehende Abnahmenachweise. Die Entscheidung über Abnahme und Veröffentlichung von 0.4.0 liegt weiterhin bei der Projektleitung. [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md#abschlussintegration-von-0319)

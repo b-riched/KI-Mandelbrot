@@ -52,3 +52,7 @@ betroffenen Nachweise und ordnet sie dem endgültigen Release-Stand zu.
 Der Entwicklerumfang folgt der Auswirkung der beiden Änderungen. Die laufende unabhängige Prüfung zu 0.3.16 liefert weiterhin Nachweise im bisherigen Umfang. Für den vorgesehenen Release benötigt die V&V ergänzende Nachweise für die geänderten Funktionen.
 
 Für E61.1 und E61.2 werden LP19 und AP77–AP83 anhand des Prüfstands 0.3.18 gezielt erneut betrachtet. Beim Esc-Test sind von der Webseite verarbeitete Tastaturereignisse und der native Vollbildaustritt des Browsers gesondert zu prüfen. Die persönlichen E60a-Ergebnisse von 0.3.17 bleiben gültig.
+
+## Abschlussstand der Ergänzungsprüfung für 0.3.19
+
+Für Papierkorb (E60a) und genealogische Tastaturnavigation (E61) liegen gezielte Entwickler- und unabhängige Nachweise sowie die erfolgreich abgeschlossene persönliche Prüfung unter Windows und iPadOS vor. Die gemeldeten persönlichen Prüfpunkte zur Bedienung (LP01–LP18 und LP20–LP29) sind bestanden. Die Esc-Priorisierung im nativen Vollbild (LP19) wurde durch den freigegebenen Tastaturabbruch über **Abbrechen** ersetzt. Der Nachweis zur Kindbildauswahl und Bedienung (AP77–AP83) stützt sich für sichtbare Browserfälle auf die Entwickler- und persönlichen Nachweise, für die Zustandslogik zusätzlich auf die unabhängige Modulprüfung. Die übrigen Sonderprüfungen behalten ihren bisherigen Prüf- und Freigabestatus. [V&V-Ergänzungsprüfung](vv-ergaenzungspruefung-4h-0319.md)
