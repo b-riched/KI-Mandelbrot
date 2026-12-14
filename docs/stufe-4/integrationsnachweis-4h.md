@@ -146,3 +146,5 @@ Die Projektleitung hat die persönliche Bedienbegutachtung unter Windows und iPa
 Die unabhängige Ergänzungsprüfung empfiehlt die Integration. Sie meldet keinen neuen bestätigten Produktfehler und weist die Grenzen des eigenen Browsernachweises aus. Die ausstehenden Sonderprüfungen und Abnahmenachweise behalten ihren bisherigen Status. [Unabhängiger Bericht](vv-ergaenzungspruefung-4h-0319.md)
 
 Der Bericht wurde nach Prüfung des Vertraulichkeitsschutzes (NB07) bytegleich übernommen. SHA-256 der Originaldatei und der Projektdokumentation ist `fd7fcd484f9e76432246866c6bdfa75a2902d64bd79d2f6f0ac279ab145fa2eb`.
+
+Die Projektleitung erklärte am 14.12.2026 die Gesamtabnahme auf Basis von 0.3.19. Der [Abnahmebericht Stufe 4](abnahme-stufe-4.md) konsolidiert die Entscheidung, die verbleibenden technischen Nachweise und die gezielte Releaseprüfung zu 0.4.0.

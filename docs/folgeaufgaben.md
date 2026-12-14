@@ -69,3 +69,7 @@ E35 und E36 sind umgesetzt und im dokumentierten Umfang persönlich begutachtet.
 ## E60b – Ergebnisverwaltung in Stufe 5
 
 Für endgültiges Löschen sind die dauerhafte Herkunftsinformation und die Belegung historischer Veröffentlichungsnummern nach Entfernen des letzten Ordners zu spezifizieren. Die Verwaltung einzelner Farbversionen gehört ebenfalls zum Umfang der Spezifikationsarbeit für Stufe 5.
+
+## Restnachweise nach der Gesamtabnahme von Stufe 4
+
+Der Abnahmebericht hält Galerieleistung (D20), Großbildleistung (D21), Interaktionsleistung (D22), Datenträgersicherheit (K08), SMB-Integration (E22), die produktive Pfadkettenprüfung zum Produktivschutz (NB02) sowie historische unabhängige Restnachweise offen. Die persönliche macOS-Begutachtung folgt nach Veröffentlichung von 0.4.0. [Abnahmebericht und Planung](stufe-4/abnahme-stufe-4.md#verbleibende-technische-nachweise)

@@ -56,3 +56,5 @@ Für E61.1 und E61.2 werden LP19 und AP77–AP83 anhand des Prüfstands 0.3.18 g
 ## Abschlussstand der Ergänzungsprüfung für 0.3.19
 
 Für Papierkorb (E60a) und genealogische Tastaturnavigation (E61) liegen gezielte Entwickler- und unabhängige Nachweise sowie die erfolgreich abgeschlossene persönliche Prüfung unter Windows und iPadOS vor. Die gemeldeten persönlichen Prüfpunkte zur Bedienung (LP01–LP18 und LP20–LP29) sind bestanden. Die Esc-Priorisierung im nativen Vollbild (LP19) wurde durch den freigegebenen Tastaturabbruch über **Abbrechen** ersetzt. Der Nachweis zur Kindbildauswahl und Bedienung (AP77–AP83) stützt sich für sichtbare Browserfälle auf die Entwickler- und persönlichen Nachweise, für die Zustandslogik zusätzlich auf die unabhängige Modulprüfung. Die übrigen Sonderprüfungen behalten ihren bisherigen Prüf- und Freigabestatus. [V&V-Ergänzungsprüfung](vv-ergaenzungspruefung-4h-0319.md)
+
+Der [Abnahmebericht Stufe 4](abnahme-stufe-4.md) führt den Abschlussstand der offenen technischen Nachweise und die gezielte Releaseprüfung. Die Gesamtentscheidung der Projektleitung vom 14.12.2026 ändert offene technische Einzelbefunde nicht in bestandene Prüfungen.

@@ -104,3 +104,5 @@ Zum Datenschutzstand siehe [NB07](stufe-3/abschlussnachweis-nb07.md). Die histor
 - [Unabhängige V&V-Nachprüfung 004](stufe-4/vv-nachpruefung-004.md)
 
 Ergänzung 4-H [Technisches Konzept E60a/E61](stufe-4/ergaenzung-4h-e60a-e61.md).
+
+[Gesamtabnahme Stufe 4 und Release-Nachweis 0.4.0](stufe-4/abnahme-stufe-4.md)

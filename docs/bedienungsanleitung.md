@@ -903,3 +903,11 @@ Bei einem geöffneten Bild zeigt **K** die Kindbildauswahl an, wenn mehrere Kind
 Ab Prüfbuild 0.3.18 siehst du die Auswahl im Fenster unter **Verwandte Bilder**. Pfeiltasten wechseln die markierte Schaltfläche, Enter öffnet das Bild. Im Bildvollbild bleibt die Auswahleinblendung sichtbar. Verwende dort **Abbrechen**, wenn der Browser Esc zum Verlassen des Vollbilds verwendet.
 
 Ab 0.3.19 im Bildvollbild nach dem letzten Kind mit **→** auf **Abbrechen** wechseln. **Enter** schließt die Auswahl bei weiter aktivem Vollbild. **←** führt zum letzten Kind zurück.
+
+## Kontrollierte Produktivaktualisierung auf 0.4.0
+
+1. Nach Freigabe der Produktivumstellung das veröffentlichte Wheel beziehen. SHA-256 mit dem Release-Nachweis vergleichen. Den bisherigen Installationsstand, seine Startverknüpfungen und die gesicherte Konfiguration als Rückkehrpunkt dokumentieren.
+2. Wartungsfenster abstimmen. Jobfreigaben pausieren, laufende Berechnungen kontrolliert abschließen lassen und die Warteschlange dokumentieren. Arbeiter und Server geordnet beenden und Prozessende prüfen. Konfiguration, Jobs, Ergebnisse und Ereignisse gemäß dem freigegebenen Sicherungsverfahren sichern. Papierkorb und Serienunterordner gehören zum Ergebnisbestand.
+3. Das Wheel in einer separaten virtuellen Python-Umgebung mit den im Betrieb freigegebenen Laufzeitabhängigkeiten installieren. Aus dieser Umgebung `python -IB -m mandelbrot --version` ausführen und Version 0.4.0 sowie die Herkunft des importierten Pakets prüfen. Arbeitsverzeichnis und Konfiguration ausdrücklich den freigegebenen Produktionspfaden zuordnen. Produktive Pfadketten nur im gesondert freigegebenen Umfang prüfen.
+4. Zuerst den Server mit dem neuen Interpreter starten. Im MandelManager-Kopf und in der Status-API Version 0.4.0 prüfen. Galerie und Warteschlange lesend mit dem dokumentierten Ausgangszustand abgleichen. Erst nach Freigabe des Warteschlangenzustands den Arbeiter starten und sein Lebenszeichen prüfen.
+5. Bei Abweichungen die neuen Prozesse geordnet anhalten und den Rückkehrpunkt verwenden. Wurden seit der Umstellung Daten verändert, insbesondere im Papierkorb, die Rückkehr mit der Projektleitung abstimmen und den aktuellen Datenstand sichern. Keine automatische Rücksicherung über neuere Daten. Die Produktionsdaten verbleiben am freigegebenen Ort.
