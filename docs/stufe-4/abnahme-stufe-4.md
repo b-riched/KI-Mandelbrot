@@ -1,4 +1,4 @@
-﻿# Gesamtabnahme Stufe 4 – MandelManager
+# Gesamtabnahme Stufe 4 – MandelManager
 
 Die Projektleitung erklärte am **14.12.2026** die Gesamtabnahme von Stufe 4. Grundlage sind MandelManager **0.3.19**, der Entwicklungsbranch `stufe-4-mandelmanager`, Commit `871d8476fe70acfd134527007ba1e9c83e829bea`, [PR #19](https://github.com/b-riched/KI-Mandelbrot/pull/19) sowie die vorliegenden Entwickler-, unabhängigen V&V- und persönlichen Nachweise.
 
@@ -26,7 +26,7 @@ Die persönliche macOS-Begutachtung folgt nach der Veröffentlichung. Geprüft w
 
 ## Vorbereitung von Merge und Veröffentlichung
 
-Die Projektleitung erhält [PR #19](https://github.com/b-riched/KI-Mandelbrot/pull/19), den Release-Nachweis und das geprüfte Wheel zur abschließenden Entscheidung. Nach der Freigabe den tatsächlichen PR-Kopf und die GitHub-Prüfungen prüfen, PR #19 genehmigen und nach `main` übernehmen. Anschließend den Programm- und Buildbaum auf `main` mit dem geprüften Releasebaum vergleichen. Die annotierte Abnahmemarke `stufe-4` auf den integrierten und verifizierten Stand setzen und die GitHub-Veröffentlichung **MandelManager 0.4.0** mit dem geprüften Wheel, SHA-256 und Verweis auf die Restnachweise bereitstellen. Die [Aktualisierungsanleitung](../bedienungsanleitung.md#kontrollierte-produktivaktualisierung-auf-040) regelt die gesonderte Produktivumstellung.
+Die Projektleitung erhält [PR #19](https://github.com/b-riched/KI-Mandelbrot/pull/19), den Release-Nachweis und das geprüfte Wheel zur abschließenden Entscheidung. Nach der Freigabe den tatsächlichen PR-Kopf und die GitHub-Prüfungen prüfen, PR #19 genehmigen und nach `main` übernehmen. Anschließend den Programm- und Buildbaum auf `main` mit dem geprüften Releasebaum vergleichen. Die annotierte Abnahmemarke `stufe-4` auf den integrierten und verifizierten Stand setzen und die GitHub-Veröffentlichung **MandelManager 0.4.0** mit dem geprüften Wheel, SHA-256 und Verweis auf die Restnachweise bereitstellen. Die [Aktualisierungsanleitung](../bedienungsanleitung.md#4-kontrollierte-produktivaktualisierung-auf-040) regelt die gesonderte Produktivumstellung.
 
 ## Release-Nachweis 0.4.0
 

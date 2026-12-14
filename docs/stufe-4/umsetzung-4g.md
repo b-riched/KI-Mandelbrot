@@ -40,7 +40,7 @@ Die vorhandene Demo auf Port 8124 ist startbereit. Im lokalen Ordner der drei De
 1. Konsole abdocken, auf den zweiten Monitor ziehen und beide Spalten getrennt scrollen. Zwischen den Fenstern wechseln und Maus, Mausrad sowie Tastatur auch außerhalb und innerhalb von Eingabefeldern prüfen.
 2. Galeriebild öffnen, Referenz und Rahmen bedienen. F und Esc prüfen, anschließend F11 separat. Konsole neu laden, schließen und bei geschlossenem Bildfenster dessen ausdrückliches Wiederöffnen prüfen.
 3. Ein Standardraster und ein benutzerdefiniertes Raster wählen. Mittelpunkt und Breite sollen gleich bleiben, die Rahmenhöhe soll sich ändern. In einer konfliktfreien Serie das vorgegebene Raster prüfen. Falls ein Probejob freigegeben wird, dafür einen freigegebenen isolierten Arbeitsbestand und einen eindeutigen Namen verwenden.
-4. Genauigkeitsmeldung, Ergebniszeile in zwei Clients und Symbolwirkung bei 16, 32 und 48 Pixeln vergleichen. Die [Bedienungsanleitung](../bedienungsanleitung.md#zwei-fenster-zielraster-und-letzter-job-4-g-prüfstand) enthält die allgemeinen Funktionen.
+4. Genauigkeitsmeldung, Ergebniszeile in zwei Clients und Symbolwirkung bei 16, 32 und 48 Pixeln vergleichen. Die [damalige Bedienungsanleitung](https://github.com/b-riched/KI-Mandelbrot/blob/2952c3467535dd4e82f7493f1a82ec367cc04b4d/docs/bedienungsanleitung.md#zwei-fenster-zielraster-und-letzter-job-4-g-pr%C3%BCfstand) enthält die allgemeinen Funktionen.
 
 ## Offene Nachweise
 
