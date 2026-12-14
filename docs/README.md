@@ -4,6 +4,8 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 
 ## Aktuelle Dokumente
 
+- [KI-Optimierung vor Stufe 5](ki-optimierung/README.md)
+
 - [Konkretisierte Fachentscheidungen 4-G](../specs/stufe-4-vorbereitung-4g.md)
 - [Arbeitsauftrag 4-G – kompakte Design-Studie](stufe-4/auftrag-4g-designstudie.md)
 - [Design-Studie 4-G – persönliche Begutachtung und Architekturentscheidung](stufe-4/designstudie-4g-begutachtung.md)
