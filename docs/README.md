@@ -4,6 +4,26 @@ Aktueller Einstieg in die Dokumentation von KI-Mandelbrot. Die Spezifikationen b
 
 ## Aktuelle Dokumente
 
+- [Konkretisierte Fachentscheidungen 4-G](../specs/stufe-4-vorbereitung-4g.md)
+- [Arbeitsauftrag 4-G – kompakte Design-Studie](stufe-4/auftrag-4g-designstudie.md)
+- [Design-Studie 4-G – persönliche Begutachtung und Architekturentscheidung](stufe-4/designstudie-4g-begutachtung.md)
+- [Regulärer Arbeitsauftrag 4-G](stufe-4/auftrag-4g-implementierung.md)
+- [Isolierter 4-G-Prüfstand, Nachweise und Begutachtung](stufe-4/umsetzung-4g.md)
+- [Persönliche Begutachtung 4-G, MandelManager 0.3.10](stufe-4/stufe-4-teil-g-begutachtung-4g-0310.md)
+- [Korrekturauftrag 002](stufe-4/stufe-4-teil-g-korrekturauftrag-002.md)
+- [Auswirkungsanalyse zum Korrekturauftrag 002](stufe-4/korrekturauftrag-002-auswirkungsanalyse.md)
+- [Entwicklungsnachweis zum Korrekturauftrag 002](stufe-4/korrekturauftrag-002-nachweis.md)
+- [Unabhängige V&V-Nachprüfung 002](stufe-4/vv-nachpruefung-002.md)
+- [Korrekturauftrag 003](stufe-4/korrekturauftrag-003.md)
+- [Entwicklungsnachweis zum Korrekturauftrag 003](stufe-4/korrekturauftrag-003-nachweis.md)
+- [Unabhängiger V&V-Abschlussbericht zum Referenzstand 0.3.10](stufe-4/vv-bericht-abschluss.md)
+
+- [Konsolidierter V&V-Korrektur- und Prüfnachweis](stufe-4/vv-korrekturen-nachweis.md)
+- [Konsolidierte Übergabe zur unabhängigen Nachprüfung](stufe-4/vv-uebergabe-konsolidiert.md)
+- [Aktuelle V&V-Übergabe vor 4-G](stufe-4/vv-uebergabe-vor-4g.md)
+- [Korrekturauftrag 001 zur geometrischen Integrität](stufe-4/korrekturauftrag-001-nachweis.md)
+- [Änderungsauswirkungsanalyse zur V&V](stufe-4/vv-korrekturen-auswirkungsanalyse.md)
+- [Stufe 4 – Übergabe zur unabhängigen V&V](stufe-4/vv-uebergabe.md) – persönliche Begutachtung, Prüfnachweise und offene Anforderungen.
 - [Bedienungsanleitung](bedienungsanleitung.md) – Installation, Bedienung und Prüfungen des aktuellen Softwarestands.
 - [Projektstatus](projektstatus.md) – Entwicklungsstand, Abnahmen und Betriebsfreigaben.
 - [Folgeaufgaben](folgeaufgaben.md) – offene, zurückgestellte und erledigte Aufgaben.
@@ -68,3 +88,21 @@ GPU-Unterstützung bewusst zurückgestellt; siehe [Projektstatus](projektstatus.
 - [Mandelbrot-Datensätze von 1991](richards-mandelbrot-1991.png)
 
 Zum Datenschutzstand siehe [NB07](stufe-3/abschlussnachweis-nb07.md). Die historischen Rohprüfnachweise und Prüfsummen aus 2a, 3C-08 und RC1 sind lokal archiviert. Siehe [Abnahmeprotokoll](stufe-3/abnahme-stufe-2a-und-3.md), [3C-08](stufe-3/testnachweise/3c-08-testnachweise.md), [RC1](stufe-3/testnachweise/rc1-testnachweise.md) und die [Ablagezuordnung](ablagezuordnung.md).
+
+## Stufe 4 · Korrekturauftrag 004
+
+- [Auftrag und Auswirkungsanalyse](stufe-4/korrekturauftrag-004.md)
+- [Entwicklungsnachweis und AP27–AP54](stufe-4/korrekturauftrag-004-nachweis.md)
+- [Unabhängige V&V-Nachprüfung 003](stufe-4/vv-nachpruefung-003.md)
+
+## Stufe 4-H · Gesamtintegration
+
+- [Auftrag](stufe-4/auftrag-4h-integration.md)
+- [Prüfplan für die Abschlussregression](stufe-4/pruefplan-4h.md)
+- [Übernahmeprotokoll der Demodaten](stufe-4/demo-uebernahme-4h.md)
+- [Integrationsnachweis](stufe-4/integrationsnachweis-4h.md)
+- [Unabhängige V&V-Nachprüfung 004](stufe-4/vv-nachpruefung-004.md)
+
+Ergänzung 4-H [Technisches Konzept E60a/E61](stufe-4/ergaenzung-4h-e60a-e61.md).
+
+[Gesamtabnahme Stufe 4 und Release-Nachweis 0.4.0](stufe-4/abnahme-stufe-4.md)

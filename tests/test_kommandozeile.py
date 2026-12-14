@@ -10,7 +10,7 @@ from mandelbrot import berechnen
 from mandelbrot.kommandozeile import main
 
 # Ein Ausschnitt weit außerhalb der Menge: Die Rechnung ist sofort fertig.
-SCHNELL = ["--xmin=0,5", "--xmax=2", "--ymin=0,5", "--ymax=2"]
+SCHNELL = ["--mitte-x=2,5", "--mitte-y=2,5", "--breite=1", "--groesse=32x32"]
 
 
 @pytest.fixture(autouse=True)
@@ -26,12 +26,12 @@ def test_berechne_legt_vollstaendigen_lauf_an(tmp_path):
     assert main(["berechne", *SCHNELL, "--name", "probe"]) == 0
     ordner = tmp_path / "ausgabe" / "probe"
     assert sorted(p.name for p in ordner.iterdir()) == [
-        "bild.png", "lauf.json", "roh.npy", "stufen.npy",
+        "bild.png", "glatt.npy", "lauf.json", "roh.npy", "stufen.npy",
     ]
     inhalt = _beschreibung(tmp_path, "probe")
     assert inhalt["herkunft"] == "berechnet"
     # Koordinaten stehen so da, wie sie eingegeben wurden, mit Punkt statt Komma.
-    assert inhalt["ausschnitt"] == {"xmin": "0.5", "xmax": "2", "ymin": "0.5", "ymax": "2"}
+    assert inhalt["bild"] == {"mitte_x": "2.5", "mitte_y": "2.5", "breite": "1", "lage": "aufrecht"}
     statistik = inhalt["statistik"]
     assert statistik["schwelle_automatisch"] is True
     assert statistik["max_bereiche"] == 255
@@ -75,7 +75,7 @@ def test_faerbe_rechnet_nicht_neu(tmp_path, monkeypatch):
     def darf_nicht_laufen(*args, **kwargs):
         raise AssertionError("faerbe hat neu gerechnet")
 
-    monkeypatch.setattr(berechnen, "abbruchwerte", darf_nicht_laufen)
+    monkeypatch.setattr(berechnen, "berechne_bild", darf_nicht_laufen)
     befehl = ["faerbe", "ausgabe/quelle", "--palette", "2", "--schwelle", "3",
               "--name", "bunt"]
     assert main(befehl) == 0
@@ -84,7 +84,7 @@ def test_faerbe_rechnet_nicht_neu(tmp_path, monkeypatch):
     assert inhalt["aus_lauf"] == "quelle"
     assert inhalt["palette"] == 2
     assert inhalt["statistik"]["schwelle"] == 3
-    assert inhalt["ausschnitt"] == _beschreibung(tmp_path, "quelle")["ausschnitt"]
+    assert inhalt["bild"] == _beschreibung(tmp_path, "quelle")["bild"]
     quelle, bunt = tmp_path / "ausgabe" / "quelle", tmp_path / "ausgabe" / "bunt"
     assert (quelle / "roh.npy").read_bytes() == (bunt / "roh.npy").read_bytes()
     with Image.open(quelle / "bild.png") as a, Image.open(bunt / "bild.png") as b:
@@ -140,9 +140,6 @@ def test_vorhandener_lauf(tmp_path, capsys):
 @pytest.mark.parametrize(
     "befehl, stichwort",
     [
-        (["berechne", "--xmin=1", "--xmax=0", "--ymin=0", "--ymax=1"], "xmin muss kleiner"),
-        (["berechne", "--xmin=0", "--xmax=1", "--ymin=0"], "--ymax"),
-        (["berechne", "--xmin=abc", "--xmax=1", "--ymin=0", "--ymax=1"], "keine Zahl"),
         (["berechne", *SCHNELL, "--palette", "7"], "Palette"),
         (["berechne", *SCHNELL, "--schwelle", "-3"], "Schwelle"),
         (["berechne", *SCHNELL, "--schwelle", "viel"], "Schwelle"),

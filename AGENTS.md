@@ -46,6 +46,8 @@ Keine Implementierung ohne freigegebene Spezifikation.
 
 ## 5. Entwicklungsumgebung
 
+Vor jedem neuen MandelManager-Build die Version nach [E45](specs/stufe-4-fachlich.md#e45-und-e46) erhöhen. Die zentrale Versionsquelle ist `src/mandelbrot/__init__.py`. Paket und Server verwenden diesen Wert. Bei der Übergabe Programmversion, Git-Commit und Anzeige im MandelManager-Kopf abgleichen.
+
 - Windows 11 auf dem Entwicklungsrechner.
 - Codex CLI mit aktivierter Sandbox.
 - Python entsprechend der Projektanforderungen.
@@ -95,7 +97,9 @@ Tests sind in isolierten, temporären Arbeitsverzeichnissen durchzuführen, sofe
 - Tests bereits abgenommener Entwicklungsstufen bleiben unverändert, sofern nicht ausdrücklich eine Änderung genehmigt wurde.
 - Neue Anforderungen sind durch automatisierte Tests abzudecken.
 - Fehlerfälle, Grenzfälle und Wiederanlaufverhalten sind zu berücksichtigen.
-- Nach Änderungen die direkt und indirekt betroffenen Funktionen und Tests prüfen. Testwiederholungen und die Weiterverwendung vorhandener Nachweise begründen. Vollständige Regression erforderlich, wenn die Auswirkungen nicht zuverlässig eingrenzbar sind oder übergreifende Funktionen betroffen sind. Prüfumfang im Plan festlegen; Abweichungen von ausdrücklich freigegebenen stufenspezifischen Prüfvorgaben der Projektleitung vorlegen.
+- Für Entwicklerprüfung und unabhängige V&V gilt dieselbe risikoorientierte Regressionsteststrategie. Teilimplementierungen, Fehlerkorrekturen und Zwischenreleases prüfen die direkt und indirekt betroffenen Funktionen risikoorientiert und änderungsbezogen. Prüfumfang und Auswahl dokumentieren.
+- Vollständige Regressionen erfolgen grundsätzlich zur Vorbereitung stufenabschließender Releases. Einen weitergehenden Prüfumfang in Zwischenstufen besonders begründen und gegebenenfalls der Projektleitung zur Entscheidung vorlegen. Abweichungen von ausdrücklich freigegebenen Prüfvorgaben ebenfalls vorlegen.
+- Bereits erbrachte Nachweise bleiben gültig, solange keine relevanten Änderungen oder neuen Erkenntnisse sie infrage stellen. Wiederverwendung und betroffene Wiederholungen in der Auswirkungsanalyse begründen.
 - Testfehler dürfen nicht durch Abschwächung oder Entfernung von Tests verborgen werden.
 - Abschließende Tests erst nach sämtlichen Änderungen einschließlich kosmetischer Korrekturen ausführen. Den geprüften Stand danach nicht verändern. Sind nachträgliche Änderungen unvermeidbar, betroffene Nachweise anhand einer Auswirkungsanalyse neu erbringen. Die Identität des geprüften und des zur Abnahme vorgelegten Stands nachweisen.
 - Die Herkunft der beim Testlauf importierten Projektmodule ist bei isolierten Testumgebungen zu prüfen.
@@ -132,3 +136,7 @@ Zu jedem Implementierungsumfang ist eine Bedienungsanweisung zu erstellen, die a
 Eine erfolgreiche Implementierung und erfolgreiche automatisierte Tests stellen noch keine formelle Abnahme dar.
 Die abschließende Abnahme erfolgt ausschließlich durch Richard.
 Abnahme-Tags werden erst nach ausdrücklicher Freigabe gesetzt oder geändert.
+
+### Schreibkonvention für menschenlesbare Dokumente
+
+Anforderungen, Nebenbedingungen und Prüfpunkte werden in für Menschen bestimmten Dokumenten grundsätzlich mit ihrer verständlichen Klartextbezeichnung und nachgestellter ID in Klammern bezeichnet. Beispiele sind Produktivschutz (NB02), Vertraulichkeitsschutz (NB07), Buildversionierung (E45), Papierkorb (E60a), genealogische Tastaturnavigation (E61) und Datenträgersicherheit (K08). Die bestehenden IDs bleiben unverändert.

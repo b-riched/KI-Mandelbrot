@@ -8,3 +8,6 @@ _JOBS/
 _EVENTS/
 _ERGEBNISSE/
 mandelbrot.toml
+frontend/node_modules/
+src/mandelbrot/mandelmanager/
+/build/

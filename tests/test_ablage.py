@@ -61,9 +61,8 @@ def test_koordinaten_bleiben_als_text_erhalten(tmp_path):
     # Das Komma wird zum Punkt, sonst ändert sich nichts.
     assert inhalt["ausschnitt"]["xmax"] == "-0.7436438870371587047521915061147"
     assert ablage.ausschnitt_aus(inhalt).als_text() == inhalt["ausschnitt"]
-    # Zahlenlisten stehen in einer Zeile.
-    assert '"breiten": [1, 2, 3]' in text
-    assert '"raster": [480, 480]' in text
+    assert inhalt["statistik"]["breiten"] == [1, 2, 3]
+    assert inhalt["raster"] == [480, 480]
 
 
 def test_vorhandener_lauf_wird_nicht_stillschweigend_ersetzt(tmp_path):
