@@ -34,7 +34,6 @@ export class Galerieantworten {
 
     const bilder: Ergebnis[] = JSON.parse(inhalt);
     if (!Array.isArray(bilder)) throw new Error('Ungültige Galerieantwort.');
-    const vorher = this.vollGeometrien;
     const aktuell = geometrien(bilder);
     if (teilsicht) {
       this.teilGeometrien = aktuell;
@@ -46,6 +45,6 @@ export class Galerieantworten {
     }
     this.letzteAnfrage = anfrage;
     this.zuletzt = { inhalt, teilsicht };
-    return { art: 'geändert', bilder, aktuell, vorher } as const;
+    return { art: 'geändert', bilder, aktuell } as const;
   }
 }

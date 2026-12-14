@@ -357,9 +357,8 @@ async function aktualisiere(): Promise<void> {
     if (sicht.art === 'überholt') return;
     if (sicht.art === 'geändert') {
       const { bilder } = sicht;
-      konsole.pruefeEntwurfsquelle(sicht.aktuell, sicht.vorher, teilsicht);
+      konsole.pruefeEntwurfsquelle(sicht.aktuell, teilsicht);
       modell.aktualisiere(bilder);
-      if (!teilsicht) konsole.setzeBilder([...sicht.aktuell.keys()]);
       if (gespeichert && !teilsicht) {
         const s = gespeichert;
         gespeichert = undefined;
