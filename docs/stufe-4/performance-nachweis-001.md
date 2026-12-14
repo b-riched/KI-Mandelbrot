@@ -60,3 +60,9 @@ Die vorläufigen Zielwerte (P06) wurden im gemessenen warmen Betrieb für Einzel
 - 20 Frontendtests sowie TypeScript und Vite bestanden. Edge bestätigte den Tastaturabbruch im nativen Vollbild sowie Papierkorb, Wiederherstellung und automatische Genealogieaktualisierung in zwei unabhängigen Clients.
 
 Die Prüfungen waren änderungsbezogen. Die formalen Leistungsprüfungen für Galerie (D20), Großbilder (D21) und Interaktion (D22) bleiben separat.
+
+## Entscheidung zur Bereitstellung
+
+Die persönliche Begutachtung auf lokaler SSD war erfolgreich. Die Projektleitung bewertete Bildladezeiten und Antwortverhalten als zufriedenstellend und gab 0.4.1 für die weitere Beurteilung im Produktivbetrieb frei. Die zusätzliche unabhängige V&V zur Performance-Korrektur entfällt auf Entscheidung der Projektleitung. Sie wurde nicht durchgeführt. Eine zusätzliche persönliche SMB-Testumgebung ist nicht erforderlich. Die instrumentierten SMB-Entwicklermessungen bleiben davon getrennt.
+
+Die produktive Performancebegutachtung steht aus. Der Kaltaufbau und die Schwankungen der Serienrasterabfrage bleiben als Grenzen dokumentiert. Datenträgersicherheit (K08), SMB-Integration (E22), Galerieperformance (D20), Großbilddarstellung (D21) und Interaktionsperformance (D22) bleiben offene technische Nachweise. Die bisherige Abnahme von Stufe 4 bleibt unverändert.

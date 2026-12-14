@@ -117,3 +117,11 @@ Der Entwicklungsbranch `stufe-4-mandelmanager` enthält PR #21. Die unabhängige
 ## Freigegebener Release 0.4.0
 
 Am 14.12.2026 gab die Projektleitung die Gesamtabnahme, die Neufassung der Bedienungsanleitung und die Veröffentlichung frei. Die Abnahmemarke `stufe-4` bezeichnet den integrierten und verifizierten Stand auf `main`. Das geprüfte Wheel und seine SHA-256 stehen im [GitHub-Release MandelManager 0.4.0](https://github.com/b-riched/KI-Mandelbrot/releases/tag/stufe-4). Die [Anleitung](bedienungsanleitung.md) beschreibt die kontrollierte Aktualisierung. Die Produktivumstellung braucht eine eigene Freigabe. Die technischen Restnachweise und die persönliche macOS-Begutachtung bleiben [Folgeaufgaben](folgeaufgaben.md#restnachweise-nach-der-gesamtabnahme-von-stufe-4).
+
+## MandelManager 0.4.1 – Performance-Korrektur 001
+
+Bei 0.4.0 durchsuchten Einzelbild- und Metadatenabrufe den gesamten Ergebnisbestand. Viele kleine Dateizugriffe über SMB verzögerten die Antwort. In 0.4.1 teilen Galerie, Bild- und Metadatenabruf, Vorschaubilder und die lesende Serienrasterprüfung dieselbe Bestandssicht. Die Galerie liefert die Rahmengeometrie mit. Die Sicherheitsprüfungen für Schreiboperationen bleiben erhalten.
+
+Im Prüfprofil mit SMB-Installation und SMB-Daten sank die mediane warme Metadatenantwort von 12,40 s auf 45 ms. Im Edge-Lauf sank die Zeit bis zur sichtbaren WQHD-Darstellung von 12,56 s auf 478 ms. 234 gezielte Python-Fälle und 20 Frontendtests bestanden. Die Projektleitung bestätigte eine erfolgreiche persönliche Begutachtung auf lokaler SSD und entschied, auf zusätzliche unabhängige V&V und eine separate persönliche SMB-Testumgebung zu verzichten. Die produktive Performancebegutachtung steht aus. Der Kaltaufbau der SMB-Sicht bleibt langsam, und die Serienrasterabfrage kann unter Last über 100 ms liegen.
+
+Die Abnahme von Stufe 4 bleibt unverändert. Datenträgersicherheit (K08), SMB-Integration (E22), Galerieperformance (D20), Großbilddarstellung (D21) und Interaktionsperformance (D22) bleiben offen. [Entwicklungs- und Performance-Nachweis](stufe-4/performance-nachweis-001.md)
