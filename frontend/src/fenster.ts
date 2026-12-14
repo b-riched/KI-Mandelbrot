@@ -115,11 +115,11 @@ export function starteKonsolenfenster(): boolean {
 }
 
 export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage) => void,
-                                  kindtaste: (taste: string) => boolean): void {
+                                  kindtaste: (taste: string) => boolean): (aktiv: boolean) => void {
   if (istIPad) {
     element<HTMLButtonElement>('fenster-schalter').hidden = true;
     element('tastatur-mehrfenster').hidden = true;
-    return;
+    return () => {};
   }
   speichern('mm-fenstersitzung', sitzung);
   const anker = document.createComment('Platz der integrierten Konsole');
@@ -242,4 +242,7 @@ export function fensterverwaltung(konsole: HTMLElement, sichere: (ziel?: Storage
       andocken('Verbindung zur Konsole unterbrochen. Integriert fortgesetzt.', true);
     } else if (hash.get('rolle') === 'bild') sende(peer, 'wiederaufnahme', erwartet);
   }, 650);
+  return aktiv => {
+    if (abgedockt) sende(peer, aktiv ? 'kindwahl-an' : 'kindwahl-aus', erwartet);
+  };
 }

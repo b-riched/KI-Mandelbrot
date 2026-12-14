@@ -9,7 +9,9 @@ export class Kindwahl {
   private index = 0;
   private zeitgeber?: number;
 
-  constructor(private readonly oeffne: (name: string) => void) {
+  constructor(private readonly oeffne: (name: string) => void,
+              private readonly markiere: (name?: string, meldung?: string) => void,
+              private readonly aktivGeaendert: (aktiv: boolean) => void) {
     el('kind-vorher').onclick = () => this.taste('arrowleft');
     el('kind-naechstes').onclick = () => this.taste('arrowright');
     el('kind-oeffnen').onclick = () => this.taste('enter');
@@ -24,15 +26,16 @@ export class Kindwahl {
     if (kinder.length === 1) { this.oeffne(kinder[0].name); return; }
     this.auswahl = kinder;
     this.index = 0;
-    this.fenster.hidden = this.aktionen.hidden = false;
+    this.fenster.hidden = this.aktionen.hidden = !document.fullscreenElement;
     this.beschrifte();
+    this.aktivGeaendert(true);
   }
 
   abgleichen(kinder: Ergebnis[]): void {
     if (this.aktiv && this.auswahl.map(k => k.name).join('\0') !== kinder.map(k => k.name).join('\0')) {
       this.schliesse();
       this.hinweis('Kindbildauswahl wurde aktualisiert. Drücke erneut K.');
-    }
+    } else if (this.aktiv) this.beschrifte();
   }
 
   zweig(kinder: Ergebnis[]): void {
@@ -57,19 +60,27 @@ export class Kindwahl {
   }
 
   schliesse(): void {
+    const warAktiv = this.aktiv;
     window.clearTimeout(this.zeitgeber);
     this.auswahl = [];
     this.fenster.hidden = this.aktionen.hidden = true;
+    this.markiere();
+    if (warAktiv) this.aktivGeaendert(false);
   }
 
   private beschrifte(): void {
-    this.text.textContent = `Kind ${this.index + 1} von ${this.auswahl.length} · ${this.auswahl[this.index].name}`;
+    const name = this.auswahl[this.index].name;
+    const meldung = `Kind ${this.index + 1} von ${this.auswahl.length} · ${name}`;
+    if (document.fullscreenElement) this.text.textContent = meldung;
+    else this.markiere(name, meldung);
   }
 
   private hinweis(text: string): void {
     window.clearTimeout(this.zeitgeber);
-    this.text.textContent = text;
-    this.fenster.hidden = false;
+    if (document.fullscreenElement) {
+      this.text.textContent = text;
+      this.fenster.hidden = false;
+    } else this.markiere(undefined, text);
     this.zeitgeber = window.setTimeout(() => this.schliesse(), 3500);
   }
 }

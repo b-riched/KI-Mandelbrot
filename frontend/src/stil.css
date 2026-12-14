@@ -160,6 +160,8 @@ article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
 [data-meldung="fehler"] { color: var(--fehler); }
 #genauigkeit[data-meldung="fehler"] { color: var(--fehler); }
 #genealogie button { max-width: 100%; overflow-wrap: anywhere; }
+#genealogie button[aria-current="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+#genealogie-status:empty { display: none; }
 
 #bildgrenzen { font-size: .72em; font-weight: normal; overflow-wrap: anywhere; }
 #programmversion { font-size: .75em; font-weight: normal; }

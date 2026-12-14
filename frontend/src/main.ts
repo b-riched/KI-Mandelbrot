@@ -22,7 +22,15 @@ const status = element('status');
 const liste = element('eintraege');
 const auswahlname = element('auswahlname');
 const bildansicht = new Bildansicht();
-const kindwahl = new Kindwahl(name => void oeffneNamen(name));
+let meldeKindwahl = (_aktiv: boolean) => {};
+const kindwahl = new Kindwahl(name => void oeffneNamen(name), (name, meldung) => {
+  for (const knopf of Array.from(element('genealogie').querySelectorAll<HTMLButtonElement>('[data-kind]'))) {
+    if (knopf.dataset.kind === name) knopf.setAttribute('aria-current', 'true');
+    else knopf.removeAttribute('aria-current');
+  }
+  const status = element('genealogie-status');
+  if (status.textContent !== (meldung ?? '')) status.textContent = meldung ?? '';
+}, aktiv => meldeKindwahl(aktiv));
 const verwaltung = ergebnisverwaltung(
   () => modell.gewaehlt?.metadatenstatus === 'regulär' ? modell.gewaehlt.name : undefined,
   () => abfragen(),
@@ -87,7 +95,7 @@ function sichereZustand(ziel?: Storage): void {
     bild: { ...bildansicht.zustand(), serie: serieZiel.value }, entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
   }, ziel);
 }
-fensterverwaltung(konsolenwurzel, sichereZustand, genealogietaste);
+meldeKindwahl = fensterverwaltung(konsolenwurzel, sichereZustand, genealogietaste);
 window.addEventListener('pagehide', () => sichereZustand());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') sichereZustand();
@@ -302,7 +310,7 @@ function zeigeGenealogie(): void {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.funktion = 'referenz';
-    if (bezug !== eltern) b.dataset.kind = '';
+    if (bezug !== eltern) b.dataset.kind = bezug.name;
     b.textContent = `${titel}: ${bezug.name}${bezug.serie ? ' · ' + bezug.serie : ''}`;
     b.addEventListener('click', () => void oeffneNamen(bezug.name));
     return b;
@@ -397,6 +405,7 @@ document.addEventListener('keydown', event => {
   if (!event.repeat || taste.startsWith('arrow')) genealogietaste(taste);
 }, true);
 document.addEventListener('fullscreenchange', () => {
+  kindwahl.schliesse();
   if (modell.geoeffnet) kindwahl.zweig(verwandte(modell.geoeffnet, modell.bilder).kinder);
 });
 
