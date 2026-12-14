@@ -131,3 +131,7 @@ Die Abnahme von Stufe 4 bleibt unverändert. Datenträgersicherheit (K08), SMB-I
 ## MandelManager 0.4.2 – Prüfbuild für Performance-Korrektur 002
 
 Die nachträgliche unabhängige Prüfung zu 0.4.1 bestätigte die Buildidentität und fand veraltete Bildgeometrie (VV4-015) sowie einen temporären Abruffehler nach Papierkorbaktion (VV4-016). Beide Fälle wurden in 0.4.1 reproduziert und mit 0.4.2 gezielt nachgeprüft. Die von der Projektleitung bestätigte flüssige produktive Bedienung bleibt der Ausgangspunkt. Die unabhängige Ergänzungsprüfung und die reguläre Freigabe stehen aus. [Korrektur- und Regressionsnachweis](stufe-4/performance-nachweis-002.md)
+
+### Ergänzungsprüfbuild 0.4.3
+
+Die ursprünglichen Fehler zu veralteter Bildgeometrie (VV4-015) und Abruf nach Papierkorbaktion (VV4-016) wurden auf 0.4.2 unabhängig als behoben bestätigt. Ein offener P1-Folgefall beim Übergang von Teil- zu Vollsicht wurde auf 0.4.2 reproduziert und mit 0.4.3 gezielt korrigiert und nachgeprüft. Der bestehende PR #23 bleibt zur abschließenden unabhängigen Ergänzungsprüfung offen. [Ergänzungsnachweis mit Buildreferenzen](stufe-4/vv4-015-vollsicht-nachweis.md)

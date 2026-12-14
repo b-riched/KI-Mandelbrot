@@ -52,3 +52,7 @@ Es gab keine neue SMB-Leistungsmessung und keine vollständige Regression.
 Die unabhängige Ergänzungsprüfung von 0.4.2 steht aus. Die Rohprotokolle,
 Messskripte und der persönliche Loopback-Prüfbestand liegen im freigegebenen
 isolierten Bereich. Die Produktivinstallation blieb unverändert.
+
+## Ergänzungsprüfung nach 0.4.2
+
+Die Projektleitung meldete die unabhängige Bestätigung der ursprünglichen Korrekturen von VV4-015 und VV4-016. Der offene P1-Folgefall von VV4-015 betraf den Wechsel von einer Teilsicht zu einer inhaltsgleichen Vollsicht. Die Reproduktion und die gezielte Nachprüfung auf 0.4.3 stehen im [Ergänzungsnachweis](vv4-015-vollsicht-nachweis.md).
