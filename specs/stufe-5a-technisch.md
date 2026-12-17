@@ -1,6 +1,6 @@
 # Stufe 5a – Einfärber, Höhenlinien und Relief
 
-**Technische Spezifikation · Entwurf zur Prüfung · 17.12.2026**
+**Technische Spezifikation · von Richard zur Implementierung freigegeben · 17.12.2026**
 
 Grundlage ist die [fachliche Spec für 5a](stufe-5a-fachlich.md) im Entwurfs-PR #24. Technischer Ausgangsstand ist MandelManager 0.4.4, Commit `576fdb7be1ff876214d8d591454543cd84d2232c`. Das [Ablagekonzept aus Stufe 4](stufe-4-ablage-und-identitaetskonzept.md) und der [Produktivschutz (NB02)](nb02-technisch.md) gelten für die Erweiterung. Die folgenden Formate, Schnittstellen und Startwerte sind Entscheidungen dieses Entwurfs.
 
@@ -161,7 +161,7 @@ Die Anzeige eines lesbaren Alt-PNGs bleibt möglich, auch wenn zugehörige gebro
 | Numerische Artefakte (E50) | Einen tiefen Referenzausschnitt nahe der gemeldeten Genauigkeitsgrenze in Originalauflösung mit Verlauf, Höhenlinien und Relief begutachten. Raster, Streifen, Konturen und wiederkehrende Pixelmuster dokumentieren. Bei Auffälligkeiten Rohdaten, Farbschicht und Relief getrennt prüfen und bei Bedarf höherpräzise Referenz benutzen. |
 | Ressourcen und Regression | Bearbeitung und Galerieabruf unter Last bis 10.000 × 10.000 messen. Für eine bereits erschlossene Quelle mit maximal 20 Bereichen gelten als vorläufige Laufzeitziele p95 ≤ 2 s bei 4K-Originalen und p95 ≤ 5 s bei einem Maximalraster. Die Messung reicht vom Start der Vorschauanfrage bis zur verfügbaren PNG-Antwort auf dem lokalen Windows-Referenzsystem. Erstabruf und SMB separat messen und dokumentieren. Betroffene Referenztests und vollständige Regression vor dem stufenabschließenden Release gemäß Projektregeln. |
 
-Vor der Implementierung stehen die Freigabe beider Specs und die Festlegung der Referenzausschnitte an. Der erforderliche Nachweisumfang ergibt sich aus der Änderungsauswirkungsanalyse. Technische Defaults für Relief und Konturdichte werden bei der Begutachtung bestätigt. Die Bedienungsanleitung beschreibt Palettendatei, Jobdefinition, Vorschau, Fassungswechsel, Altbestand und Fehlerdiagnosen.
+Die Referenzausschnitte sind vor der Implementierung festzulegen. Der erforderliche Nachweisumfang ergibt sich aus der Änderungsauswirkungsanalyse. Technische Defaults für Relief und Konturdichte werden bei der Begutachtung bestätigt. Die Bedienungsanleitung beschreibt Palettendatei, Jobdefinition, Vorschau, Fassungswechsel, Altbestand und Fehlerdiagnosen.
 
 Der geprüfte und ausdrücklich abgenommene Stand erhält den Tag `stufe-5a` und ein eigenes GitHub-Release. Für 5b gelten ein eigener Prüfstand, der Tag `stufe-5b` und ein separates Release. Buildversionierung (E45) gilt für beide.
 

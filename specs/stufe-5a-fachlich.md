@@ -1,6 +1,6 @@
 # Stufe 5a – Einfärber, Höhenlinien und Relief
 
-**Fachliche Spezifikation · Entwurf zur Prüfung · 17.12.2026**
+**Fachliche Spezifikation · von Richard zur Implementierung freigegeben · 17.12.2026**
 
 Grundlagen sind das [Stufenkonzept](stufenkonzept.md#stufe-5a-farben-und-relief-einfärber), die [Rohdaten aus Stufe 2a](stufe-2a-fachlich.md), der [MandelManager aus Stufe 4](stufe-4-fachlich.md) und der Ausgangsstand MandelManager 0.4.4. Die Abgrenzung zu 5b und den Folgeaufgaben steht in Abschnitt 6.
 
