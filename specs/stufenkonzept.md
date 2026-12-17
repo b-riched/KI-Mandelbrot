@@ -213,9 +213,9 @@ Vor 4-G sind E18, E45 und E46 im Stand 0.3.6 persönlich begutachtet. Die [neuen
 
 - **PNG-24:** 8 Bit pro Farbkanal. Richards drei verschiedene Originalpaletten werden als Farbverläufe bzw. als Farbschema übernommen.
 - **Farbverteilung** der gebrochenen Abbruchwerte auf den Verlauf nach dem Histogramm des Bildes. Ein einstellbarer Ausgleich (0 bis 1) regelt, ob die belegten Werte gleichmäßig (0) oder nach ihrer Häufigkeit (1) auf den Verlauf verteilt werden. Dadurch passt sich die Farbverteilung der Zoomtiefe an. Eine feste lineare oder logarithmische Zuordnung entfällt.
-- **Farbverläufe** stehen als Farbschemata mit Stützfarben, Positionen im Farbverlauf und einem optional empfohlenen Ausgleich in der Palettendatei. Der Startwert für den Ausgleich ist 0,4.
+- **Farbverläufe** stehen als Farbschemata mit Stützfarben, Positionen im Farbverlauf und einem optional empfohlenen Ausgleich in der Palettendatei. Der Startwert für den Ausgleich ist 0,45.
 - **Höhenlinien** (Linien gleicher Abbruchwerte) mit einstellbarer Farbe. Der Abstand ergibt sich aus der Zahl der Bereiche der Histogramm-Clusterung (Schwellwert automatisch oder fest).
-- **Relief-Schattierung** mit einstellbarer Lichtrichtung und Färbung.
+- **Relief-Schattierung** mit einstellbarer Lichtrichtung und Färbung. Lichtkanten können ausgeschaltet, am Plateaurand oder am Plateaurand und an den sichtbaren Höhenlinien dargestellt werden. Bei aktivem Relief ist der Plateaurand voreingestellt.
 - Höhenlinien und Relief sind einzeln ein- und ausschaltbar.
 - **Neu einfärben** als eigener Job-Typ. Das Ergebnis ist eine neue Version des Bildes. Die Rohdaten und die früheren Versionen bleiben erhalten.
 
