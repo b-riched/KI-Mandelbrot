@@ -60,14 +60,14 @@ Zehn Stufen, jede mit einem vorzeigbaren Ergebnis. Nach Stufe 4 ist Richards Kre
 | 2b | Grafikkarte | Dieselbe Rechnung auf der Grafikkarte | 2a |
 | 3 | Jobs und Server | Jobs liegen als Dateien auf dem Server, der PC arbeitet sie ab | 2a |
 | 4 | Web-App: Bildwahl | MandelManager (MM): Bilder ansehen, Ausschnitt wählen, Job planen und starten, auf PC, Mac und iPad | 3 |
-| 5a | Farben und Relief | Einfärber ohne Oberfläche: 24-Bit-Verläufe, Höhenlinien, Relief | 2a |
-| 5b | Farb-Editor | Verläufe im MM einstellen, Bild dynamisch einfärben, als neue Version speichern | 4 und 5a |
+| 5a | Farben und Relief | Einfärber, Palettenwahl und Vorschau im MM, 24-Bit-Verläufe, Höhenlinien, Relief und Schwesterbilder | 2a und 4 |
+| 5b | Farb-Editor | Verläufe im MM gestalten, dynamisch ansehen und speichern, einzelne Farbversionen verwalten | 4 und 5a |
 | 6 | Videos | Pfad im MM zeichnen, Zoomfahrt als MP4 | 3, 4 und 5a |
 | 7 | Tiefe Zooms | Bildbreiten kleiner als 10⁻¹² | 2b |
 
 Stufe 2 ist seit dem 16.11.2026 geteilt, weil nur der Teil mit der Grafikkarte Richards Rechner braucht. So können Stufe 2a und Stufe 3 gebaut werden, bevor die Grafikkarte an der Reihe ist.
 
-Stufe 5 ist seit dem 20.11.2026 geteilt, weil nur der Editor die Web-App braucht. Stufe 5a braucht nur die Rohdaten aus Stufe 2a. Sie kann deshalb vor Stufe 3 und 4 gezogen werden, wenn Richard früh schöne Bilder sehen will.
+Stufe 5 ist seit dem 20.11.2026 geteilt. Stufe 5a verbindet die Rohdaten aus Stufe 2a mit Palettenwahl, Vorschau und Einfärbejobs im MandelManager. Stufe 5b ergänzt den grafischen Editor und die Ergebnisverwaltung (E60b).
 
 ## Stufe 0: Fundament
 
@@ -99,7 +99,7 @@ Stufe 5 ist seit dem 20.11.2026 geteilt, weil nur der Editor die Web-App braucht
 
 - **Berechnen** (aus MANDELDA): Abbruchwerte für 480 × 480 Punkte, Abbruchgrenze 1005, dieselbe Zuordnung von Bildpunkt zu Koordinate wie im Original.
 - **Statistik** (aus MANDELST): Zuordnung der Abbruchwerte auf 255 Farbstufen mit möglichst gleich großen Farbbereichen. Der Schwellenwert ist ein Parameter statt einer Abfrage am Bildschirm.
-- **Paletten** (aus MANDPAL): die vier Originalpaletten. Palette 0 und 2 sind identisch, es gibt also drei verschiedene.
+- **Paletten** (aus MANDPAL): die vier Originalpaletten. Palette 1 und 3 sind identisch, es gibt also drei verschiedene.
 - **Leser** für die fünf Original-`.DAT`-Dateien einschließlich des richtigen Kopfzeilen-Faktors.
 - **Ausgabe** als PNG, dazu Rohdaten und eine JSON-Datei mit den Koordinaten als Dezimaltext.
 - Aufruf über die Kommandozeile.
@@ -212,21 +212,23 @@ Vor 4-G sind E18, E45 und E46 im Stand 0.3.6 persönlich begutachtet. Die [neuen
 **Umfang**
 
 - **PNG-24:** 8 Bit pro Farbkanal. Richards drei verschiedene Originalpaletten werden als Farbverläufe bzw. als Farbschema übernommen.
-- **Zuordnung** der gebrochenen Abbruchwerte auf den Verlauf, wählbar: Richards Statistik-Verfahren, linear oder logarithmisch. Die Gruppen gleicher Farbe entfallen, weil der Verlauf stufenlos ist. Die Verteilung der Abbruchwerte bleibt aber nutzbar, damit die Farben nicht in wenigen Werten verklumpen.
-- **Farbverläufe** Farbschemata werden als kleine Textdateien mit Stützfarben und Positionen.
-- **Höhenlinien** (Linien gleicher Abbruchwerte) mit einstellbarem Abstand und einstellbarer Farbe.
+- **Farbverteilung** der gebrochenen Abbruchwerte auf den Verlauf nach dem Histogramm des Bildes. Ein einstellbarer Ausgleich (0 bis 1) regelt, ob die belegten Werte gleichmäßig (0) oder nach ihrer Häufigkeit (1) auf den Verlauf verteilt werden. Dadurch passt sich die Farbverteilung der Zoomtiefe an. Eine feste lineare oder logarithmische Zuordnung entfällt.
+- **Farbverläufe** stehen als Farbschemata mit Stützfarben, Positionen im Farbverlauf und einem optional empfohlenen Ausgleich in der Palettendatei. Der Startwert für den Ausgleich ist 0,4.
+- **Höhenlinien** (Linien gleicher Abbruchwerte) mit einstellbarer Farbe. Der Abstand ergibt sich aus der Zahl der Bereiche der Histogramm-Clusterung (Schwellwert automatisch oder fest).
 - **Relief-Schattierung** mit einstellbarer Lichtrichtung und Färbung.
 - Höhenlinien und Relief sind einzeln ein- und ausschaltbar.
 - **Neu einfärben** als eigener Job-Typ. Das Ergebnis ist eine neue Version des Bildes. Die Rohdaten und die früheren Versionen bleiben erhalten.
 
-**Nicht in dieser Stufe:** Oberfläche und Farb-Editor (Stufe 5b).
+- **Palettenwahl im MM:** Die Palette und der Ausgleich lassen sich je Bild in einer Vorschau prüfen. Das dauerhafte Speichern als Schwesterbild ist ein eigener Schritt.
+
+**Stufe 5b** ergänzt den grafischen Farb-Editor. Eine gemeinsame Farbstrategie für mehrere Serienbilder ist als optionale Folgeaufgabe vorgesehen.
 
 **Abnahme**
 
 - [ ] Ein vorhandenes Ergebnis wird neu eingefärbt, ohne dass der Rechenkern läuft.
 - [ ] In ruhigen Bildbereichen sind keine Farbstufen zu sehen.
 - [ ] Höhenlinien und Relief lassen sich einzeln ein- und ausschalten.
-- [ ] Richard nimmt je ein Bild mit jeder der drei Originalpaletten ab und hat mindestens drei Verläufe als Standard ausgewählt.
+- [ ] Richard begutachtet Bilder mit den drei unterschiedlichen Originalpaletten und mit mindestens zwei neuen Paletten und wählt die Standardverläufe aus.
 
 ## Stufe 5b: Farb-Editor im MandelManager (MM)
 
@@ -237,10 +239,10 @@ Für 5a und 5b ist [E50](stufe-4-vorbereitung-4g.md#spätere-vorhaben) nach höh
 **Umfang**
 
 - **Ein Bild einfärben:** Ein Bild laden und einen gespeicherten Verlauf wählen. Die vorhandenen Schemata stehen zur Auswahl.
-- **Eigener Verlauf:** Richard markiert Bildbereiche per Maus oder Finger und wählt für jeden eine Farbe aus einem Farbkreis. Der MM verteilt die Zwischenfarben anhand der normalisierten Stufenverteilung im Bild.
-- **Dynamische Vorschau** beim Einstellen. Sie wird auf dem Server aus verkleinerten Rohdaten gerechnet, damit Vorschau und Ergebnis dieselbe Implementierung nutzen.
+- **Eigener Verlauf** mit grafischen Stützstellen, Histogramm, Pipette und Farbauswahl. Der Editor nutzt die Farbverteilung aus 5a.
+- **Dynamische Vorschau** beim Einstellen. Der Server rendert aus verkleinerten Rohdaten. Histogramme, Farbkurve und Höhenlinienniveaus stammen aus dem vollständigen Raster. Vorschau und gespeicherte Fassung verwenden dieselbe Einfärbelogik.
 - **Relief:** Lichtrichtung grafisch einstellbar, dazu Färbung. 
-- **Höhenlinien:** Abstand wählbar. Beide einzeln schaltbar.
+- **Höhenlinien** folgen den Grenzen der Histogramm-Clusterung. Höhenlinien und Relief sind einzeln schaltbar.
 - **Speichern:** Der Verlauf bekommt einen Namen und steht künftig zur Auswahl. Das umgefärbte Bild wird über den Einfärber (Stufe 5a) als neue Version gespeichert.
 
 **Nicht in dieser Stufe:** Neu berechnen, Bildbearbeitung außerhalb der Farben, Rechnung im Browser.
@@ -249,7 +251,7 @@ Für 5a und 5b ist [E50](stufe-4-vorbereitung-4g.md#spätere-vorhaben) nach höh
 
 - [ ] Am iPad und am PC: Bild laden, Farben aus dem Farbkreis zuweisen, die Vorschau reagiert ohne spürbare Wartezeit.
 - [ ] Der gespeicherte Verlauf ist beim nächsten Start wählbar.
-- [ ] Die gespeicherte Version stimmt mit der Vorschau überein.
+- [ ] Die gespeicherte Version verwendet dieselbe Farbkurve, dieselben Höhenlinienniveaus und dieselben Darstellungseinstellungen wie die Vorschau. Die Vorschau zeigt sie im kleineren Raster.
 - [ ] Relief und Höhenlinien lassen sich einzeln ein- und ausschalten.
 
 ## Stufe 6: Videos
@@ -305,11 +307,11 @@ Diese Fragen müssen vor der genannten Stufe beantwortet sein.
 | Welche Lizenz bekommt das Repo? Entschieden: MIT. | 0 |
 | Schreibt Claude direkt ins Repo, oder pushen Richard und Thorsten die gelieferten Dateien? Entschieden: per Pull Request. | 0 |
 | Gibt es die Units `MOUSE` und `MOUSEWIN` und die Rohdateien `mandelN.dat` noch? Entschieden: MOUSE und MOUSEWIN sind Units aus der Turbo-Pascal-5.5-Bibliothek. Diese stehen nicht mehr zur Verfügung. | 1 |
-| Wie viele Originalpaletten gibt es? Entschieden: vier, davon sind Palette 0 und 2 identisch, es bleiben drei verschiedene. | 1 |
+| Wie viele Originalpaletten gibt es? Entschieden: vier. Palette 1 und 3 sind identisch, es gibt also drei verschiedene. | 1 |
 | In welchem Ordner auf `<SMB-SERVER>` liegen Jobs und Ergebnisse, und wie viel Platz ist dort? Entschieden: Jobs und Ereignisse bekommen eigene Ordner „_JOBS“ und „_EVENTS“ im Projektordner ../KI-Mandel/ . Die Ordner sind lokal bereits angelegt. | 3 |
 | Sollen Arbeiter und Job-Server beim Start des PCs von selbst anlaufen? Entschieden: Das möge im Job-Handler bitte konfigurierbar sein. | 3 |
 | Welche Bildgröße ist der Standard für neue Jobs? Entschieden: Ein abgeleitetes Bild hat dasselbe Seitenverhältnis wie sein Elternbild, voreingestellt auch dieselbe Bildgröße. Ohne Elternbild muss das Format beim Anlegen des Jobs ausgewählt werden. Wurde keines ausgewählt, muss eine Fehlermeldung abgesetzt und der Job darf nicht angelegt werden. | 4 |
-| Wo läuft die Vorschau beim Einfärben? Entschieden: auf dem Server (PC) mit verkleinerten Rohdaten. Eine zweite Implementierung im Browser wird nicht gebaut. | 5b |
+| Wo läuft die Vorschau beim Einfärben? Entschieden: auf dem Server (PC) mit verkleinerten Rohdaten für die Darstellung und mit Statistiken aus dem vollständigen Raster. | 5a und 5b |
 | Wie entstehen die Zwischenbilder im Video? Entschieden: durch Zoomen der Schlüsselbilder, nicht durch Neuberechnung. | 6 |
 | Was geschieht, wenn der Pfad über die Auflösung des Ausgangsbildes hinausreicht? Entschieden: Die Pfaddefinition wird in einem Detailbild der Serie fortgesetzt. | 6 |
 
@@ -317,7 +319,7 @@ Diese Fragen müssen vor der genannten Stufe beantwortet sein.
 
 ## Ergänzung zum Übergang von Stufe 4 zu Stufe 5
 
-E60a und E61 gehören zum Integrationsumfang von Stufe 4. Stufe 5 übernimmt E60b mit endgültigem Löschen, dauerhafter Herkunftsinformation, Reservierung historischer Veröffentlichungsnummern nach endgültigem Löschen und Verwaltung einzelner Farbversionen.
+E60a und E61 gehören zum Integrationsumfang von Stufe 4. Stufe 5b übernimmt E60b mit endgültigem Löschen, dauerhafter Herkunftsinformation, Reservierung historischer Veröffentlichungsnummern nach endgültigem Löschen und Verwaltung einzelner Farbversionen.
 
 ## Kompatibilitätsprinzip für Ergebnis- und Sitzungsdaten
 
