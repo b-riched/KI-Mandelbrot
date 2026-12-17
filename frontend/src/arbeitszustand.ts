@@ -18,6 +18,8 @@ export interface Arbeitszustand {
   version: 1;
   bild?: Bildzustand;
   geoeffnet?: string;
+  geoeffnetVersion?: string;
+  auswahlVersion?: string;
   auswahl?: string;
   filter: string;
   gruppiert: boolean;
@@ -50,6 +52,8 @@ export function liesArbeitszustand(roh: string | null): Arbeitszustand | undefin
       gruppiert: typeof s.gruppiert === 'boolean' ? s.gruppiert : true,
       scroll: zahl(s.scroll, 10_000_000) && s.scroll >= 0 ? s.scroll : 0,
       geoeffnet: text(s.geoeffnet, 560) ? s.geoeffnet : undefined,
+      geoeffnetVersion: text(s.geoeffnetVersion, 255) ? s.geoeffnetVersion : undefined,
+      auswahlVersion: text(s.auswahlVersion, 255) ? s.auswahlVersion : undefined,
       auswahl: text(s.auswahl, 560) ? s.auswahl : undefined, entwurf: s.entwurf };
   } catch {
     return;

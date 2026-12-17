@@ -33,6 +33,8 @@ export class Bildansicht {
   private readonly breite = el<HTMLInputElement>('breite');
   private img?: HTMLImageElement;
   private angezeigtesBild?: string;
+  private farbimg?: HTMLImageElement | ImageBitmap;
+  private farbNr = 0;
   private angezeigteGeometrie?: string;
   private bildAbrufFehlgeschlagen = false;
   private geometrieVerlaesslich = true;
@@ -205,7 +207,45 @@ export class Bildansicht {
     this.aktionen();
   }
 
+  verwirfFarbabruf(): void { ++this.farbNr; }
+
+  private setzeFarbimg(bild?: HTMLImageElement | ImageBitmap): void {
+    if (this.farbimg && 'close' in this.farbimg) this.farbimg.close();
+    this.farbimg = bild;
+  }
+
+  async zeigeFarbdatei(basis: string, quelle?: string | Blob): Promise<boolean> {
+    const original = this.img, nr = ++this.farbNr;
+    if (this.angezeigtesBild !== basis || !original) return false;
+    if (!quelle) {
+      this.setzeFarbimg();
+      this.zeichnen();
+      return true;
+    }
+    let bild: HTMLImageElement | ImageBitmap;
+    try {
+      if (!original.naturalWidth) await original.decode();
+      if (typeof quelle === 'string') {
+        bild = new Image();
+        bild.src = quelle;
+        await bild.decode();
+        if (bild.naturalWidth !== original.naturalWidth || bild.naturalHeight !== original.naturalHeight) return false;
+      } else {
+        bild = await createImageBitmap(quelle);
+      }
+    } catch { return false; }
+    if (nr !== this.farbNr || this.img !== original || this.angezeigtesBild !== basis) {
+      if ('close' in bild) bild.close();
+      return false;
+    }
+    this.setzeFarbimg(bild);
+    this.zeichnen();
+    return true;
+  }
+
   schliesse(): void {
+    this.verwirfFarbabruf();
+    this.setzeFarbimg();
     this.angezeigtesBild = undefined;
     this.angezeigteGeometrie = undefined;
     this.img?.remove();
@@ -230,6 +270,8 @@ export class Bildansicht {
         !this.bildAbrufFehlgeschlagen && !wiederherstellen) return;
     const bildwechsel = this.angezeigtesBild !== undefined && this.angezeigtesBild !== basis;
     this.angezeigtesBild = basis;
+    this.verwirfFarbabruf();
+    this.setzeFarbimg();
     this.angezeigteGeometrie = geometrieStand;
     this.bildAbrufFehlgeschlagen = false;
     this.img?.remove();
@@ -631,7 +673,7 @@ export class Bildansicht {
       c.clearRect(0, 0, f.b, f.h);
       const bildB = img.naturalWidth * this.a.faktor, bildH = img.naturalHeight * this.a.faktor;
       try {
-        c.drawImage(img, this.a.x, this.a.y, bildB, bildH);
+        c.drawImage(this.farbimg ?? img, this.a.x, this.a.y, bildB, bildH);
       } catch {
         this.bildmeldung.dataset.meldung = 'fehler';
         this.bildmeldung.textContent = 'Das Original-PNG ist zu groß für die aktuelle Browseransicht.';

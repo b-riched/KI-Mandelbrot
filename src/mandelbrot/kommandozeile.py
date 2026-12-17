@@ -188,6 +188,8 @@ def _befehl_berechne(args) -> int:
 def _befehl_faerbe(args) -> int:
     quelle = ablage.lies_lauf(args.lauf)
     alt = quelle.beschreibung
+    if alt.get("format") == ablage.FORMAT_FARBVERLAUF:
+        raise Eingabefehler("Dieser Lauf nutzt kontinuierliche Einfärbung. Verwende die Farbfunktionen des MandelManagers.")
     nummer = _palette(args.palette, alt["palette"])
     ordner = _lauf_ordner(args.name or _zeitname())
     _pruefe_frei(ordner, args.ueberschreiben)

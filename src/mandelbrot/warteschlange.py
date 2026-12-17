@@ -341,7 +341,7 @@ def belegte_namen(einstellungen: Einstellungen, serie: str | None = None) -> set
     except FileNotFoundError:
         zielnamen = set()
     teilnamen = {rest[:-len(TEIL)].casefold() for rest in bestand.teilreste}
-    return set(bestand.bilder) | bestand.serien | bestand.konflikte | jobs | serien | teilnamen | zielnamen
+    return set(bestand.bilder) | bestand.farbnamen() | bestand.serien | bestand.konflikte | jobs | serien | teilnamen | zielnamen
 
 
 def pruefe_namensraum(
@@ -354,7 +354,7 @@ def pruefe_namensraum(
     for schluessel in (name.casefold(), (serie or "").casefold()):
         if any(bild.unlesbar for bild in bestand.bilder.get(schluessel, ())):
             raise NamensbestandNichtLesbar("Betroffener Ergebnisbestand ist nicht zuverlässig lesbar.")
-    bildnamen = set(bestand.bilder)
+    bildnamen = set(bestand.bilder) | bestand.farbnamen()
     if eigenes_ergebnis and len(bestand.bilder.get(name.casefold(), [])) == 1:
         bildnamen.discard(name.casefold())
     jobnamen, jobserien = _jobnamen_und_serien(einstellungen, eigener_job)

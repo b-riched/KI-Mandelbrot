@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
@@ -11,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import ablage, berechnen, ergebnisse
+from . import ablage, berechnen, ergebnisse, farbkatalog
 from .einstellungen import STAENDE, Einstellungen
 from .paletten import ANZAHL_PALETTEN
 from .praezision import pruefe_dezimaltext
@@ -25,6 +26,7 @@ FELDER = (
     "groesse",
     "abbruchgrenze",
     "palette",
+    "einfaerbung",
     "schwelle",
     "max_bereiche",
     "elternbild",
@@ -49,6 +51,7 @@ class Job:
     serie: str | None
     notiz: str
     angelegt: str | None
+    einfaerbung: farbkatalog.Farbauftrag | None = None
 
 
 def lies(datei: Path) -> dict:
@@ -217,6 +220,11 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
         _pruefe_ueberschneidung(bild, elternergebnis.beschreibung)
 
     abbruchgrenze = pruefe_abbruchgrenze(_ganze_zahl(angaben, "abbruchgrenze", ABBRUCHGRENZE))
+    einfaerbung = None
+    if "einfaerbung" in angaben:
+        if angaben.keys() & {"palette", "schwelle", "max_bereiche"}:
+            raise Eingabefehler("Die gespeicherte Einfärbung darf nicht mit alten Farbparametern kombiniert werden.")
+        einfaerbung = farbkatalog.pruefe_farbauftrag(angaben["einfaerbung"])
     palette = _ganze_zahl(angaben, "palette", PALETTE_STANDARD)
     if not 0 <= palette < ANZAHL_PALETTEN:
         raise Eingabefehler(f"'palette' muss 0, 1, 2 oder 3 sein, angegeben: {palette}")
@@ -249,4 +257,36 @@ def pruefe(angaben: dict, name: str, einstellungen: Einstellungen) -> Job:
         serie=serie,
         notiz=notiz,
         angelegt=_text(angaben, "angelegt"),
+        einfaerbung=einfaerbung,
     )
+
+
+@dataclass(frozen=True)
+class Einfaerbjob:
+    name: str
+    quelle: str
+    quellrevision: str
+    angelegt: str
+    einfaerbung: farbkatalog.Farbauftrag
+
+
+def pruefe_einfaerbjob(angaben: dict, name: str) -> Einfaerbjob:
+    pruefe_name(name)
+    if angaben.get("art") != "einfaerben" or angaben.keys() - {
+        "art", "quelle", "quellrevision", "angelegt", "freigegeben", "einfaerbung"
+    }:
+        raise Eingabefehler("Ungültige Angaben für den Einfärbeauftrag.")
+    quelle = _text(angaben, "quelle")
+    revision = _text(angaben, "quellrevision")
+    angelegt = _text(angaben, "angelegt")
+    if quelle is None or revision is None or not re.fullmatch(r"[a-f0-9]{64}", revision):
+        raise Eingabefehler("Dem Einfärbeauftrag fehlt eine gültige Quellenrevision.")
+    ablage.pruefe_name(quelle)
+    if not angelegt:
+        raise Eingabefehler("Dem Einfärbeauftrag fehlt sein Anlagezeitpunkt.")
+    try:
+        zeitpunkt(angelegt)
+    except (TypeError, ValueError, OverflowError, OSError):
+        raise Eingabefehler("Der Anlagezeitpunkt des Einfärbeauftrags ist ungültig.") from None
+    return Einfaerbjob(name, quelle, revision, angelegt,
+                       farbkatalog.pruefe_farbauftrag(angaben.get("einfaerbung")))

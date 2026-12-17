@@ -1,7 +1,8 @@
 import './stil.css';
 import { filtere, Galerie, gruppiere, id, schwellentext } from './galerie.ts';
-import type { Ergebnis } from './galerie.ts';
+import type { Ergebnis, Farbversion } from './galerie.ts';
 import { Bildansicht } from './bildansicht.ts';
+import { Bildfarben } from './bildfarben.ts';
 import { ladeArbeitszustand, sichereArbeitszustand } from './arbeitszustand.ts';
 import type { Bildzustand } from './arbeitszustand.ts';
 import { Jobkonsole } from './jobkonsole.ts';
@@ -24,6 +25,8 @@ const status = element('status');
 const liste = element('eintraege');
 const auswahlname = element('auswahlname');
 const bildansicht = new Bildansicht();
+let auswahlVersion = '';
+const bildfarben = new Bildfarben(bildansicht, () => { zeigeAuswahl(); void abfragen(); });
 let meldeKindwahl = (_aktiv: boolean) => {};
 const kindwahl = new Kindwahl(name => void oeffneNamen(name), (name, meldung) => {
   for (const knopf of Array.from(element('genealogie').querySelectorAll<HTMLButtonElement>('[data-kind]'))) {
@@ -34,7 +37,7 @@ const kindwahl = new Kindwahl(name => void oeffneNamen(name), (name, meldung) =>
   if (status.textContent !== (meldung ?? '')) status.textContent = meldung ?? '';
 }, aktiv => meldeKindwahl(aktiv));
 const verwaltung = ergebnisverwaltung(
-  () => modell.gewaehlt?.metadatenstatus === 'regulär' ? modell.gewaehlt.name : undefined,
+  () => modell.gewaehlt?.metadatenstatus === 'regulär' && !auswahlVersion ? modell.gewaehlt.name : undefined,
   () => abfragen(),
 );
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -42,7 +45,7 @@ const karten = new Map<string, { karte: HTMLElement; wert: string }>();
 const taps = new Doppeltap();
 let letzterTouch = -Infinity;
 let gespeichert = ladeArbeitszustand();
-const konsole = new Jobkonsole(name => void oeffneNamen(name), () => void abfragen());
+const konsole = new Jobkonsole((name, version) => void oeffneNamen(name, version), () => void abfragen());
 konsole.stelleWiederHer(gespeichert?.entwurf);
 const serieZiel = element<HTMLInputElement>('serie-ziel');
 const jobSerie = element<HTMLFormElement>('job-form').elements.namedItem('serie') as HTMLInputElement;
@@ -93,6 +96,7 @@ function sichereZustand(ziel?: Storage): void {
   if (gespeichert) return;
   sichereArbeitszustand({
     version: 1, geoeffnet: modell.geoeffnet ? id(modell.geoeffnet) : undefined,
+    geoeffnetVersion: bildfarben.versionId || undefined, auswahlVersion: auswahlVersion || undefined,
     auswahl: modell.auswahl ?? undefined, filter: filter().value, gruppiert: gruppenwahl.checked,
     bild: { ...bildansicht.zustand(), serie: serieZiel.value }, entwurf: konsole.zustand(), scroll: Math.max(0, window.scrollY),
   }, ziel);
@@ -123,38 +127,41 @@ function bildadresse(bild: Ergebnis, datei: 'bild.png' | 'vorschau.png'): string
 
 function zeigeAuswahl(): void {
   const bild = modell.gewaehlt;
-  auswahlname.textContent = bild?.name ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
+  const fassung = bild?.farbversionen?.find(v => v.id === auswahlVersion);
+  auswahlname.textContent = (fassung ? `${bild?.name} · ${fassung.titel || fassung.id}` : bild?.name) ?? (modell.auswahl ? 'Auswahl derzeit nicht verfügbar' : 'Kein Bild ausgewählt');
   verwaltung.setzeAuswahl();
   const referenz = bild && galerieantworten.verifiziertesBild(bild);
   bildansicht.waehleReferenz(referenz && referenz.name !== modell.geoeffnet?.name
     ? `/api/ergebnisse/${encodeURIComponent(referenz.name)}` : undefined, referenz?.geometrie);
   for (const { karte } of karten.values()) {
-    karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl));
-    karte.classList.toggle('angezeigt', Boolean(modell.geoeffnet && karte.dataset.id === id(modell.geoeffnet)));
+    karte.querySelector('button')?.setAttribute('aria-pressed', String(karte.dataset.id === modell.auswahl && karte.dataset.version === auswahlVersion));
+    karte.classList.toggle('angezeigt', Boolean(modell.geoeffnet && karte.dataset.id === id(modell.geoeffnet) && karte.dataset.version === bildfarben.versionId));
   }
 }
 
-function produziereKarte(bild: Ergebnis): HTMLElement {
+function produziereKarte(bild: Ergebnis, version?: Farbversion): HTMLElement {
   const karte = document.createElement('article');
   karte.dataset.id = id(bild);
+  karte.dataset.version = version?.id ?? '';
+  const waehle = () => { modell.auswahl = id(bild); auswahlVersion = version?.id ?? ''; };
   const knopf = document.createElement('button');
   knopf.type = 'button';
   knopf.className = 'bildwahl';
   knopf.addEventListener('click', () => {
-    modell.auswahl = id(bild);
+    waehle();
     zeigeAuswahl();
   });
   knopf.addEventListener('dblclick', (event) => {
     event.preventDefault();
     if (performance.now() - letzterTouch < 400) return;
-    modell.auswahl = id(bild);
+    waehle();
     zeigeAuswahl();
     oeffneBild();
   });
   knopf.addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    modell.auswahl = id(bild);
+    waehle();
     oeffneBild();
   });
   let beruehrung: { id: number; x: number; y: number } | undefined;
@@ -179,19 +186,19 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
       taps.verwerfe();
       return;
     }
-    if (taps.tippe(id(bild), event.clientX, event.clientY, letzterTouch)) {
-      modell.auswahl = id(bild);
+    if (taps.tippe(JSON.stringify([id(bild), version?.id]), event.clientX, event.clientY, letzterTouch)) {
+      waehle();
       oeffneBild();
     }
   });
   const vorschau = document.createElement('div');
   vorschau.className = 'vorschau';
-  if (bild.metadatenstatus === 'regulär') {
+  if (bild.metadatenstatus === 'regulär' && (!version || (version.basis && !version.fehler))) {
     const img = document.createElement('img');
     img.loading = 'lazy';
     img.decoding = 'async';
     img.alt = '';
-    const quelle = bildadresse(bild, 'vorschau.png');
+    const quelle = version?.basis ? version.basis + '/vorschau.png' : bildadresse(bild, 'vorschau.png');
     let versuch = 0;
     img.addEventListener('error', () => {
       if (versuch >= 2) {
@@ -211,7 +218,7 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
   } else {
     vorschau.append(text('span', 'Ergebnis gestört'));
   }
-  knopf.append(vorschau, text('strong', bild.name));
+  knopf.append(vorschau, text('strong', version ? `${bild.name} · ${version.titel || version.id}` : bild.name));
   karte.append(knopf);
   const metadaten = document.createElement('div');
   metadaten.className = 'metadaten';
@@ -227,7 +234,8 @@ function produziereKarte(bild: Ergebnis): HTMLElement {
     text('p', 'Schwelle ' + schwellentext(bild)),
   );
   if (bild.relativer_zoomfaktor) metadaten.append(text('p', 'Zoom × ' + dezimalanzeige(bild.relativer_zoomfaktor)));
-  if (bild.fehler) metadaten.append(text('p', bild.fehler));
+  const fehler = version ? version.fehler : bild.fehler || bild.farbversionen_fehler;
+  if (fehler) metadaten.append(text('p', fehler));
   karte.append(metadaten);
   return karte;
 }
@@ -258,13 +266,15 @@ function zeigeGalerie(aktuelleAuswahl = filter().value): void {
       const basis = id(bild);
       const index = (anzahl.get(basis) ?? 0) + 1;
       anzahl.set(basis, index);
-      const schluessel = basis + ':' + index;
-      const wert = JSON.stringify(bild);
-      const alt = karten.get(schluessel);
-      const karte = alt?.wert === wert ? alt.karte : produziereKarte(bild);
-      derzeit.add(schluessel);
-      karten.set(schluessel, { karte, wert });
-      raster.append(karte);
+      for (const version of [undefined, ...(bild.farbversionen ?? [])]) {
+        const schluessel = JSON.stringify([basis, index, version?.id]);
+        const wert = JSON.stringify([bild, version]);
+        const alt = karten.get(schluessel);
+        const karte = alt?.wert === wert ? alt.karte : produziereKarte(bild, version);
+        derzeit.add(schluessel);
+        karten.set(schluessel, { karte, wert });
+        raster.append(karte);
+      }
     }
     abschnitte.append(raster);
   }
@@ -277,15 +287,21 @@ function zeigeGalerie(aktuelleAuswahl = filter().value): void {
 function oeffneBild(): void {
   const auswahl = modell.gewaehlt;
   const bild = auswahl && galerieantworten.verifiziertesBild(auswahl);
-  if (!bild) return;
+  if (!bild || (auswahlVersion && !bild.farbversionen?.some(v => v.id === auswahlVersion && !v.fehler))) return;
+  if (modell.geoeffnet && id(modell.geoeffnet) === id(bild)) {
+    void bildfarben.wechsle(auswahlVersion);
+    zeigeAuswahl();
+    return;
+  }
   modell.geoeffnet = bild;
-  zeigeBild(bild);
+  zeigeBild(bild, undefined, auswahlVersion);
 }
 
-function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
+function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand, version = ''): void {
   kindwahl.schliesse();
   bildansicht.setzeGeometrieVertrauen(galerieantworten.geometrieVerlaesslich(bild));
   bildansicht.oeffne(bild.name, `/api/ergebnisse/${encodeURIComponent(bild.name)}`, wiederherstellen, bild.geometrie);
+  bildfarben.oeffne(bild, version);
   if (wiederherstellen) void setzeSerie(wiederherstellen.serie ?? jobSerie.value);
   else if (!jobSerie.value) void setzeSerie(bild.serie ?? '');
   zeigeAuswahl();
@@ -293,16 +309,18 @@ function zeigeBild(bild: Ergebnis, wiederherstellen?: Bildzustand): void {
   kindwahl.zweig(verwandte(bild, modell.bilder).kinder);
 }
 
-async function oeffneNamen(name: string): Promise<void> {
+async function oeffneNamen(name: string, version = ''): Promise<void> {
   const finde = () => {
     const bild = modell.bilder.find(b => b.name === name && b.metadatenstatus === 'regulär');
-    return bild && galerieantworten.verifiziertesBild(bild);
+    return bild && (!version || bild.farbversionen?.some(v => v.id === version && !v.fehler))
+      ? galerieantworten.verifiziertesBild(bild) : undefined;
   };
   if (!finde()) await abfragen();
   const bild = finde();
   if (bild) {
-    modell.geoeffnet = bild;
-    zeigeBild(bild);
+    modell.auswahl = id(bild);
+    auswahlVersion = version;
+    oeffneBild();
   } else {
     element('job-meldung').dataset.meldung = 'fehler';
     element('job-meldung').textContent = 'Das Ergebnis ist derzeit nicht in der Galerie verfügbar.';
@@ -364,11 +382,12 @@ async function aktualisiere(): Promise<void> {
         gespeichert = undefined;
         const bild = modell.bilder.find(b => id(b) === s.geoeffnet && b.metadatenstatus === 'regulär');
         modell.auswahl = s.auswahl && modell.bilder.some(b => id(b) === s.auswahl) ? s.auswahl : null;
+        auswahlVersion = modell.auswahl ? s.auswahlVersion ?? '' : '';
         gruppenwahl.checked = s.gruppiert;
         zeigeGalerie(s.filter);
         if (bild) {
           modell.geoeffnet = bild;
-          zeigeBild(bild, s.bild);
+          zeigeBild(bild, s.bild, s.geoeffnetVersion);
         } else if (s.geoeffnet) {
           element('bildmeldung').textContent = 'Das zuvor geöffnete Bild ist nicht mehr verfügbar.';
         }
@@ -381,8 +400,11 @@ async function aktualisiere(): Promise<void> {
           if (!modell.geoeffnet) {
             kindwahl.schliesse();
             bildansicht.schliesse();
+            bildfarben.oeffne();
           } else if (JSON.stringify(vorher.geometrie) !== JSON.stringify(modell.geoeffnet.geometrie)) {
-            zeigeBild(modell.geoeffnet);
+            zeigeBild(modell.geoeffnet, undefined, bildfarben.versionId);
+          } else {
+            bildfarben.aktualisiere(modell.geoeffnet);
           }
         }
         zeigeGalerie();
@@ -437,6 +459,10 @@ document.addEventListener('keydown', event => {
   if (taste === 'b' && !element('fenster-zeigen').hidden) element('fenster-zeigen').click();
   if (taste === '?') element('tastatur-hilfe').click();
   if (taste === 'enter' && !(event.target as HTMLElement)?.closest?.('button, a')) oeffneBild();
+  if (taste === 'v' && !kindwahl.aktiv && modell.geoeffnet) {
+    event.preventDefault();
+    bildfarben.schritt(event.shiftKey ? -1 : 1);
+  }
   if (taste === 'p' && modell.geoeffnet) {
     const eltern = verwandte(modell.geoeffnet, modell.bilder).eltern;
     if (eltern) void oeffneNamen(eltern.name);
@@ -445,7 +471,7 @@ document.addEventListener('keydown', event => {
     const bilder = filtere(modell.bilder, filter().value).filter(b => b.metadatenstatus === 'regulär');
     const aktuell = bilder.findIndex(b => id(b) === modell.auswahl);
     const neu = bilder[aktuell < 0 ? 0 : aktuell + (taste === 'pageup' ? -1 : 1)];
-    if (neu) { event.preventDefault(); modell.auswahl = id(neu); oeffneBild(); }
+    if (neu) { event.preventDefault(); modell.auswahl = id(neu); auswahlVersion = ''; oeffneBild(); }
   }
 });
 let ladung: Promise<void> | undefined;

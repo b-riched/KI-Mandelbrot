@@ -32,6 +32,18 @@
           <label class="schalter" data-funktion="referenz"><input id="referenz" type="checkbox" checked> Referenzrahmen (R)</label>
           <label class="schalter" data-funktion="ausschnitt"><input id="rahmen-sichtbar" type="checkbox" disabled> Auswahlrahmen (A)</label>
         </fieldset>
+        <section id="bildfarben" class="bildfarben" hidden aria-label="Farbversionen und Einfärbung">
+          <label>Fassung <select id="bild-fassung"><option value="">Erstfassung</option></select></label>
+          <details id="bild-farbeinstellungen">
+            <summary>Einfärben</summary>
+            <div id="bild-farbwahl"></div>
+            <div class="aktionen">
+              <button id="farbvorschau-start" type="button">Farbvorschau</button>
+              <button id="schwester-speichern" type="button" disabled>Als Schwesterbild speichern</button>
+            </div>
+          </details>
+          <p id="bild-farbstatus" role="status"></p>
+        </section>
         <div id="bildflaeche" class="bildflaeche">
           <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
           <p id="bildmeldung" role="status">Wähle ein Galeriebild aus und öffne es hier.</p>
@@ -117,11 +129,10 @@
               <button type="button" id="job-vorschlag" data-funktion="verwaltung">Namen vorschlagen</button>
               <label>Bildgröße <input name="groesse" maxlength="24" placeholder="z. B. 1920x1080"></label>
               <label>Abbruchgrenze <input name="abbruchgrenze" type="number" min="10" max="1000000" step="1"></label>
-              <label>Palette <select name="palette">
-                <option value="">Standard (1)</option><option>0</option><option>1</option><option>2</option><option>3</option>
-              </select></label>
-              <label>Schwelle <input name="schwelle" maxlength="18" placeholder="auto"></label>
-              <label>Max. Farbbereiche <input name="max_bereiche" type="number" min="1" max="256" step="1"></label>
+              <input name="palette" type="hidden">
+              <input name="schwelle" type="hidden">
+              <input name="max_bereiche" type="hidden">
+              <div id="job-farbwahl"></div>
               <label>Serie <input name="serie" maxlength="244" autocomplete="off"></label>
               <label>Notiz <input name="notiz" maxlength="4000"></label>
               <button type="submit" id="job-planen" data-funktion="job">Job planen</button>
@@ -151,6 +162,34 @@
         </section>
       </aside>
     </main>
+    <template id="farbeinstellungen">
+      <div class="farbeingaben">
+        <label>Palette <select data-farbwert="palette"><option value="">Palette wählen</option></select></label>
+        <label>Farbausgleich
+          <span class="ausgleich-wahl"><input data-farbwert="ausgleich" type="range" min="0" max="1" step="0.01" value="0.45">
+          <output data-farbausgabe="ausgleich">0,45</output></span>
+        </label>
+        <details>
+          <summary>Höhenlinien und Relief</summary>
+          <label><input data-farbwert="linien" type="checkbox"> Höhenlinien</label>
+          <label>Max. Bereiche <input data-farbwert="bereiche" type="number" min="1" max="256" step="1" value="20"></label>
+          <label>Schwellwert <input data-farbwert="schwelle" value="auto" maxlength="9"></label>
+          <label>Linienfarbe <input data-farbwert="linienfarbe" type="color" value="#302c29"></label>
+          <label><input data-farbwert="relief" type="checkbox"> Relief</label>
+          <label>Lichtrichtung (°) <input data-farbwert="azimut" type="number" min="0" max="359.99" step="any" value="315"></label>
+          <label>Licht über dem Horizont (°) <input data-farbwert="lichthoehe" type="number" min="0.01" max="90" step="any" value="25"></label>
+          <label>Lichtfarbe <input data-farbwert="lichtfarbe" type="color" value="#ffe7cc"></label>
+          <label>Reliefhöhe <input data-farbwert="hoehe" type="number" min="0" max="1" step="any" value="0.005"></label>
+          <label>Reliefstärke <input data-farbwert="staerke" type="number" min="0" max="1" step="any" value="0.45"></label>
+          <label>Lichtkanten <select data-farbwert="lichtkanten">
+            <option value="aus">Aus</option>
+            <option value="plateaurand" selected>Nur Plateaurand</option>
+            <option value="plateaurand_und_hoehenlinien">Plateaurand und Höhenlinien</option>
+          </select></label>
+        </details>
+        <small data-farbstatus role="status"></small>
+      </div>
+    </template>
     <dialog id="tastatur">
       <h2>Tastaturhilfe</h2>
       <p>Bildvollbild F · zurück Esc · Fenstervollbild F11</p>
@@ -158,6 +197,7 @@
       <p>Auswahlrahmen A · Referenzrahmen R · Rahmen verschieben mit Umschalt+Pfeiltasten</p>
       <p>Auswahlrahmen verkleinern/vergrößern , / .</p>
       <p>Galeriebild öffnen Enter · Vorheriges/Nächstes Bild Bild↑/Bild↓</p>
+      <p>Nächste Farbversion V · Vorige Farbversion Umschalt+V</p>
       <p>Elternbild P · Kindbilder K · Kindbild wählen mit ← / → und Enter · Abbrechen Esc</p>
       <p id="tastatur-mehrfenster">Konsole ab-/andocken D · Konsole zeigen B</p>
       <form method="dialog"><button>Schließen</button></form>

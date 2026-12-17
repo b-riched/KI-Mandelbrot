@@ -119,30 +119,46 @@ def _vorschauindizes(raster: tuple[int, int], kante: int) -> tuple[np.ndarray, n
     return indizes[0], indizes[1]
 
 
-def _lies_quelle(ordner: Path, stand: tuple[os.stat_result, ...]) -> _Quelle:
+def lies_quelle(ordner: Path, stand: tuple[os.stat_result, ...] | None = None,
+                *, reduziert: bool = True) -> _Quelle:
+    if stand is None:
+        stand = _stand(ordner)
     try:
         raster, nmax = _geometrie(ordner)
         typ = np.int16 if nmax + 1 <= np.iinfo(np.int16).max else np.int32
         roh = _lese_array(ordner / ablage.DATEI_ROH, stand[1], raster, typ)
         glatt = _lese_array(ordner / ablage.DATEI_GLATT, stand[2], raster, np.float32)
         statistik = farbgebung.analysiere(roh, glatt, nmax)
-        rasterprobe = np.ix_(*_vorschauindizes(raster, _VORSCHAU_KANTE))
         revision = _sichere_revision(ordner, stand)
-        reduzierte_rohwerte = roh[rasterprobe]
-        reduzierte_glattwerte = glatt[rasterprobe]
+        if reduziert:
+            rasterprobe = np.ix_(*_vorschauindizes(raster, _VORSCHAU_KANTE))
+            roh, glatt = roh[rasterprobe], glatt[rasterprobe]
     except (ValueError, KeyError, TypeError, Eingabefehler, EOFError, RecursionError, OverflowError) as fehler:
         raise Farbvorschaufehler(409, "Die Rohdaten oder Metadaten passen nicht zur Neueinfärbung.") from fehler
     except OSError as fehler:
         raise Farbvorschaufehler(503, "Die Ergebnisrohdaten sind nicht sicher lesbar.") from fehler
     if not _gleicher_stand(stand, _stand(ordner)):
         raise Farbvorschaufehler(409, "Die Ergebnisquelle wurde während der Prüfung geändert.")
-    return _Quelle(ordner, stand, revision, reduzierte_rohwerte, reduzierte_glattwerte, statistik)
+    return _Quelle(ordner, stand, revision, roh, glatt, statistik)
+
+
+def bestaetige_stand(quelle: _Quelle, ordner: Path) -> None:
+    if quelle.ordner != ordner or not _gleicher_stand(quelle.stand, _stand(ordner)):
+        raise Farbvorschaufehler(409, "Die Ergebnisquelle ist gegenüber der Vorschau geändert.")
 
 
 class Farbvorschau:
     def __init__(self) -> None:
         self._sperre = Lock()
         self._cache: _Quelle | None = None
+
+    def bestaetige_revision(self, ordner: Path, revision: str) -> _Quelle:
+        quelle = self._cache
+        if quelle is None or quelle.ordner != ordner or not _gleicher_stand(quelle.stand, _stand(ordner)):
+            quelle = lies_quelle(ordner)
+        if quelle.revision != revision:
+            raise Farbvorschaufehler(409, "Die Ergebnisquelle ist gegenüber der Vorschau geändert.")
+        return quelle
 
     def png(
         self, ordner: Path, verlauf: farbgebung.Verlauf, darstellung: farbgebung.Darstellung,
@@ -154,7 +170,7 @@ class Farbvorschau:
             quelle = self._cache
             if quelle is None or quelle.ordner != ordner or not _gleicher_stand(quelle.stand, stand):
                 self._cache = None
-                quelle = _lies_quelle(ordner, stand)
+                quelle = lies_quelle(ordner, stand)
                 self._cache = quelle
             ergebnis = farbgebung.rendere(
                 quelle.roh, quelle.glatt, quelle.statistik.abbruchgrenze, verlauf,

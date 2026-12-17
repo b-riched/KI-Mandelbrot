@@ -56,7 +56,7 @@ def _abhaengige_jobs(einstellungen: Einstellungen, name: str) -> list[dict]:
                 angaben = jobs.lies(datei)
             except Eingabefehler as fehler:
                 raise ergebnisse.Aufloesungsfehler(503, "Abhängige Jobs sind nicht sicher prüfbar.") from fehler
-            eltern = angaben.get("elternbild")
+            eltern = angaben.get("quelle") if angaben.get("art") == "einfaerben" else angaben.get("elternbild")
             if datei.stem.casefold() == name or isinstance(eltern, str) and eltern.casefold() == name:
                 antwort.append({"name": datei.stem, "stand": stand})
     return sorted(antwort, key=lambda job: (job["name"].casefold(), job["stand"]))
@@ -85,7 +85,8 @@ def _vorschau(einstellungen: Einstellungen, bestand: ergebnisse.Bestand,
         "jobs": _abhaengige_jobs(einstellungen, name),
     }
     info = bild.ordner.lstat()
-    revision = [antwort, bild.beschreibung, info.st_ino, info.st_mtime_ns]
+    revision = [antwort, bild.beschreibung, info.st_ino, info.st_mtime_ns,
+                [(fassung.id, fassung.beschreibung, fassung.fehler) for fassung in bild.farbversionen]]
     antwort["revision"] = hashlib.sha256(json.dumps(revision, sort_keys=True).encode()).hexdigest()
     return antwort
 

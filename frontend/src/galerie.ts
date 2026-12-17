@@ -1,4 +1,17 @@
+export interface Farbversion {
+  id: string;
+  titel?: string;
+  basis?: string;
+  zeitpunkt?: string;
+  veroeffentlichungsnummer?: number;
+  fehler?: string;
+}
+
 export interface Ergebnis {
+  farbversionen?: Farbversion[];
+  farbversionen_fehler?: string;
+  einfaerbbar?: boolean;
+  einfaerbegrund?: string;
   name: string;
   serie: string | null;
   metadatenstatus: 'regulär' | 'defekt';

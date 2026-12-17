@@ -82,6 +82,49 @@ def _adresse_ergebnis(name: str) -> str:
 # --------------------------------------------------------------------- Jobs
 
 
+def _adresse_farbversion(name: str, version: str) -> str:
+    return f"{_adresse_ergebnis(name)}/farbversionen/{quote(version, safe='')}"
+
+
+def _farbversionen_kurz(bild: ergebnisse.Ergebnis) -> list[dict]:
+    antwort = []
+    for version in bild.farbversionen:
+        if version.fehler:
+            antwort.append({"id": version.id, "fehler": version.fehler})
+            continue
+        daten = version.beschreibung
+        pal = daten["einfaerbung"].get("palette")
+        pal = pal if isinstance(pal, dict) else {}
+        antwort.append({
+            "id": version.id, "titel": pal.get("titel") or pal.get("id") or version.id,
+            "zeitpunkt": daten["fertig"], "veroeffentlichungsnummer": daten["veroeffentlichungsnummer"],
+            "basis": _adresse_farbversion(bild.ordner.name, version.id),
+        })
+    return antwort
+
+
+def _job_farbversion(job: dict, angaben: dict, bestand: ergebnisse.Bestand) -> None:
+    quelle = angaben.get("quelle")
+    if not isinstance(quelle, str):
+        return
+    version = job["name"]
+    for entfernt, sicht in enumerate((bestand, bestand.papierkorb)):
+        if sicht is None:
+            continue
+        try:
+            bild = sicht.aufloesen(quelle)
+        except ergebnisse.Aufloesungsfehler:
+            continue
+        if any(f.id == version and not f.fehler for f in bild.farbversionen):
+            if entfernt:
+                job["ergebnis_entfernt"] = True
+            else:
+                job["ergebnis"] = _adresse_farbversion(bild.ordner.name, version)
+                job["quelle"] = bild.ordner.name
+                job["version"] = version
+            return
+
+
 def _job(einstellungen: Einstellungen, stand: str, datei: Path,
          bestand: ergebnisse.Bestand | None = None) -> dict | None:
     """Ein Job, wie ihn der Job-Server zeigt. None, wenn die Datei gerade weitergewandert ist."""
@@ -108,13 +151,16 @@ def _job(einstellungen: Einstellungen, stand: str, datei: Path,
             job["fehler"] = "Der Grund ist nicht festgehalten."
     if stand in {"fertig", "fehler"}:
         bestand = bestand if bestand is not None else ergebnisse.erfasse(einstellungen.ergebnisse)
-        try:
-            bestand.aufloesen(name)
-        except ergebnisse.Aufloesungsfehler:
-            if bestand.papierkorb and name.casefold() in bestand.papierkorb.bilder:
-                job["ergebnis_entfernt"] = True
+        if (angaben or {}).get("art") == "einfaerben":
+            _job_farbversion(job, angaben, bestand)
         else:
-            job["ergebnis"] = _adresse_ergebnis(name)
+            try:
+                bestand.aufloesen(name)
+            except ergebnisse.Aufloesungsfehler:
+                if bestand.papierkorb and name.casefold() in bestand.papierkorb.bilder:
+                    job["ergebnis_entfernt"] = True
+            else:
+                job["ergebnis"] = _adresse_ergebnis(name)
     return job
 
 
@@ -137,9 +183,9 @@ def _alle_jobs(
     )
 
 
-def _zeitname(einstellungen: Einstellungen) -> str:
+def _zeitname(einstellungen: Einstellungen, praefix: str = "job") -> str:
     """job-JJJJMMTT-HHMMSS, bei Gleichstand mit angehängter Zahl."""
-    grund = protokoll.jetzt().strftime("job-%Y%m%d-%H%M%S")
+    grund = praefix + protokoll.jetzt().strftime("-%Y%m%d-%H%M%S")
     name, nummer = jobs.pruefe_name(grund), 1
     belegt = warteschlange.belegte_namen(einstellungen)
     while name.casefold() in belegt:
@@ -203,6 +249,13 @@ def _letztes_ergebnis(bestand: ergebnisse.Bestand) -> dict | None:
     for bild in (bild for bilder in bestand.bilder.values() for bild in bilder):
         name = bild.ordner.name.casefold()
         beschreibung = bild.beschreibung or {}
+        for fassung in bild.farbversionen:
+            nummer = ergebnisse.veroeffentlichungsnummer(fassung.beschreibung or {})
+            if nummer and (zuletzt is None or (1, nummer, name) > zuletzt[0]):
+                zuletzt = (1, nummer, name), {
+                    "name": bild.ordner.name, "version": fassung.id, "art": "einfaerben",
+                    "reihenfolge_bekannt": True, "sekunden": None,
+                }
         job = beschreibung.get("job") or {}
         nummer = ergebnisse.veroeffentlichungsnummer(beschreibung)
         if nummer:
@@ -261,11 +314,22 @@ def _ergebnis(bestand: ergebnisse.Bestand, bild: ergebnisse.Ergebnis, fehler: st
             "vorschau": f"{_adresse_ergebnis(ordner.name)}/vorschau.png",
             "relativer_zoomfaktor": _zoomfaktor(bestand, beschreibung, job.get("elternbild")),
         }
+        if bild.rohfehler is not None or "bild" not in beschreibung:
+            eintrag["einfaerbbar"] = False
+            eintrag["einfaerbegrund"] = bild.rohfehler or "Die Laufgeometrie ist nicht für die Einfärbung geeignet."
+        if bild.farbversionen:
+            eintrag["farbversionen"] = _farbversionen_kurz(bild)
+        if bild.farbversionen_fehler:
+            eintrag["farbversionen_fehler"] = bild.farbversionen_fehler
         if geometrie:
             eintrag["geometrie"] = {feld: beschreibung[feld]
                                      for feld in ("raster", "bild", "lage", "herkunft")
                                      if feld in beschreibung}
         statistik = beschreibung.get("statistik")
+        if isinstance(beschreibung.get("einfaerbung"), dict):
+            farbe = beschreibung["einfaerbung"]
+            eintrag["schwelle"] = farbe.get("wirksame_schwelle")
+            eintrag["schwelle_automatisch"] = ((farbe.get("darstellung") or {}).get("hoehenlinien") or {}).get("schwelle") == "auto"
         if isinstance(statistik, dict):
             schwelle = statistik.get("schwelle")
             automatisch = statistik.get("schwelle_automatisch")
@@ -594,6 +658,18 @@ def erzeuge_app(
         for feld in ("angelegt", "freigegeben"):
             if feld in angaben:
                 raise Eingabefehler(f"'{feld}' trägt der Job-Server selbst ein.")
+        neue_felder = angaben.keys() & {"paletten_id", "paletten_revision", "darstellung"}
+        if "einfaerbung" in angaben:
+            raise Eingabefehler("Die Einfärbung wird aus der Palettenauswahl gebildet.")
+        if neue_felder:
+            if angaben.keys() & {"palette", "schwelle", "max_bereiche"}:
+                raise Eingabefehler("Die Palettenauswahl darf nicht mit alten Farbparametern kombiniert werden.")
+            auswahl = {feld: angaben.pop(feld) for feld in neue_felder}
+            try:
+                pal, darstellung = farbkatalog.pruefe_auswahl(einstellungen.projektordner, auswahl)
+            except farbkatalog.Katalogfehler as fehler:
+                raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+            angaben["einfaerbung"] = farbkatalog.Farbauftrag(pal, darstellung).eingaben()
         name = angaben.pop("name", None)
         if name is not None and (not isinstance(name, str) or not name.strip()):
             raise Eingabefehler("'name' muss ein Text in Anführungszeichen sein.")
@@ -886,10 +962,110 @@ def erzeuge_app(
             "X-Palettenrevision": palette.revision,
         })
 
+    @app.post("/api/ergebnisse/{name}/farbversionen", status_code=201, summary="Schwesterbild beauftragen")
+    def speichere_farbversion(name: str, angaben: dict[str, Any] = Body(...)):
+        bild = lese_einzelbild(name)
+        auswahl = dict(angaben)
+        revision = auswahl.pop("quellrevision", None)
+        if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{64}", revision):
+            raise Eingabefehler("Eine gültige Quellenrevision aus der Farbvorschau ist erforderlich.")
+        try:
+            palette, darstellung = farbkatalog.pruefe_auswahl(einstellungen.projektordner, auswahl)
+            quelle = farbansicht.bestaetige_revision(bild.ordner, revision)
+            with anlegen, warteschlange.bestandssperre():
+                aktuell = _loese_ergebnis(ergebnisse.erfasse(einstellungen.ergebnisse), bild.ordner.name)
+                farbvorschau.bestaetige_stand(quelle, aktuell.ordner)
+                jobname = _zeitname(einstellungen, "farbe")
+                zeit = protokoll.jetzt()
+                auftrag = {
+                    "art": "einfaerben", "quelle": aktuell.ordner.name, "quellrevision": revision,
+                    "angelegt": protokoll.zeittext(zeit),
+                    "einfaerbung": farbkatalog.Farbauftrag(palette, darstellung).eingaben(),
+                }
+                ordner = einstellungen.ordner_fuer("neu")
+                if not ergebnisse.verzeichnis(ordner):
+                    raise OSError("Die Warteschlange fehlt.")
+                ziel = ordner / f"{jobname}{warteschlange._freigabe_endung(zeit)}"
+                inhalt = jobs.als_bytes(auftrag)
+                with tempfile.NamedTemporaryFile(dir=ordner, suffix=".teil", delete=False) as datei:
+                    teil = Path(datei.name)
+                try:
+                    teil.write_bytes(inhalt)
+                    warteschlange.ohne_ueberschreiben(teil, ziel)
+                except OSError as fehler:
+                    stand = warteschlange.stand_von(einstellungen, jobname)
+                    if stand is None or warteschlange.datei(einstellungen, stand, jobname).read_bytes() != inhalt:
+                        raise _Antwortfehler(503, "Ausgang der Anlage unklar. Jobbestand prüfen.") from fehler
+                finally:
+                    teil.unlink(missing_ok=True)
+                try:
+                    protokoll.schreibe(einstellungen, jobname, "freigegeben", "Schwesterbild", zeitpunkt=zeit)
+                except OSError:
+                    logging.getLogger(__name__).exception("Einfärbeauftrag nicht protokolliert")
+        except (farbkatalog.Katalogfehler, farbvorschau.Farbvorschaufehler) as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Der Einfärbeauftrag ist nicht sicher prüfbar. Jobbestand prüfen.") from fehler
+        return {"name": jobname, "stand": "neu", "quelle": aktuell.ordner.name}
+
+    def lese_farbversion(name: str, version: str) -> tuple[ergebnisse.Ergebnis, ergebnisse.Farbversion]:
+        jobs.pruefe_name(version)
+        bild = lese_einzelbild(name)
+        versionen, fehler = ergebnisse._farbversionen(bild.ordner, (bild.beschreibung or {}).get("raster"))
+        if fehler:
+            raise _Antwortfehler(503, fehler)
+        gefunden = [f for f in versionen if f.id.casefold() == version.casefold()]
+        if not gefunden:
+            raise _Antwortfehler(404, "Farbversion nicht vorhanden.")
+        if len(gefunden) != 1 or gefunden[0].fehler:
+            raise _Antwortfehler(409, "Farbversion nicht eindeutig lesbar.")
+        fassung = gefunden[0]
+        try:
+            if not ergebnisse.verzeichnis(fassung.ordner):
+                raise _Antwortfehler(404, "Farbversion nicht mehr vorhanden.")
+        except OSError as fehler:
+            raise _Antwortfehler(503, "Farbversionspfad nicht sicher lesbar.") from fehler
+        return bild, fassung
+
+    @app.get("/api/ergebnisse/{name}/farbversionen/{version}", summary="Metadaten einer Farbversion")
+    def zeige_farbversion(name: str, version: str):
+        _, fassung = lese_farbversion(name, version)
+        return JSONResponse(fassung.beschreibung, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/ergebnisse/{name}/farbversionen/{version}/bild.png", summary="Bild einer Farbversion")
+    def zeige_farbversion_png(name: str, version: str):
+        _, fassung = lese_farbversion(name, version)
+        pfad = pruefe_bilddatei(ergebnisse.Ergebnis(fassung.ordner))
+        return FileResponse(pfad, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/ergebnisse/{name}/farbversionen/{version}/vorschau.png", summary="Thumbnail einer Farbversion")
+    def zeige_farbversion_vorschau(name: str, version: str):
+        _, fassung = lese_farbversion(name, version)
+        original = pruefe_bilddatei(ergebnisse.Ergebnis(fassung.ordner))
+        datei = fassung.ordner / "vorschau.png"
+        try:
+            if stat.S_ISREG(ergebnisse.modus(datei)) and datei.stat().st_size <= vorschauen.MAX_THUMBNAIL_BYTES:
+                with datei.open("rb") as quelle:
+                    daten = quelle.read(vorschauen.MAX_THUMBNAIL_BYTES + 1)
+                if len(daten) <= vorschauen.MAX_THUMBNAIL_BYTES and daten.startswith(ergebnisse.DATEISIGNATUREN[ablage.DATEI_BILD]):
+                    return Response(daten, media_type="image/png", headers={"Cache-Control": "no-store"})
+            daten = vorschauen._klein(original, fassung.beschreibung["raster"])
+        except vorschauen.Vorschaufehler as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        except (OSError, ValueError) as fehler:
+            raise _Antwortfehler(503, "Die Vorschau der Farbversion ist nicht lesbar.") from fehler
+        return Response(daten, media_type="image/png", headers={"Cache-Control": "no-store"})
+
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):
-        return JSONResponse(lese_einzelbild(name).beschreibung,
-                            headers={"Cache-Control": "no-store"})
+        bild = lese_einzelbild(name)
+        antwort = dict(bild.beschreibung)
+        if bild.rohfehler is not None or "bild" not in antwort:
+            antwort["einfaerbbar"] = False
+            antwort["einfaerbegrund"] = bild.rohfehler or "Die Laufgeometrie ist nicht für die Einfärbung geeignet."
+        if bild.farbversionen:
+            antwort["farbversionen"] = _farbversionen_kurz(bild)
+        return JSONResponse(antwort, headers={"Cache-Control": "no-store"})
 
     @app.get(
         "/api/ergebnisse/{name}/bild.png",

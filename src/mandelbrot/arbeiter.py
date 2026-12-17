@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import ablage, berechnen, ergebnisse, jobs, protokoll, vorschauen, warteschlange
+from . import __version__, ablage, berechnen, ergebnisse, farbgebung, farbvorschau, jobs, protokoll, vorschauen, warteschlange
 from .einfaerben import bild as faerbe
 from .einstellungen import Einstellungen
 from .paletten import palette
@@ -124,15 +124,18 @@ def _scheitere(einstellungen: Einstellungen, name: str, grund: str, spur: str = 
 
 
 def _identitaet(job: jobs.Job) -> dict:
-    statistik = {"max_bereiche": job.max_bereiche, "schwelle_automatisch": job.schwelle == "auto"}
-    if job.schwelle != "auto":
-        statistik["schwelle"] = job.schwelle
-    return {
+    basis = {
         "job": {"angelegt": job.angelegt, "name": job.name, "serie": job.serie,
                 "elternbild": job.elternbild},
         "bild": job.bild.als_text(), "raster": [job.bild.pixel_b, job.bild.pixel_h],
-        "palette": job.palette, "abbruchgrenze": job.abbruchgrenze, "statistik": statistik,
+        "abbruchgrenze": job.abbruchgrenze,
     }
+    if job.einfaerbung is not None:
+        return dict(basis, format=ablage.FORMAT_FARBVERLAUF, einfaerbung=job.einfaerbung.eingaben())
+    statistik = {"max_bereiche": job.max_bereiche, "schwelle_automatisch": job.schwelle == "auto"}
+    if job.schwelle != "auto":
+        statistik["schwelle"] = job.schwelle
+    return dict(basis, palette=job.palette, statistik=statistik)
 
 
 def _stimmt(daten, erwartet, *, vollstaendig: bool) -> bool:
@@ -260,14 +263,18 @@ def _pruefe_ergebnisdateien(teil: Path, job: jobs.Job) -> None:
     with Image.open(png, formats=["PNG"]) as bild:
         if bild.size != raster:
             raise ValueError("PNG-Raster stimmt nicht mit dem Job überein.")
+        if job.einfaerbung is not None and bild.mode != "RGB":
+            raise ValueError("Ein kontinuierlich eingefärbtes PNG muss den RGB-Modus haben.")
         bild.verify()
     with Image.open(png, formats=["PNG"]) as bild:
         bild.load()
 
     rohtyp = np.int16 if job.abbruchgrenze + 1 <= np.iinfo(np.int16).max else np.int32
     arrays = []
-    for name, typ in ((ablage.DATEI_ROH, rohtyp), (ablage.DATEI_GLATT, np.float32),
-                      (ablage.DATEI_STUFEN, np.int16)):
+    felder = [(ablage.DATEI_ROH, rohtyp), (ablage.DATEI_GLATT, np.float32)]
+    if job.einfaerbung is None:
+        felder.append((ablage.DATEI_STUFEN, np.int16))
+    for name, typ in felder:
         pfad = teil / name
         daten = np.load(pfad, mmap_mode="r", allow_pickle=False)
         if (not isinstance(daten, np.memmap) or daten.shape != raster or daten.dtype != np.dtype(typ)
@@ -277,18 +284,20 @@ def _pruefe_ergebnisdateien(teil: Path, job: jobs.Job) -> None:
 
     spalten = max(1, (1024 * 1024) // raster[1])
     for start in range(0, raster[0], spalten):
-        roh, glatt, stufen = (array[start:start + spalten] for array in arrays)
+        roh, glatt, *stufenfelder = (array[start:start + spalten] for array in arrays)
         if roh.min() < 1 or roh.max() > job.abbruchgrenze + 1:
             raise ValueError("roh.npy: Array enthält ungültige Werte.")
         if not np.isfinite(glatt).all():
             raise ValueError("glatt.npy: Array enthält nicht endliche Werte.")
-        if stufen.min() < 0 or stufen.max() > job.max_bereiche:
-            raise ValueError("stufen.npy: Array enthält ungültige Werte.")
         innen = roh == job.abbruchgrenze + 1
         if np.any(innen & (glatt != 0)):
             raise ValueError("glatt.npy: Innere Punkte müssen den technischen Nullwert haben.")
-        if np.any(innen != (stufen == 0)):
-            raise ValueError("stufen.npy: Farbstufe null muss den inneren Punkten entsprechen.")
+        if stufenfelder:
+            stufen, = stufenfelder
+            if stufen.min() < 0 or stufen.max() > job.max_bereiche:
+                raise ValueError("stufen.npy: Array enthält ungültige Werte.")
+            if np.any(innen != (stufen == 0)):
+                raise ValueError("stufen.npy: Farbstufe null muss den inneren Punkten entsprechen.")
 
 
 def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
@@ -296,12 +305,15 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
         raise ValueError("Temporärer Pfad ist kein regulärer Ordner.")
     eintraege = list(teil.iterdir())
     metadaten = None
+    erwartet = ergebnisse.BILDMERKMALE if job.einfaerbung is None else (
+        ergebnisse.BILDMERKMALE - {ablage.DATEI_STUFEN}
+    )
     for pfad in eintraege:
         if not stat.S_ISREG(ergebnisse.modus(pfad)):
             raise ValueError("Unerwarteter Eintrag im temporären Ergebnis.")
         if pfad.name == vorschauen.DATEINAME:
             continue
-        if pfad.name not in ergebnisse.BILDMERKMALE:
+        if pfad.name not in erwartet:
             raise ValueError("Unerwarteter Eintrag im temporären Ergebnis.")
         if pfad.name == ablage.DATEI_BESCHREIBUNG:
             roh = pfad.read_bytes()
@@ -325,7 +337,7 @@ def _temporaerer_bestand(teil: Path, job: jobs.Job) -> tuple[list[Path], bool]:
             with pfad.open("rb") as datei:
                 if not signatur.startswith(datei.read(len(signatur))):
                     raise ValueError("Datei ist kein erkennbarer Ergebnisrest.")
-    if ergebnisse.BILDMERKMALE <= {pfad.name for pfad in eintraege} and metadaten is not None:
+    if erwartet <= {pfad.name for pfad in eintraege} and metadaten is not None:
         bild = ergebnisse.lies_temporaer(teil, job.name, job.serie)
         if bild.fehler or not _passt(metadaten, job):
             raise ValueError(bild.fehler or "Fremdes temporäres Ergebnis.")
@@ -364,14 +376,16 @@ def _voruebergehend(fehler: OSError) -> bool:
                                 errno.ETIMEDOUT})
 
 
-def _nummeriere_veroeffentlichung(wurzel: Path, teil: Path) -> None:
+def _nummeriere_veroeffentlichung(
+    wurzel: Path, teil: Path, metaname: str = ablage.DATEI_BESCHREIBUNG,
+) -> None:
     # Der exklusive Arbeiter nummeriert nur gegen bereits sichtbare Ergebnisse.
     # Die Nummer wird mit derselben Verzeichnisumbenennung wie das Bild sichtbar.
     letzte = ergebnisse.letzte_veroeffentlichungsnummer(ergebnisse.erfasse(wurzel).gesamt())
     if letzte is None:
         raise ValueError("Veröffentlichungsreihenfolge ist unlesbar oder mehrdeutig.")
     nummer = letzte + 1
-    metadatei = teil / ablage.DATEI_BESCHREIBUNG
+    metadatei = teil / metaname
     daten = json.loads(metadatei.read_bytes())
     if ergebnisse.veroeffentlichungsnummer(daten) == nummer:
         return
@@ -424,12 +438,21 @@ def _veroeffentliche(einstellungen: Einstellungen, datei: Path, job: jobs.Job) -
             time.sleep((1, 3)[versuch])
 
 
-@warteschlange.bestandssperre()
 def _wiederanlauf(einstellungen: Einstellungen, datei: Path, *, exklusiv: bool) -> str:
     name = datei.stem
     if not stat.S_ISREG(ergebnisse.modus(datei)):
         raise JobAblagefehler(f"{name}: Jobdatei ist keine reguläre Datei.")
-    job = jobs.pruefe(jobs.lies(datei), name, einstellungen)
+    angaben = jobs.lies(datei)
+    if angaben.get("art") == "einfaerben":
+        return _wiederanlauf_farbjob(einstellungen, datei, jobs.pruefe_einfaerbjob(angaben, name),
+                                    exklusiv=exklusiv)
+    return _wiederanlauf_rechnung(einstellungen, datei, angaben, exklusiv=exklusiv)
+
+
+@warteschlange.bestandssperre()
+def _wiederanlauf_rechnung(einstellungen: Einstellungen, datei: Path, angaben: dict, *, exklusiv: bool) -> str:
+    name = datei.stem
+    job = jobs.pruefe(angaben, name, einstellungen)
     fertig = _eigenes_endziel(einstellungen, job)
     if not fertig:
         warteschlange.pruefe_serienraster(einstellungen, job, eigener_job=datei)
@@ -491,6 +514,8 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
             protokoll.schreibe(einstellungen, name, "entdeckt", "als Datei abgelegt")
         protokoll.schreibe(einstellungen, name, "gestartet", zeitpunkt=gestartet)
         angaben = jobs.lies(laeuft)
+        if angaben.get("art") == "einfaerben":
+            return _bearbeite_farbjob(einstellungen, laeuft, jobs.pruefe_einfaerbjob(angaben, name))
         job = jobs.pruefe(angaben, name, einstellungen)
         try:
             warteschlange.pruefe_serienraster(einstellungen, job, eigener_job=laeuft)
@@ -522,14 +547,22 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
 
         roh, glatt, warnungen = berechnen.berechne_bild(job.bild, job.abbruchgrenze, fortschritt)
         rechenkern_dauer = round(time.perf_counter() - beginn, 1)
-        stufen, statistik = bilde_farbstufen(
-            roh, job.schwelle, job.max_bereiche, job.abbruchgrenze
-        )
+        angaben_lauf = ablage.beschreibung("berechnet", job.bild, job.palette, job.abbruchgrenze)
+        if job.einfaerbung is None:
+            stufen, statistik = bilde_farbstufen(roh, job.schwelle, job.max_bereiche, job.abbruchgrenze)
+            farbraster = faerbe(stufen, palette(job.palette))
+            angaben_lauf["statistik"] = statistik
+        else:
+            stufen = None
+            auftrag = job.einfaerbung
+            bild = farbgebung.rendere(roh, glatt, job.abbruchgrenze, auftrag.palette.verlauf,
+                                      auftrag.darstellung)
+            farbraster = bild.bild
+            angaben_lauf["format"] = ablage.FORMAT_FARBVERLAUF
+            angaben_lauf.pop("palette")
+            angaben_lauf["einfaerbung"] = auftrag.laufangaben(bild)
         fertig = protokoll.jetzt()
         dauer = round(time.perf_counter() - beginn, 1)
-
-        angaben_lauf = ablage.beschreibung("berechnet", job.bild, job.palette, job.abbruchgrenze)
-        angaben_lauf["statistik"] = statistik
         angaben_lauf["job"] = {
             "name": name,
             "elternbild": job.elternbild,
@@ -545,7 +578,6 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         }
         # Erst vollständig unter einem vorläufigen Namen schreiben, dann
         # umbenennen. So ist nie ein halbes Ergebnis sichtbar (R21).
-        farbraster = faerbe(stufen, palette(job.palette))
         try:
             ablage.schreibe_lauf(
                 teil,
@@ -586,6 +618,178 @@ def bearbeite(einstellungen: Einstellungen, job_datei: Path) -> bool:
         f"{dauer} s, {job.bild.pixel_b} x {job.bild.pixel_h}, Abbruchgrenze {job.abbruchgrenze}",
     )
     return True
+
+
+def _farbquelle(einstellungen: Einstellungen, job: jobs.Einfaerbjob) -> ergebnisse.Ergebnis:
+    try:
+        return ergebnisse.erfasse(einstellungen.ergebnisse).aufloesen(job.quelle)
+    except ergebnisse.Aufloesungsfehler as fehler:
+        raise Eingabefehler(f"Die Quelle '{job.quelle}' ist nicht verfügbar: {fehler}") from fehler
+
+
+def _farbidentitaet(job: jobs.Einfaerbjob) -> dict:
+    return {"format": 1, "version": job.name, "ausschnitt": job.quelle,
+            "quellrevision": job.quellrevision, "job": {"name": job.name, "angelegt": job.angelegt},
+            "einfaerbung": job.einfaerbung.eingaben()}
+
+
+def _pruefe_farbrest(ordner: Path, job: jobs.Einfaerbjob) -> tuple[list[Path], bool]:
+    if not stat.S_ISDIR(ergebnisse.modus(ordner)):
+        raise JobAblagefehler("Die Farbversion liegt nicht in einem regulären Ordner.")
+    pfade = list(ordner.iterdir())
+    if not pfade:
+        return pfade, False
+    erwartet = {ergebnisse.DATEI_FASSUNG, ablage.DATEI_BILD, "vorschau.png"}
+    if any(p.name not in erwartet or not stat.S_ISREG(ergebnisse.modus(p)) for p in pfade):
+        raise JobAblagefehler("Der Farbversionsordner enthält einen fremden Eintrag.")
+    try:
+        daten = json.loads((ordner / ergebnisse.DATEI_FASSUNG).read_bytes(),
+                           object_pairs_hook=ergebnisse.eindeutige_felder,
+                           parse_constant=_ungueltige_json_konstante)
+        passt = _stimmt(daten, _farbidentitaet(job), vollstaendig=True)
+    except (OSError, ValueError, RecursionError):
+        passt = False
+    if not passt:
+        raise JobAblagefehler("Die Farbversion gehört nicht eindeutig zum Auftrag.")
+    try:
+        raster = daten["raster"]
+        png = ordner / ablage.DATEI_BILD
+        with png.open("rb") as datei:
+            datei.seek(-12, os.SEEK_END)
+            if datei.read() != b"\x00\x00\x00\x00IEND\xaeB\x60\x82":
+                return pfade, False
+        with Image.open(png, formats=["PNG"]) as bild:
+            if list(bild.size) != raster or bild.mode != "RGB":
+                return pfade, False
+            bild.verify()
+        with Image.open(png, formats=["PNG"]) as bild:
+            bild.load()
+    except (OSError, TypeError, KeyError, ValueError, SyntaxError, EOFError, Image.DecompressionBombError):
+        return pfade, False
+    return pfade, True
+
+
+def _fertige_farbversion(bild: ergebnisse.Ergebnis, job: jobs.Einfaerbjob) -> bool:
+    if bild.farbversionen_fehler:
+        raise JobAblagefehler(bild.farbversionen_fehler)
+    for fassung in bild.farbversionen:
+        if fassung.id.casefold() == job.name.casefold():
+            if (fassung.fehler or fassung.beschreibung is None
+                    or not _pruefe_farbrest(fassung.ordner, job)[1]):
+                raise JobAblagefehler("Eine fremde oder beschädigte Farbversion belegt das Ziel.")
+            return True
+    return False
+
+
+def _lese_farbquelle(einstellungen: Einstellungen, job: jobs.Einfaerbjob, *, reduziert: bool):
+    bild = _farbquelle(einstellungen, job)
+    try:
+        quelle = farbvorschau.lies_quelle(bild.ordner, reduziert=reduziert)
+    except farbvorschau.Farbvorschaufehler as fehler:
+        raise Eingabefehler(str(fehler)) from fehler
+    if quelle.revision != job.quellrevision:
+        raise Eingabefehler("Die gespeicherte Quelle hat sich seit der Vorschau geändert.")
+    return quelle
+
+
+def _veroeffentliche_farbversion(
+    einstellungen: Einstellungen, datei: Path, job: jobs.Einfaerbjob, quelle,
+) -> None:
+    if os.name != "nt":
+        raise JobAblagefehler("Ergebnisveröffentlichung erfordert Windows.")
+    teil = warteschlange.teilordner(einstellungen, job.name)
+    if not _pruefe_farbrest(teil, job)[1]:
+        raise JobAblagefehler("Das temporäre Farb-PNG ist unvollständig.")
+    for versuch in range(3):
+        with warteschlange.bestandssperre():
+            bild = _farbquelle(einstellungen, job)
+            if _fertige_farbversion(bild, job):
+                return
+            try:
+                farbvorschau.bestaetige_stand(quelle, bild.ordner)
+            except farbvorschau.Farbvorschaufehler as fehler:
+                raise Eingabefehler(str(fehler)) from fehler
+            zielordner = bild.ordner / ergebnisse.FARBVERSIONEN
+            try:
+                warteschlange.pruefe_namensraum(einstellungen, job.name, eigener_job=datei)
+                if not ergebnisse.verzeichnis(zielordner):
+                    zielordner.mkdir()
+                if teil.stat().st_dev != zielordner.stat().st_dev:
+                    raise JobAblagefehler("Quelle und Veröffentlichung liegen auf verschiedenen Ablagen.")
+                _nummeriere_veroeffentlichung(einstellungen.ergebnisse, teil, ergebnisse.DATEI_FASSUNG)
+                warteschlange.ohne_ueberschreiben(teil, zielordner / job.name)
+                return
+            except FileExistsError as fehler:
+                raise JobAblagefehler("Der Zielname der Farbversion ist belegt.") from fehler
+            except OSError as fehler:
+                if _fertige_farbversion(_farbquelle(einstellungen, job), job):
+                    return
+                if versuch == 2 or not _voruebergehend(fehler):
+                    raise JobAblagefehler("Die Farbversion konnte nicht sicher veröffentlicht werden.") from fehler
+            except ValueError as fehler:
+                raise JobAblagefehler(str(fehler)) from fehler
+        time.sleep((1, 3)[versuch])
+
+
+def _schliesse_farbjob(einstellungen: Einstellungen, job: jobs.Einfaerbjob) -> None:
+    try:
+        warteschlange.verschiebe(einstellungen, job.name, "laeuft", "fertig")
+    except OSError as fehler:
+        raise JobAblagefehler("Der Farbauftrag konnte nicht nach fertig verschoben werden.") from fehler
+    _protokolliere_abschluss(einstellungen, job.name, "fertig", "Schwesterbild veröffentlicht")
+
+
+def _bearbeite_farbjob(einstellungen: Einstellungen, datei: Path, job: jobs.Einfaerbjob) -> bool:
+    quelle = _lese_farbquelle(einstellungen, job, reduziert=False)
+    auftrag = job.einfaerbung
+    bild = farbgebung.rendere(quelle.roh, quelle.glatt, quelle.statistik.abbruchgrenze,
+                              auftrag.palette.verlauf, auftrag.darstellung,
+                              originalstatistik=quelle.statistik)
+    teil = warteschlange.teilordner(einstellungen, job.name)
+    daten = dict(_farbidentitaet(job), raster=list(bild.bild.size),
+                 fertig=protokoll.zeittext(protokoll.jetzt()), programm=__version__)
+    daten["einfaerbung"] = auftrag.laufangaben(bild)
+    try:
+        teil.mkdir()
+        (teil / ergebnisse.DATEI_FASSUNG).write_text(ablage._als_json(daten), encoding="utf-8")
+        bild.bild.save(teil / ablage.DATEI_BILD, "PNG")
+    except OSError as fehler:
+        raise JobAblagefehler("Das temporäre Farb-PNG konnte nicht vollständig geschrieben werden.") from fehler
+    try:
+        (teil / "vorschau.png").write_bytes(vorschauen._kodieren(bild.bild))
+    except (OSError, ValueError):
+        logging.getLogger(__name__).warning("Thumbnail konnte für %s nicht erzeugt werden.", job.name)
+    _veroeffentliche_farbversion(einstellungen, datei, job, quelle)
+    _schliesse_farbjob(einstellungen, job)
+    return True
+
+
+def _wiederanlauf_farbjob(
+    einstellungen: Einstellungen, datei: Path, job: jobs.Einfaerbjob, *, exklusiv: bool,
+) -> str:
+    teil = warteschlange.teilordner(einstellungen, job.name)
+    try:
+        bild = _farbquelle(einstellungen, job)
+        if _fertige_farbversion(bild, job):
+            _schliesse_farbjob(einstellungen, job)
+            return "fertig"
+        if ergebnisse.modus(teil):
+            if not exklusiv or datei != warteschlange.datei(einstellungen, "laeuft", job.name):
+                raise JobAblagefehler("Farbversionsreste erfordern die exklusive Arbeitersperre.")
+            pfade, fertig = _pruefe_farbrest(teil, job)
+            if fertig:
+                quelle = _lese_farbquelle(einstellungen, job, reduziert=True)
+                _veroeffentliche_farbversion(einstellungen, datei, job, quelle)
+                _schliesse_farbjob(einstellungen, job)
+                return "fertig"
+            for pfad in pfade:
+                pfad.unlink()
+            teil.rmdir()
+    except Eingabefehler as fehler:
+        _scheitere(einstellungen, job.name, str(fehler))
+        return "fehler"
+    warteschlange.verschiebe(einstellungen, job.name, "laeuft", "neu")
+    return "neu"
 
 
 def _protokolliere_abschluss(einstellungen: Einstellungen, name: str, ereignis: str, text: str) -> None:

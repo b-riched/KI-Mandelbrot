@@ -1,3 +1,4 @@
+import { Farbeinstellungen } from './bildfarben.ts';
 import { arbeiterText, jobdaten, parameter, raster, revisionsdaten } from './jobmodell.ts';
 import type { Entwurf, Job, Lebenszeichen, Parameter } from './jobmodell.ts';
 import type { Geometrien } from './galerieantwort.ts';
@@ -52,7 +53,11 @@ export class Jobkonsole {
   private loeckchen = 0;
   private ergebnisstatus?: string;
 
-  constructor(private readonly oeffne: (name: string) => void, private readonly galerieAktualisieren: () => void) {
+  private readonly farbe = new Farbeinstellungen(el('job-farbwahl'));
+
+  constructor(private readonly oeffne: (name: string, version?: string) => void, private readonly galerieAktualisieren: () => void) {
+    this.farbe.initialisiere();
+    void this.farbe.lade();
     this.form.addEventListener('input', () => { this.eingabeNr++; });
     this.form.addEventListener('submit', event => { event.preventDefault(); void this.plane(); });
     el('job-vorschlag').addEventListener('click', () => void this.vorschlag());
@@ -75,12 +80,13 @@ export class Jobkonsole {
   }
 
   zustand(): unknown {
-    return { entwurf: this.entwurf, parameter: this.werte(), herkunft: this.herkunft.textContent };
+    return { entwurf: this.entwurf, parameter: this.werte(), herkunft: this.herkunft.textContent, farben: this.farbe.zustand() };
   }
 
   stelleWiederHer(roh: unknown): void {
     const w = object(roh), d = object(w.entwurf), r = object(d.raster);
     if (w.entwurf === undefined) return;
+    if (w.farben !== undefined) this.farbe.wiederherstellen(w.farben);
     if (typeof d.mitte_x !== 'string' || typeof d.mitte_y !== 'string'
         || typeof d.breite !== 'string' || typeof d.kind !== 'boolean'
         || (d.quellbild !== undefined && (typeof d.quellbild !== 'string' || d.quellbild.length > 255))
@@ -140,6 +146,7 @@ export class Jobkonsole {
 
   async uebernehme(e: Entwurf, serie: string): Promise<void> {
     const id = ++this.uebernahmeNr, eingabe = this.eingabeNr;
+    this.farbe.initialisiere();
     this.entwurf = e;
     for (const p of parameter) this.feld(p).value = '';
     this.setzeRaster(`${e.raster.b}x${e.raster.h}`, (this.feld('groesse') as HTMLInputElement).readOnly);
@@ -147,18 +154,19 @@ export class Jobkonsole {
     this.feld('abbruchgrenze').value = standard.abbruchgrenze;
     this.feld('schwelle').value = standard.schwelle;
     this.feld('max_bereiche').value = standard.max_bereiche;
-    this.herkunft.textContent = 'Standardwerte: Abbruchgrenze 1005, Palette 1, Schwelle auto, 255 Farbbereiche.';
+    this.herkunft.textContent = 'Standard: Abbruchgrenze 1005. Wähle die Palette für die Erstfassung.';
     this.zeigeEntwurf();
     delete this.meldung.dataset.meldung;
     this.meldung.textContent = 'Ausschnitt übernommen. Berechnungsparameter prüfen.';
-    if (!e.kind || !e.elternbild) return;
-    const name = e.elternbild;
+    const name = e.elternbild ?? e.quellbild;
+    if (!name) return;
     const [job, bild] = await Promise.all([
       api<unknown>(jobUrl(name)).catch(() => undefined),
       api<unknown>('/api/ergebnisse/' + encodeURIComponent(name)).catch(() => undefined),
     ]);
     if (id !== this.uebernahmeNr || eingabe !== this.eingabeNr) return;
     const j = object(object(job).angaben), b = object(bild), s = object(b.statistik);
+    this.farbe.initialisiere(j.einfaerbung ?? b.einfaerbung, j.palette ?? b.palette);
     const ueberwachung: Record<string, unknown> = {
       abbruchgrenze: j.abbruchgrenze ?? b.abbruchgrenze, palette: j.palette ?? b.palette,
       schwelle: j.schwelle ?? (s.schwelle_automatisch === true ? 'auto' :
@@ -173,7 +181,9 @@ export class Jobkonsole {
         kopiert.push(k);
       }
     }
-    if (kopiert.length) this.herkunft.textContent = `Vom Elternbild: ${kopiert.join(', ')}. Sonstige Werte: Standard.`;
+    this.herkunft.textContent = kopiert.includes('abbruchgrenze')
+      ? 'Abbruchgrenze vom Ausgangsbild übernommen. Palette und Darstellung prüfen.'
+      : 'Darstellung vom Ausgangsbild vorgeschlagen. Palette und Darstellung prüfen.';
   }
 
   private quellenfehler(e: Entwurf): string | undefined {
@@ -220,8 +230,11 @@ export class Jobkonsole {
     const e = this.entwurf;
     if (!e || this.quellenfehler(e) || this.schreibend) return;
     const p = this.werte();
-    let daten: ReturnType<typeof jobdaten>;
-    try { daten = jobdaten(e, p); } catch (fehler) { this.zeigeFehler(fehler, false); return; }
+    let daten: ReturnType<typeof jobdaten>, farbdaten: ReturnType<Farbeinstellungen['auswahl']>;
+    try {
+      daten = jobdaten(e, { ...p, palette: '', schwelle: '', max_bereiche: '' });
+      farbdaten = this.farbe.auswahl();
+    } catch (fehler) { this.zeigeFehler(fehler, false); return; }
     await this.aendere(async () => {
       const r = await api<{ warnungen: string[] }>('/api/validiere-ausschnitt', {
         mitte_x: daten.mitte_x, mitte_y: daten.mitte_y, breite: daten.breite, groesse: daten.groesse,
@@ -230,7 +243,10 @@ export class Jobkonsole {
       if (this.entwurf !== e || this.quellenfehler(e)) return;
       delete this.meldung.dataset.meldung;
       this.meldung.textContent = `Plane ${daten.name} …`;
-      const job = await api<{ name: string; warnung?: string }>('/api/jobs', daten);
+      const job = await api<{ name: string; warnung?: string }>('/api/jobs', { ...daten, ...farbdaten }).catch(fehler => {
+        if (fehler instanceof APIFehler && fehler.status === 409) void this.farbe.lade(true);
+        throw fehler;
+      });
       this.meldung.textContent = [`${job.name} ist geplant.`, ...r.warnungen, job.warnung]
         .filter(Boolean).join(' ');
       this.feld('name').value = '';
@@ -291,7 +307,7 @@ export class Jobkonsole {
       const [jobs, status] = await Promise.all([api<Job[]>('/api/jobs'),
         api<{ programm: string; jobs: { neu: number }; arbeiter?: Lebenszeichen;
           ergebnisstatus: 'regulaer' | 'kein_ergebnis' | 'reihenfolge_unbekannt' | 'jobkonflikt';
-          letztes_ergebnis?: { name: string; sekunden: number | null; reihenfolge_bekannt: boolean } | null
+          letztes_ergebnis?: { name: string; version?: string; art?: string; sekunden: number | null; reihenfolge_bekannt: boolean } | null
         }>('/api/zustand?details=true')]);
       const aenderung = jobs.some(j => j.stand === 'fertig' &&
         !this.jobs.some(alt => alt.name === j.name && alt.stand === 'fertig'));
@@ -308,6 +324,8 @@ export class Jobkonsole {
         ? 'Ergebnisstatus nicht eindeutig bestimmbar: Konflikt zwischen Job- und Ergebniszustand.'
         : status.ergebnisstatus === 'reihenfolge_unbekannt'
         ? 'Veröffentlichungsreihenfolge nicht eindeutig bestimmbar. Bitte Ergebnisbestand prüfen.'
+        : ergebnis?.art === 'einfaerben'
+        ? `Ergebnis: ${ergebnis.name} · Farbversion ${ergebnis.version} gespeichert`
         : ergebnis
         ? `Ergebnis: ${ergebnis.name} berechnet (${ergebnis.sekunden === null ? 'Rechenzeit unbekannt' :
           ergebnis.sekunden.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'})`
@@ -343,6 +361,19 @@ export class Jobkonsole {
       beschreibung.textContent = `${job.name} · ${standText[job.stand] ?? 'Unbekannter Zustand'}`;
       if (job.ergebnis_entfernt) beschreibung.textContent += ' · Ergebnis im Papierkorb';
       zeile.append(beschreibung);
+      const farbe = job.angaben?.einfaerbung;
+      if (farbe?.palette && typeof farbe.darstellung?.ausgleich === 'number') {
+        const details = document.createElement('p');
+        const ausgleich = farbe.darstellung.ausgleich.toLocaleString('de-DE', { maximumFractionDigits: 3 });
+        details.textContent = `${farbe.palette.titel || farbe.palette.id} · Ausgleich ${ausgleich}`;
+        zeile.append(details);
+      } else if (job.angaben?.palette !== undefined) {
+        const details = document.createElement('p');
+        details.textContent = `Frühere Farbstufen · Palette ${job.angaben.palette}`;
+        if (job.angaben.schwelle !== undefined) details.textContent += ` · Schwelle ${job.angaben.schwelle}`;
+        if (job.angaben.max_bereiche !== undefined) details.textContent += ` · bis zu ${job.angaben.max_bereiche} Bereiche`;
+        zeile.append(details);
+      }
       if (job.fehler) {
         const hinweis = document.createElement('p');
         hinweis.dataset.meldung = 'fehler';
@@ -362,7 +393,7 @@ export class Jobkonsole {
         knopf('Starten', 'job', () => void this.mutiere(job, 'freigeben'), gesperrt);
         knopf('Verwerfen', 'verwerfen', () => void this.mutiere(job, 'verwerfen'), gesperrt);
       }
-      if (job.ergebnis) knopf('Ergebnis öffnen', 'bild', () => this.oeffne(job.name), false);
+      if (job.ergebnis) knopf('Ergebnis öffnen', 'bild', () => this.oeffne(job.quelle ?? job.name, job.version), false);
       liste.append(zeile);
     }
     if (!liste.childElementCount) {

@@ -24,6 +24,15 @@ export interface Job {
   revision: string;
   fehler?: string;
   ergebnis?: string;
+  quelle?: string;
+  angaben?: {
+    art?: string;
+    palette?: number;
+    schwelle?: number | string;
+    max_bereiche?: number;
+    einfaerbung?: { palette: { id: string; titel?: string }; darstellung: { ausgleich: number } };
+  } | null;
+  version?: string;
   ergebnis_entfernt?: boolean;
 }
 

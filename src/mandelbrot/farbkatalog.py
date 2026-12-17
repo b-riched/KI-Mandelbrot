@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from decimal import Decimal, DecimalException
 import hashlib
 from importlib.resources import files
@@ -13,7 +13,7 @@ import stat
 from unicodedata import category
 
 from . import ergebnisse
-from .farbgebung import Darstellung, Hoehenlinien, Relief, Verlauf
+from .farbgebung import AUSGLEICH_STANDARD, Darstellung, Einfaerbung, Hoehenlinien, Relief, Verlauf
 from .typen import Eingabefehler
 
 
@@ -187,3 +187,39 @@ def pruefe_auswahl(projektordner: Path, angaben: object) -> tuple[Palette, Darst
         raise Eingabefehler("Palettenkennung, Revision und Darstellung sind erforderlich.")
     darstellung = pruefe_darstellung(daten["darstellung"])
     return lies(projektordner).waehle(daten["paletten_id"], daten["paletten_revision"]), darstellung
+
+@dataclass(frozen=True)
+class Farbauftrag:
+    palette: Palette
+    darstellung: Darstellung
+
+    def __post_init__(self) -> None:
+        ausgleich = self.darstellung.ausgleich
+        if ausgleich is None:
+            ausgleich = self.palette.verlauf.ausgleich_empfohlen
+        if ausgleich is None:
+            ausgleich = AUSGLEICH_STANDARD
+        object.__setattr__(self, "darstellung", replace(self.darstellung, ausgleich=ausgleich))
+
+    def eingaben(self) -> dict:
+        return {"format": 1, "palette": self.palette.definition, "darstellung": asdict(self.darstellung)}
+
+    def laufangaben(self, bild: Einfaerbung) -> dict:
+        angaben = self.eingaben()
+        if bild.farbkurve:
+            angaben["farbkurve"] = bild.farbkurve
+        if bild.schwelle is not None:
+            angaben["wirksame_schwelle"] = bild.schwelle
+            angaben["niveaus"] = bild.niveaus
+        return angaben
+
+
+def pruefe_farbauftrag(daten: object) -> Farbauftrag:
+    angaben = _objekt(daten, {"format", "palette", "darstellung"}, "Einfärbung")
+    if type(angaben.get("format")) is not int or angaben["format"] != 1:
+        raise Eingabefehler("Die gespeicherte Einfärbung braucht Format 1.")
+    palette = pruefe_palette(angaben.get("palette"))
+    darstellung = pruefe_darstellung(angaben.get("darstellung"))
+    if darstellung.ausgleich is None:
+        raise Eingabefehler("Dem gespeicherten Auftrag fehlt der wirksame Farbausgleich.")
+    return Farbauftrag(palette, darstellung)

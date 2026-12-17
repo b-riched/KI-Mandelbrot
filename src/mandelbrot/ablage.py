@@ -15,7 +15,8 @@ from .typen import ABBRUCHGRENZE, RASTER, Ausschnitt, Bildausschnitt, Eingabefeh
 
 AUSGABE = Path("ausgabe")
 FORMAT = 2  # Stufe 2a. Format 1 (Stufe 1) wird weiter gelesen.
-FORMATE_LESBAR = (1, 2)
+FORMAT_FARBVERLAUF = 3
+FORMATE_LESBAR = (1, 2, FORMAT_FARBVERLAUF)
 
 DATEI_ROH = "roh.npy"
 DATEI_GLATT = "glatt.npy"
@@ -80,7 +81,7 @@ def schreibe_lauf(
     ordner: str | Path,
     *,
     beschreibung: dict,
-    stufen: np.ndarray,
+    stufen: np.ndarray | None,
     bild: Image.Image,
     roh: np.ndarray | None = None,
     glatt: np.ndarray | None = None,
@@ -88,6 +89,11 @@ def schreibe_lauf(
     ueberschreiben: bool = False,
 ) -> Path:
     """Legt einen Lauf-Ordner an. Ein vorhandener wird nie stillschweigend ersetzt."""
+    fortlaufend = beschreibung.get("format") == FORMAT_FARBVERLAUF
+    if fortlaufend and (stufen is not None or roh is None or glatt is None):
+        raise Eingabefehler("Format 3 benötigt beide Rohdatenfelder.")
+    if not fortlaufend and stufen is None:
+        raise Eingabefehler("Dieser Lauf benötigt historische Farbstufen.")
     ordner = Path(ordner)
     pruefe_name(ordner.name)
     if ordner.exists():
@@ -108,7 +114,8 @@ def schreibe_lauf(
         np.save(ordner / DATEI_ROH, roh.astype(typ))
     if glatt is not None:
         np.save(ordner / DATEI_GLATT, glatt.astype(np.float32))
-    np.save(ordner / DATEI_STUFEN, stufen.astype(np.int16))
+    if stufen is not None:
+        np.save(ordner / DATEI_STUFEN, stufen.astype(np.int16))
     bild.save(ordner / DATEI_BILD)
     if vergleichsbild is not None:
         vergleichsbild.save(ordner / DATEI_VERGLEICH)
@@ -131,9 +138,10 @@ def lies_lauf(ordner: str | Path) -> Lauf:
     if inhalt.get("format") not in FORMATE_LESBAR:
         raise Eingabefehler(
             f"{datei} hat das Format {inhalt.get('format')}, lesbar sind die "
-            f"Formate {FORMATE_LESBAR[0]} und {FORMATE_LESBAR[1]}."
+            f"Formate {', '.join(map(str, FORMATE_LESBAR))}."
         )
-    stufen = np.load(ordner / DATEI_STUFEN)
+    stufen = (None if inhalt["format"] == FORMAT_FARBVERLAUF else
+              np.load(ordner / DATEI_STUFEN, allow_pickle=False))
 
     def lade(name: str):
         datei = ordner / name

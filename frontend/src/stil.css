@@ -166,3 +166,16 @@ article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
 
 #bildgrenzen { font-size: .72em; font-weight: normal; overflow-wrap: anywhere; }
 #programmversion { font-size: .75em; font-weight: normal; }
+
+.bildfarben { margin-block: .35rem; padding: .5rem; border: 1px solid currentColor; border-radius: .35rem; }
+.bildfarben p { margin: .25rem 0 0; }
+.farbeingaben, .farbeingaben details { display: grid; gap: .35rem .7rem; }
+.farbeingaben details > label { margin-block: .3rem; }
+.ausgleich-wahl { display: flex; align-items: center; gap: .5rem; }
+.ausgleich-wahl input { flex: 1; min-width: 4rem; }
+.farbversion-karte .metadaten { padding-inline-start: .5rem; }
+#bild-farbstatus, #bild-farbwahl [data-farbstatus] {
+  block-size: 2.8em;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

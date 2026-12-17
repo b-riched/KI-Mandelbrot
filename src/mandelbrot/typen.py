@@ -151,6 +151,6 @@ class Lauf:
 
     ordner: Path
     beschreibung: dict
-    stufen: np.ndarray
+    stufen: np.ndarray | None
     roh: np.ndarray | None
     glatt: np.ndarray | None = None
