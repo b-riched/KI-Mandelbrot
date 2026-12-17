@@ -32,7 +32,7 @@ from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 
 from . import __version__, ablage, arbeiter, ergebnisse, jobs, protokoll, vorschauen, warteschlange, webschutz
-from . import ergebnisverwaltung, praezision
+from . import ergebnisverwaltung, farbkatalog, farbvorschau, praezision
 from .einstellungen import STAENDE, Einstellungen, lege_ordner_an
 from .typen import Eingabefehler
 
@@ -325,6 +325,7 @@ def erzeuge_app(
     ergebnisse.verzeichnis(einstellungen.ergebnisse)
     lege_ordner_an(einstellungen)
     anlegen = threading.Lock()  # zwei Anfragen zugleich bekommen nie denselben Namen
+    farbansicht = farbvorschau.Farbvorschau()
 
     @asynccontextmanager
     async def lebenslauf(app: FastAPI):
@@ -861,6 +862,29 @@ def erzeuge_app(
         if not bestaetigt:
             raise Eingabefehler("Wiederherstellung bitte bestätigen.")
         return verwalte_ergebnis(name, True)
+
+    @app.get("/api/paletten", summary="Palettenkatalog")
+    def liste_paletten():
+        try:
+            katalog = farbkatalog.lies(einstellungen.projektordner)
+        except farbkatalog.Katalogfehler as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        return JSONResponse(katalog.antwort(), headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/ergebnisse/{name}/farbvorschau", summary="Schreibfreie Palettenvorschau",
+              response_class=Response,
+              responses={200: {"content": {"image/png": {}}}})
+    def zeige_farben(name: str, angaben: dict[str, Any] = Body(...)):
+        bild = lese_einzelbild(name)
+        try:
+            palette, darstellung = farbkatalog.pruefe_auswahl(einstellungen.projektordner, angaben)
+            daten, revision = farbansicht.png(bild.ordner, palette.verlauf, darstellung)
+        except (farbkatalog.Katalogfehler, farbvorschau.Farbvorschaufehler) as fehler:
+            raise _Antwortfehler(fehler.status, str(fehler)) from fehler
+        return Response(daten, media_type="image/png", headers={
+            "Cache-Control": "no-store", "X-Quellrevision": revision,
+            "X-Palettenrevision": palette.revision,
+        })
 
     @app.get("/api/ergebnisse/{name}", summary="Beschreibung eines Ergebnisses (lauf.json)")
     def zeige_ergebnis(name: str):
