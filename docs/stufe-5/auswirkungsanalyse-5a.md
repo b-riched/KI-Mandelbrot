@@ -36,3 +36,17 @@ Die feste Einteilung des Farbverlaufs in Zehntel ergibt für das Seepferdchental
 ## Entscheidung vor Implementierung
 
 Die Zahlenkriterien der freigegebenen Specs sind mit ihren Startwerten für diese Referenzen nicht vollständig erfüllt. Ausgleich 0,45 und Konturversatz 1,32 erfüllen bei diesen drei Ausschnitten die beiden numerischen Grenzen. Der Versatz 1,32 wurde an diesen Daten bestimmt und ist vor einer Festlegung an unabhängigen Ausschnitten zu prüfen. Die visuelle Wirkung und die Färbung der Peripherie sind gesondert zu beurteilen. Startwerte, Referenzwahl oder Prüfkriterien sind durch die Projektleitung zu entscheiden. Die Vorprüfung ändert die freigegebenen Specs nicht.
+
+## Gegenprobe mit weiteren Ausschnitten
+
+Die Rastergröße beträgt auch hier 640 × 480 Pixel. Für beide Höhenlinienversätze gilt die bisherige automatische Schwelle mit höchstens 20 Bereichen.
+
+| Ausschnitt | Re | Im | Bildbreite | Nmax | Dichtestes Zehntel bei 0,4 | Dichtestes Zehntel bei 0,45 | Mindestübereinstimmung bei b + 1,5 | Mindestübereinstimmung bei b + 1,32 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Historischer Rahmen | −0,75 | −0,005 | 2,7 | 1.005 | 49,713 % | 39,599 % | 90,321 % | 90,321 % |
+| Engeres Seepferdchental | −0,748 | 0,105 | 0,06 | 1.005 | 57,212 % | 48,671 % | 99,207 % | 98,615 % |
+| Benachbarter Tiefzoom | −0,743643887036851 | 0,131825904205330 | 10⁻¹² | 10.000 | 32,688 % | 28,488 % | 99,843 % | 99,699 % |
+
+Mit Ausgleich 0,45 halten alle sechs Ausschnitte die 50-%-Grenze ein. Im historischen Rahmen überlappen sich am ersten Niveau die gebrochenen Werte der Außenpunkte aus den beiden Seiten der ganzzahligen Klassengrenze. Eine vollständige Auswertung aller möglichen Schnitte im gebrochenen Wertefeld ergibt dort maximal 94,838 % Übereinstimmung. Die 95-%-Grenze lässt sich an diesem Niveau durch einen anderen Versatz allein nicht erreichen.
+
+Vorschlag für die Entscheidung der Projektleitung ist Ausgleich 0,45 als Startwert und die 95-%-Übereinstimmung als Diagnose. Die Abnahme prüft dann die korrekte Lage der Höhenlinien im gebrochenen Wertefeld und begutachtet ihre Darstellung auf den Referenzen. Bei den Lichtkanten zeigt die Vorstudie, dass eine eigene Auswahl für Plateaurand und Höhenlinien sinnvoll ist. Im Tiefzoom können eng benachbarte Linien zu hellen Flächen zusammenlaufen. Die Freigabe der Specs bleibt von dieser Gegenprobe unberührt, bis eine Änderung beschlossen ist.
