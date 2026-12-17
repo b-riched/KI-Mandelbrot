@@ -26,3 +26,13 @@ Die drei vereinbarten Referenzen wurden zusätzlich mit der Palette Abendlicht, 
 | Tiefzoom | 30,79 % | 99,79 % |
 
 Die Konturwerte sind Diagnosen. Die Prüfung umfasst diesen Baustein. Für die Funktionsprüfung im MandelManager, den Dateikatalog, den Jobablauf, den Wiederanlauf sowie lokale und SMB-Veröffentlichung werden die nachfolgenden Integrationsschritte geprüft. Die End-to-End-Ziele für die Laufzeit der Vorschau gehören zu dieser späteren Prüfung.
+
+## Anschluss des Palettenkatalogs und der serverseitigen Vorschau
+
+Der Server liefert unter `GET /api/paletten` die verfügbaren Farbschemata und deren Revision. Eine `paletten.json` im Projektordner ersetzt den mitgelieferten Katalog. Der mitgelieferte Katalog enthält die drei Originalpaletten sowie Abendlicht und Ozean. Für jeden der drei historischen Verläufe wurde der Vergleich sämtlicher ursprünglicher RGB-Werte automatisiert geprüft. Die Paketdefinition führt die Standarddatei unter `package-data` auf.
+
+Die Server-Vorschau ist unter `POST /api/ergebnisse/{name}/farbvorschau` verfügbar. Für einen manuellen API-Test im Bereich `/docs` zuerst den Katalog abfragen und danach die Kennung und Revision der gewählten Palette mit dem Objekt `darstellung` senden. Ein leeres Darstellungsobjekt verwendet die Startwerte. Ein erfolgreicher Abruf liefert PNG, Quellrevision und Palettenrevision. Der Server rendert die Vorschau auf einem Raster mit höchstens 1.600 Pixeln an der langen Seite. Die Histogramme stammen aus den vollständigen Rohdaten. Der Abruf schreibt weder einen Auftrag noch ein Schwesterbild. Bei wiederholten Aufrufen zur selben geprüften Quelle wird die bereits gelesene Statistik wiederverwendet.
+
+Der gezielte Windows-Lauf für Renderer, Katalog, Server und Bestandsleistung ergab **141 bestandene Tests**. Er deckte unter anderem eine fehlende geglättete Ergebnisdatei, eine geänderte Quelle, eine alte Katalogrevision und konkurrierende Vorschauen ab. Starlette meldete eine bestehende Deprecation-Warnung beim Import des HTTP-Testclients.
+
+Ein zusätzlicher technischer Messlauf benutzte auf 3.840 × 2.160 Pixel vergrößerte synthetische Rohdaten aus dem Seepferdchental. Die API lieferte 1.600 × 900 Pixel mit aktiven Höhenlinien und Relief. Der erste Abruf dauerte 0,77 Sekunden. Fünf Aufrufe mit zwischengespeicherter Quelle dauerten 0,60 bis 0,62 Sekunden. Das sind Messwerte dieses Testfalls ohne Browser und SMB. Der Nachweis mit einem Release-Wheel, der Browseranschluss und die Auftrags- und Veröffentlichungswege folgen mit ihrer Integration.
