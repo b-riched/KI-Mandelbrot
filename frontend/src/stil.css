@@ -167,15 +167,43 @@ article.angezeigt { outline: 2px solid #e6deff; outline-offset: -1px; }
 #bildgrenzen { font-size: .72em; font-weight: normal; overflow-wrap: anywhere; }
 #programmversion { font-size: .75em; font-weight: normal; }
 
-.bildfarben { margin-block: .35rem; padding: .5rem; border: 1px solid currentColor; border-radius: .35rem; }
-.bildfarben p { margin: .25rem 0 0; }
-.farbeingaben, .farbeingaben details { display: grid; gap: .35rem .7rem; }
-.farbeingaben details > label { margin-block: .3rem; }
+.bildfarben {
+  position: relative; z-index: 2; display: flex; align-items: center;
+  gap: .4rem; min-width: 0; margin-bottom: .4rem; font-size: .9rem;
+}
+.bildfarben[hidden] { display: none; }
+#bild-fassung { max-width: 48%; min-width: 0; text-overflow: ellipsis; }
+#bild-fassung, #bild-farbeinstellungen > summary {
+  min-height: 2.1rem; padding: .27rem .5rem;
+}
+#bild-farbeinstellungen > summary {
+  background: #222137; border: 1px solid var(--linie); border-radius: .35rem; cursor: pointer;
+}
+#bild-farbhinweis {
+  min-width: 0; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#bild-farbeinstellungen[open] + #bild-farbhinweis { visibility: hidden; }
+.farbmenue {
+  position: absolute; inset-block-start: calc(100% + .25rem); inset-inline-start: 0;
+  width: min(25rem, 100%); max-height: min(62dvh, 30rem); overflow: auto;
+  padding: .65rem; background: #232138; border: 1px solid var(--linie);
+  border-radius: .4rem; box-shadow: 0 .4rem 1rem #0008;
+}
+.farbmenue .aktionen { margin-top: .5rem; }
+.farbmenue .aktionen button { padding: .32rem .5rem; }
+#bild-farbstatus { color: var(--leise); margin-top: .4rem; overflow-wrap: anywhere; }
+#bild-farbstatus:empty, .farbeingaben [data-farbstatus]:empty { display: none; }
+.farbeingaben, .farbeingaben details[open] {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .35rem .7rem;
+}
+.farbeingaben details, .farbeingaben details > summary, .farbeingaben [data-farbstatus] { grid-column: 1 / -1; }
+.farbeingaben > label, .farbeingaben details > label { display: grid; min-width: 0; }
+.farbeingaben details > label:has([type="checkbox"]) { display: flex; align-items: center; gap: .25rem; }
+.farbeingaben select, .farbeingaben input { max-width: 100%; }
+.farbeingaben summary { cursor: pointer; }
 .ausgleich-wahl { display: flex; align-items: center; gap: .5rem; }
-.ausgleich-wahl input { flex: 1; min-width: 4rem; }
-.farbversion-karte .metadaten { padding-inline-start: .5rem; }
-#bild-farbstatus, #bild-farbwahl [data-farbstatus] {
-  block-size: 2.8em;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
+.ausgleich-wahl input { flex: 1; min-width: 0; }
+.ausgleich-wahl output { min-width: 3ch; text-align: end; font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) {
+  #bild-fassung, #bild-farbeinstellungen > summary { min-height: 2.75rem; }
 }

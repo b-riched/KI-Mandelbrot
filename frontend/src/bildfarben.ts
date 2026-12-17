@@ -218,7 +218,9 @@ export class Bildfarben {
   private readonly wurzel = document.querySelector<HTMLElement>('#bildfarben')!;
   private readonly fassung = document.querySelector<HTMLSelectElement>('#bild-fassung')!;
   private readonly details = document.querySelector<HTMLDetailsElement>('#bild-farbeinstellungen')!;
+  private readonly ausklappen = this.details.querySelector('summary')!;
   private readonly meldung = document.querySelector<HTMLElement>('#bild-farbstatus')!;
+  private readonly hinweis = document.querySelector<HTMLElement>('#bild-farbhinweis')!;
   private readonly vorschau = document.querySelector<HTMLButtonElement>('#farbvorschau-start')!;
   private readonly speichern = document.querySelector<HTMLButtonElement>('#schwester-speichern')!;
   private readonly felder = document.querySelector<HTMLElement>('#bild-farbwahl')!;
@@ -232,7 +234,21 @@ export class Bildfarben {
   private laedt = false;
 
   constructor(private readonly ansicht: Bildansicht, private readonly aenderung: () => void) {
-    this.details.addEventListener('toggle', () => { if (this.details.open) void this.farbe.lade(); });
+    this.details.addEventListener('toggle', () => {
+      if (this.details.open) void this.farbe.lade();
+    });
+    this.details.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !this.details.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.details.open = false;
+      this.ausklappen.focus();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (this.details.open && event.target instanceof Node && !this.details.contains(event.target)) {
+        this.details.open = false;
+      }
+    });
     this.fassung.addEventListener('change', () => void this.wechsle(this.fassung.value));
     this.vorschau.addEventListener('click', () => void this.zeigeVorschau());
     this.speichern.addEventListener('click', () => void this.beauftrage());
@@ -252,7 +268,11 @@ export class Bildfarben {
     return (this.bild?.farbversionen ?? []).filter(v => !v.fehler && v.basis);
   }
 
-  private ausgabe(text: string): void { this.meldung.textContent = text; }
+  private ausgabe(text: string, kurz = text): void {
+    this.meldung.textContent = text;
+    this.hinweis.textContent = kurz;
+    this.hinweis.title = text;
+  }
 
   private sperren(): void {
     this.vorschau.disabled = this.laedt || this.schreibt || this.bild?.einfaerbbar === false;
@@ -263,6 +283,7 @@ export class Bildfarben {
     this.bild = bild;
     this.wurzel.hidden = !bild;
     this.details.hidden = bild?.einfaerbbar === false;
+    if (!bild || this.details.hidden) this.details.open = false;
     const vorher = this.fassung.value;
     const werte = [new Option('Erstfassung', ''), ...this.gueltigeVersionen().map(v =>
       new Option(v.titel || v.id, v.id))];
@@ -285,7 +306,7 @@ export class Bildfarben {
     this.aktualisiere(bild);
     this.fassung.value = '';
     this.farbe.initialisiere();
-    this.ausgabe(bild?.einfaerbegrund ?? '');
+    this.ausgabe(bild?.einfaerbegrund ?? '', bild?.einfaerbegrund ? 'Einfärben nicht verfügbar' : '');
     if (bild && version && this.gueltigeVersionen().some(v => v.id === version)) void this.wechsle(version);
     else if (bild) void this.ladeStand(ergebnisBasis(bild), this.generation);
   }
@@ -312,7 +333,7 @@ export class Bildfarben {
     if (await this.ansicht.zeigeFarbdatei(basis, ziel && ziel + '/bild.png') && nr === this.generation) {
       this.version = version;
       this.fassung.value = version;
-      this.ausgabe(fassung?.titel ?? (bild.einfaerbegrund || 'Erstfassung'));
+      this.ausgabe(bild.einfaerbegrund ?? '', bild.einfaerbegrund ? 'Einfärben nicht verfügbar' : '');
       this.aenderung();
       void this.ladeStand(ziel ?? basis, nr);
     } else if (nr === this.generation) {
@@ -353,7 +374,7 @@ export class Bildfarben {
       if (!await this.ansicht.zeigeFarbdatei(basis, blob)) throw new Error('Die Vorschau ist nicht darstellbar.');
       if (nr !== this.generation) return;
       this.bestaetigt = { auswahl, quellrevision: revision };
-      this.ausgabe('Farbvorschau. Mit „Als Schwesterbild speichern“ beauftragst du das vollständige Bild.');
+      this.ausgabe('Farbvorschau bereit. Du kannst sie als Schwesterbild speichern.', 'Vorschau aktiv');
     } catch (fehler) {
       if (nr === this.generation && !c.signal.aborted) {
         this.ausgabe((fehler as Error).message);
@@ -374,7 +395,7 @@ export class Bildfarben {
       const r = await this.sende(ergebnisBasis(bild) + '/farbversionen',
         { ...probe.auswahl, quellrevision: probe.quellrevision });
       const job = await r.json();
-      if (nr === this.generation) this.ausgabe('Schwesterbild eingeplant · ' + job.name);
+      if (nr === this.generation) this.ausgabe('Schwesterbild eingeplant · ' + job.name, 'Schwesterbild eingeplant');
     } catch (fehler) {
       if (nr === this.generation) {
         this.ausgabe(fehler instanceof Farbfehler ? fehler.message

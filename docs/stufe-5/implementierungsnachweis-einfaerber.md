@@ -49,3 +49,10 @@ Neu automatisiert geprüft sind die unveränderte Erstfassung, die festgeschrieb
 
 Vor der Abnahme stehen die echte SMB-Prüfung, die Ressourcenmessungen am Maximalraster, die Prüffälle aus der technischen Spec für verschiedene Browser und Eingabegeräte sowie die unabhängige Validierung und Verifikation aus. Die [Bedienungsanleitung](../bedienungsanleitung.md#farbversionen-im-entwicklungsstand-5a) beschreibt den isolierten Testbetrieb und die Bedienung.
 
+
+### Kompaktes Farbmenü im Testbuild 0.4.10
+
+Fassungswahl und Einfärben stehen in einer Zeile. Die Einstellungen öffnen sich als Menü über der Bildfläche. Die Bildfläche bleibt an ihrem Platz, während bei geöffnetem Menü ein Teil des Bildes vorübergehend verdeckt ist. Esc und ein Klick außerhalb schließen das Menü. Vorschau und Speichern verwenden den vorhandenen API-Vertrag.
+
+Der Browserlauf ergab eine 31,5 CSS-Pixel hohe Leiste mit Mausbedienung. Die gemessene Bildfläche blieb beim Öffnen, Vorschauen und Schließen gleich groß und an derselben Stelle. Auch bei 390 CSS-Pixel Fensterbreite blieb die Bildfläche beim Aufklappen der erweiterten Einstellungen unverändert. Vorschau, Speicherung einer Schwesterfassung und der anschließende Fassungswechsel wurden lokal geprüft. TypeScript, der Frontend-Build und die 32 Frontend-Tests liefen erfolgreich. Die Prüfung dieses UI-Umbaus deckt die Bildansicht und den Einfärbeablauf ab. Die Prüfung auf Touch-Hardware und die ausstehenden Freigabeprüfungen folgen separat.
+

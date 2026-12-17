@@ -33,16 +33,19 @@
           <label class="schalter" data-funktion="ausschnitt"><input id="rahmen-sichtbar" type="checkbox" disabled> Auswahlrahmen (A)</label>
         </fieldset>
         <section id="bildfarben" class="bildfarben" hidden aria-label="Farbversionen und Einfärbung">
-          <label>Fassung <select id="bild-fassung"><option value="">Erstfassung</option></select></label>
+          <select id="bild-fassung" aria-label="Fassung"><option value="">Erstfassung</option></select>
           <details id="bild-farbeinstellungen">
-            <summary>Einfärben</summary>
-            <div id="bild-farbwahl"></div>
-            <div class="aktionen">
-              <button id="farbvorschau-start" type="button">Farbvorschau</button>
-              <button id="schwester-speichern" type="button" disabled>Als Schwesterbild speichern</button>
+            <summary aria-controls="bild-farbmenue">Einfärben</summary>
+            <div id="bild-farbmenue" class="farbmenue">
+              <div id="bild-farbwahl"></div>
+              <div class="aktionen">
+                <button id="farbvorschau-start" type="button">Farbvorschau</button>
+                <button id="schwester-speichern" type="button" disabled>Als Schwesterbild speichern</button>
+              </div>
+              <p id="bild-farbstatus" role="status"></p>
             </div>
           </details>
-          <p id="bild-farbstatus" role="status"></p>
+          <p id="bild-farbhinweis" role="status"></p>
         </section>
         <div id="bildflaeche" class="bildflaeche">
           <canvas id="leinwand" aria-label="Originalbild mit Ausschnitt- und Referenzrahmen" hidden></canvas>
